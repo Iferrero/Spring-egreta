@@ -91,6 +91,12 @@ public class EgretaApiService {
             if (pub.containsKey("translatedTitle")) data.put("translatedTitle", pub.get("translatedTitle"));
             if (pub.containsKey("electronicVersions")) data.put("electronicVersions", pub.get("electronicVersions"));
             if (pub.containsKey("printISBNs")) data.put("printISBNs", pub.get("printISBNs"));
+            if (pub.containsKey("electronicISBNs")) data.put("electronicISBNs", pub.get("electronicISBNs"));
+            if (pub.containsKey("identifiers")) data.put("identifiers", pub.get("identifiers"));
+            if (pub.containsKey("links")) data.put("links", pub.get("links"));
+            if (pub.get("volume") != null) data.put("volume", pub.get("volume"));
+            if (pub.get("pages") != null) data.put("pages", pub.get("pages"));
+            if (pub.containsKey("contributors")) data.put("contributors", pub.get("contributors"));
 
             if (pub.containsKey("abstract")) {
                 Object abObj = pub.get("abstract");
@@ -270,5 +276,34 @@ public class EgretaApiService {
             if (pid instanceof Number num) return num.intValue();
         }
         return null;
+    }
+
+    /**
+     * Elimina una publicació de l'API REST d'Egreta (DELETE /research-outputs/{uuid}).
+     * Retorna null si l'eliminació ha estat exitosa, o un missatge d'error en cas contrari.
+     */
+    public String deleteResearchOutputFromEgreta(String uuid, String targetEnv) {
+        if (uuid == null || uuid.isBlank()) {
+            return "UUID buit per eliminar a Egreta.";
+        }
+        try {
+            RestTemplate restTemplate = new RestTemplate();
+            HttpHeaders headers = buildHeaders();
+            String url = baseUrl(targetEnv) + "research-outputs/" + uuid.trim();
+            ResponseEntity<String> resp = restTemplate.exchange(url, HttpMethod.DELETE, new HttpEntity<>(headers), String.class);
+            if (resp.getStatusCode().is2xxSuccessful()) {
+                return null;
+            }
+            return "Error eliminant la publicacio a Egreta. Status: " + resp.getStatusCode();
+        } catch (org.springframework.web.client.HttpClientErrorException.NotFound e) {
+            return "La publicacio secundària no s'ha trobat a Egreta (404) a l'entorn de "
+                    + ("prod".equalsIgnoreCase(targetEnv) ? "produccio" : "tests") + ".";
+        } catch (org.springframework.web.client.HttpClientErrorException e) {
+            String body = e.getResponseBodyAsString();
+            return "Error de l'API d'Egreta en eliminar (" + e.getStatusCode().value() + "): "
+                    + (body != null && body.length() > 500 ? body.substring(0, 500) + "..." : body);
+        } catch (Exception e) {
+            return "Error inesperat eliminant la publicacio a Egreta: " + e.getMessage();
+        }
     }
 }

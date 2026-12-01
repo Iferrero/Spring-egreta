@@ -1,0 +1,1622 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="referrer" content="same-origin">
+    <title>Detector de Publicacions Duplicades | Portal de Recerca UAB</title>
+    <script src="config.js"></script>
+    <script src="uab-brand.js" defer></script>
+    <script src="egreta-modal.js" defer></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <link rel="stylesheet" href="uab-theme.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .premium-shadow {
+            box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.05), 0 2px 8px -1px rgba(0, 0, 0, 0.03);
+        }
+        .card-kpi {
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .card-kpi:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 18px -4px rgba(0, 0, 0, 0.08);
+        }
+        .tab-btn.active {
+            background-color: #008037;
+            color: #ffffff;
+            border-color: #008037;
+        }
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
+        .pub-card-master {
+            border-color: #10b981;
+            background-color: rgba(236, 253, 245, 0.45);
+        }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen text-slate-800">
+
+<div class="mx-auto py-7 px-5 w-[96%] max-w-[1600px]">
+
+    <!-- Header -->
+    <header class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-6">
+        <div>
+            <h1 class="text-2xl sm:text-3xl font-black text-slate-800">Detector i Auditoria de Publicacions Duplicades</h1>
+            <p class="text-slate-500 text-sm mt-1">Detecció per DOI, identificadors externs, títol difús i clústeres a la col·lecció Researchoutputs</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2.5">
+            <div class="flex items-center gap-2 bg-white border border-slate-200 rounded-xl px-3 py-1.5 shadow-sm">
+                <label for="selectEntorn" class="text-xs font-bold text-slate-500 uppercase">Egreta / Mongo:</label>
+                <select id="selectEntorn" onchange="analyzeDuplicates(false)" class="text-xs font-bold text-slate-700 bg-transparent focus:outline-none cursor-pointer">
+                    <option value="prod">Producció (kraken)</option>
+                    <option value="test">Test (kraken_test)</option>
+                </select>
+            </div>
+            <button id="btnExportExcel" type="button" onclick="exportExcel()" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs sm:text-sm font-bold shadow-sm transition-all flex items-center gap-2 cursor-pointer">
+                <i class="fa-solid fa-file-excel"></i>
+                <span>Exportar Excel (.xlsx)</span>
+            </button>
+            <button id="btnExportJson" type="button" onclick="exportJson()" class="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold shadow-sm transition-all flex items-center gap-2 cursor-pointer">
+                <i class="fa-solid fa-code"></i>
+                <span>JSON</span>
+            </button>
+            <button id="btnMethodology" type="button" onclick="setActiveTab('methodology')" class="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold shadow-sm transition-all flex items-center gap-2 cursor-pointer">
+                <i class="fa-solid fa-book-open text-emerald-700"></i>
+                <span>Metodologia</span>
+            </button>
+            <a href="publicacions-correccions.html" class="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold shadow-sm transition-all flex items-center gap-2">
+                <i class="fa-solid fa-file-shield text-emerald-700"></i>
+                <span>Correccions</span>
+            </a>
+            <a href="index_assesora.html" class="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold shadow-sm transition-all flex items-center gap-2">
+                <i class="fa-solid fa-arrow-left"></i>
+                <span>Panell</span>
+            </a>
+        </div>
+    </header>
+
+    <!-- KPI Cards -->
+    <section class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3.5 mb-6">
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 card-kpi premium-shadow relative overflow-hidden">
+            <div class="absolute top-0 left-0 h-1.5 w-full bg-slate-700"></div>
+            <div class="flex items-center justify-between mb-1.5">
+                <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Parelles / Grups</span>
+                <i class="fa-solid fa-clone text-slate-600"></i>
+            </div>
+            <div class="text-2xl font-black text-slate-800 tabular-nums" id="kpiTotalPairs">0</div>
+            <p class="text-[11px] text-slate-500 mt-1 tabular-nums" id="kpiTotalSub">0 clústeres · 0 obres</p>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 card-kpi premium-shadow relative overflow-hidden">
+            <div class="absolute top-0 left-0 h-1.5 w-full bg-rose-500"></div>
+            <div class="flex items-center justify-between mb-1.5">
+                <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Exactes (DOI/Títol)</span>
+                <i class="fa-solid fa-fingerprint text-rose-500"></i>
+            </div>
+            <div class="text-2xl font-black text-rose-700 tabular-nums" id="kpiExact">0</div>
+            <p class="text-[11px] text-slate-500 mt-1 tabular-nums" id="kpiExactSub">0 ID · 0 títol+autor</p>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 card-kpi premium-shadow relative overflow-hidden">
+            <div class="absolute top-0 left-0 h-1.5 w-full bg-amber-500"></div>
+            <div class="flex items-center justify-between mb-1.5">
+                <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Difusos</span>
+                <i class="fa-solid fa-wand-magic-sparkles text-amber-500"></i>
+            </div>
+            <div class="text-2xl font-black text-amber-700 tabular-nums" id="kpiFuzzy">0</div>
+            <p class="text-[11px] text-slate-500 mt-1">Similitud títol + autors</p>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 card-kpi premium-shadow relative overflow-hidden">
+            <div class="absolute top-0 left-0 h-1.5 w-full bg-sky-500"></div>
+            <div class="flex items-center justify-between mb-1.5">
+                <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Versions Vinculades</span>
+                <i class="fa-solid fa-code-branch text-sky-500"></i>
+            </div>
+            <div class="text-2xl font-black text-sky-700 tabular-nums" id="kpiLinked">0</div>
+            <p class="text-[11px] text-slate-500 mt-1">Mateix tipus amb DOIs diferents</p>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 card-kpi premium-shadow relative overflow-hidden">
+            <div class="absolute top-0 left-0 h-1.5 w-full bg-emerald-600"></div>
+            <div class="flex items-center justify-between mb-1.5">
+                <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Pendents / Confirmats</span>
+                <i class="fa-solid fa-check-double text-emerald-600"></i>
+            </div>
+            <div class="text-2xl font-black text-emerald-700 tabular-nums" id="kpiPendingConfirmed">0 / 0</div>
+            <p class="text-[11px] text-slate-500 mt-1 tabular-nums" id="kpiResolvedSub">0 resolts</p>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-2xl p-4 card-kpi premium-shadow relative overflow-hidden">
+            <div class="absolute top-0 left-0 h-1.5 w-full bg-slate-400"></div>
+            <div class="flex items-center justify-between mb-1.5">
+                <span class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Falsos Positius</span>
+                <i class="fa-solid fa-ban text-slate-400"></i>
+            </div>
+            <div class="text-2xl font-black text-slate-600 tabular-nums" id="kpiFalsePositives">0</div>
+            <p class="text-[11px] text-slate-500 mt-1">Descartats manualment</p>
+        </div>
+    </section>
+
+    <!-- Server Parameters & Execution Panel -->
+    <section class="bg-white border border-slate-200 rounded-2xl p-5 mb-5 premium-shadow">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+            <div class="md:col-span-2">
+                <label for="rangePreset" class="block text-xs font-bold text-slate-500 uppercase mb-1">Abast temporal</label>
+                <select id="rangePreset" onchange="onRangePresetChange()" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white focus:outline-none focus:border-emerald-600">
+                    <option value="3y">Últims 3 anys</option>
+                    <option value="5y" selected>Últims 5 anys</option>
+                    <option value="10y">Últims 10 anys (asíncron)</option>
+                    <option value="custom">Rang personalitzat</option>
+                    <option value="all">Tot el catàleg històric (asíncron)</option>
+                </select>
+            </div>
+
+            <div class="md:col-span-1">
+                <label for="inputDesde" class="block text-xs font-bold text-slate-500 uppercase mb-1">Des de</label>
+                <input id="inputDesde" type="number" min="1950" max="2035" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm tabular-nums focus:outline-none focus:border-emerald-600">
+            </div>
+
+            <div class="md:col-span-1">
+                <label for="inputHasta" class="block text-xs font-bold text-slate-500 uppercase mb-1">Fins a</label>
+                <input id="inputHasta" type="number" min="1950" max="2035" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm tabular-nums focus:outline-none focus:border-emerald-600">
+            </div>
+
+            <div class="md:col-span-3">
+                <label for="selectDept" class="block text-xs font-bold text-slate-500 uppercase mb-1">Departament / Unitat</label>
+                <select id="selectDept" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white focus:outline-none focus:border-emerald-600">
+                    <option value="">Tots els departaments</option>
+                </select>
+            </div>
+
+            <div class="md:col-span-2">
+                <label for="selectWorkflow" class="block text-xs font-bold text-slate-500 uppercase mb-1">Estat Workflow</label>
+                <select id="selectWorkflow" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white focus:outline-none focus:border-emerald-600">
+                    <option value="">Tots els estats</option>
+                    <option value="validated">Validat (validated)</option>
+                    <option value="approved">Aprovat (approved)</option>
+                    <option value="forApproval">Per aprovar (forApproval)</option>
+                    <option value="entryInProgress">En procés (entryInProgress)</option>
+                </select>
+            </div>
+
+            <div class="md:col-span-3 flex flex-col gap-1">
+                <div class="flex justify-between items-center">
+                    <label for="thresholdSlider" class="text-xs font-bold text-slate-500 uppercase">Llindar similitud títol</label>
+                    <span id="thresholdValueLabel" class="text-xs font-black text-emerald-700 tabular-nums">82%</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <input id="thresholdSlider" type="range" min="0.75" max="1.00" step="0.01" value="0.82" oninput="onThresholdInput()" class="w-full accent-emerald-700 cursor-pointer">
+                    <button id="btnAnalyze" type="button" onclick="analyzeDuplicates(false)" class="shrink-0 px-4 py-2 rounded-xl bg-[#008037] hover:bg-[#00662b] text-white text-sm font-bold shadow-sm transition-all flex items-center gap-1.5 cursor-pointer">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                        <span>Analitzar</span>
+                    </button>
+                    <button id="btnRefresh" type="button" onclick="analyzeDuplicates(true)" title="Recarregar sense memòria cau" class="shrink-0 px-3 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-600 text-sm transition-all cursor-pointer">
+                        <i class="fa-solid fa-arrows-rotate"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Async Progress Bar -->
+        <div id="progressBanner" class="hidden mt-4 bg-emerald-50 border border-emerald-200 rounded-xl p-3.5">
+            <div class="flex items-center justify-between text-xs font-bold text-emerald-900 mb-1.5">
+                <span id="progressMessage"><i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Analitzant publicacions...</span>
+                <span id="progressPercent" class="tabular-nums">0%</span>
+            </div>
+            <div class="w-full bg-emerald-100 rounded-full h-2.5 overflow-hidden">
+                <div id="progressBar" class="bg-emerald-600 h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+        </div>
+
+        <!-- Client-side Instant Filters -->
+        <div class="mt-4 pt-4 border-t border-slate-100 grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+            <div class="md:col-span-4 relative">
+                <input id="clientSearch" type="text" oninput="applyClientFilters(true)" placeholder="Filtrar per títol, DOI, autor, PureID o UUID..." class="w-full border border-slate-300 rounded-xl pl-9 pr-3 py-2 text-sm focus:outline-none focus:border-emerald-600">
+                <i class="fa-solid fa-filter text-slate-400 text-xs absolute left-3 top-3"></i>
+            </div>
+
+            <div class="md:col-span-3">
+                <select id="clientCategory" onchange="applyClientFilters(true)" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white focus:outline-none focus:border-emerald-600">
+                    <option value="ALL">Totes les categories</option>
+                    <option value="EXACT_IDENTIFIER">DOI / ID Extern Exacte</option>
+                    <option value="EXACT_TITLE_AUTHOR">Títol + Autor Exacte</option>
+                    <option value="FUZZY_METADATA">Metadades Difuses</option>
+                    <option value="LINKED_VERSION">Versions Vinculades (DOIs diferents)</option>
+                </select>
+            </div>
+
+            <div class="md:col-span-3">
+                <select id="clientStatus" onchange="applyClientFilters(true)" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm bg-white focus:outline-none focus:border-emerald-600">
+                    <option value="ALL">Tots els estats de revisió</option>
+                    <option value="PENDING">Pendents de revisió</option>
+                    <option value="CONFIRMED_DUPLICATE">Duplicats confirmats</option>
+                    <option value="LINKED_VERSION">Versions vinculades</option>
+                    <option value="RESOLVED">Resolts a Pure</option>
+                    <option value="FALSE_POSITIVE">Falsos positius</option>
+                </select>
+            </div>
+
+            <div class="md:col-span-2 flex items-center justify-end">
+                <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-600 cursor-pointer select-none">
+                    <input id="toggleIncludeIgnored" type="checkbox" onchange="analyzeDuplicates(false)" class="h-4 w-4 accent-emerald-700 rounded cursor-pointer">
+                    <span>Incloure falsos positius</span>
+                </label>
+            </div>
+        </div>
+    </section>
+
+    <!-- View Tabs & Pagination Bar -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4">
+        <div class="flex items-center gap-2">
+            <button id="tabPairs" type="button" onclick="setActiveTab('pairs')" class="tab-btn active px-4 py-2 rounded-xl border border-slate-300 text-sm font-bold transition-all cursor-pointer flex items-center gap-2">
+                <i class="fa-solid fa-code-compare"></i>
+                <span>Parelles detectades (<span id="pairsCountBadge" class="tabular-nums">0</span>)</span>
+            </button>
+            <button id="tabClusters" type="button" onclick="setActiveTab('clusters')" class="tab-btn px-4 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 text-sm font-bold transition-all cursor-pointer flex items-center gap-2">
+                <i class="fa-solid fa-diagram-project"></i>
+                <span>Grups / Clústeres (<span id="clustersCountBadge" class="tabular-nums">0</span>)</span>
+            </button>
+            <button id="tabMethodology" type="button" onclick="setActiveTab('methodology')" class="tab-btn px-4 py-2 rounded-xl border border-slate-300 bg-white text-slate-700 text-sm font-bold transition-all cursor-pointer flex items-center gap-2">
+                <i class="fa-solid fa-book-open"></i>
+                <span>Metodologia i Criteris</span>
+            </button>
+        </div>
+
+        <div id="pageSizeWrapper" class="flex items-center gap-2 text-xs text-slate-600">
+            <span id="truncatedNotice" class="hidden px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 font-semibold">
+                <i class="fa-solid fa-triangle-exclamation mr-1"></i>Resultat truncat als primers <span id="truncatedLimitLabel">2500</span> parells
+            </span>
+            <label for="pageSizeSelect" class="font-semibold">Files/pàg.:</label>
+            <select id="pageSizeSelect" onchange="changePageSize()" class="border border-slate-300 rounded-lg px-2 py-1 bg-white text-xs font-semibold">
+                <option value="25" selected>25</option>
+                <option value="50">50</option>
+                <option value="100">100</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- Pairs View -->
+    <section id="pairsView" class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+        <div id="pairsEmptyState" class="p-10 text-center text-slate-400 text-sm">
+            Prem <strong>Analitzar</strong> per cercar publicacions duplicades.
+        </div>
+        <div id="pairsList" class="divide-y divide-slate-200"></div>
+        <div id="pairsPagination" class="hidden px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between text-xs text-slate-600"></div>
+    </section>
+
+    <!-- Clusters View -->
+    <section id="clustersView" class="hidden space-y-4">
+        <div id="clustersEmptyState" class="bg-white border border-slate-200 rounded-2xl p-10 text-center text-slate-400 text-sm">
+            No hi ha clústeres per mostrar amb els filtres actuals.
+        </div>
+        <div id="clustersList" class="space-y-4"></div>
+        <div id="clustersPagination" class="hidden bg-white border border-slate-200 rounded-2xl px-5 py-3.5 flex items-center justify-between text-xs text-slate-600"></div>
+    </section>
+
+    <!-- Methodology View -->
+    <section id="methodologyView" class="hidden space-y-6">
+        <!-- Intro Banner -->
+        <div class="bg-gradient-to-br from-slate-900 via-slate-800 to-emerald-950 text-white p-7 rounded-3xl premium-shadow border border-slate-700/50">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+                <div class="space-y-2.5 max-w-3xl">
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+                        <i class="fa-solid fa-layer-group text-[11px]"></i> Motor de Deduplicació en 4 Nivells
+                    </div>
+                    <h2 class="text-2xl font-black tracking-tight text-white">Metodologia de Detecció de Publicacions Duplicades</h2>
+                    <p class="text-slate-300 text-sm leading-relaxed">
+                        El motor analitza els documents de <code class="px-1.5 py-0.5 rounded bg-white/10 text-emerald-300 font-mono text-xs">Researchoutputs</code> en memòria mitjançant un embut progressiu: combina identificadors persistents normalitzats, índex invers de tokens sobre títol i subtítol, validació d'autoria, regles anti-falsos positius i agrupació per clústeres connexos.
+                    </p>
+                </div>
+                <div class="grid grid-cols-2 gap-3 shrink-0">
+                    <div class="bg-white/10 backdrop-blur p-3.5 rounded-2xl border border-white/10 text-center">
+                        <div class="text-xl font-black text-emerald-400">4 Nivells</div>
+                        <div class="text-[11px] font-medium text-slate-300 mt-0.5">Embut de detecció</div>
+                    </div>
+                    <div class="bg-white/10 backdrop-blur p-3.5 rounded-2xl border border-white/10 text-center">
+                        <div class="text-xl font-black text-emerald-400">0–100 pts</div>
+                        <div class="text-[11px] font-medium text-slate-300 mt-0.5">Score Fitxa Mestra</div>
+                    </div>
+                    <div class="bg-white/10 backdrop-blur p-3.5 rounded-2xl border border-white/10 text-center">
+                        <div class="text-xl font-black text-emerald-400">Union-Find</div>
+                        <div class="text-[11px] font-medium text-slate-300 mt-0.5">Clústeres connexos</div>
+                    </div>
+                    <div class="bg-white/10 backdrop-blur p-3.5 rounded-2xl border border-white/10 text-center">
+                        <div class="text-xl font-black text-emerald-400">TTL 5 min</div>
+                        <div class="text-[11px] font-medium text-slate-300 mt-0.5">Memòria cau i Jobs</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4-Phase Pipeline -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-6 premium-shadow space-y-4">
+            <div>
+                <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                    <i class="fa-solid fa-diagram-next text-emerald-700"></i>
+                    <span>1. Flux d'Anàlisi en 4 Fases</span>
+                </h3>
+                <p class="text-xs text-slate-500 mt-0.5">Com s'extreuen, indexen i comparen les publicacions sense degradar el rendiment de MongoDB.</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-1.5">
+                    <div class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-800 font-black text-xs flex items-center justify-center">1</div>
+                    <h4 class="font-bold text-sm text-slate-800">Normalització de Perfils</h4>
+                    <p class="text-xs text-slate-600 leading-relaxed">
+                        Unifica <code>title</code> + <code>subTitle</code>, elimina etiquetes HTML (<code>&lt;sup&gt;</code>, <code>&lt;i&gt;</code>) i RTF (<code>\i</code>), accents i puntuació. Extreu DOIs de <code>electronicVersions</code> i <code>identifiers</code> eliminant prefixos (<code>https://doi.org/</code>, <code>doi:</code>).
+                    </p>
+                </div>
+                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-1.5">
+                    <div class="w-7 h-7 rounded-lg bg-rose-100 text-rose-800 font-black text-xs flex items-center justify-center">2</div>
+                    <h4 class="font-bold text-sm text-slate-800">Creuament Determinista</h4>
+                    <p class="text-xs text-slate-600 leading-relaxed">
+                        Indexa totes les obres per <strong>DOI canònic</strong> i per <strong>ID extern fort</strong> (Scopus EID, WoS UT, PubMed, arXiv). També agrupa coincidències exactes de títol normalitzat amb solapament d'autors dins una finestra de <strong>±2 anys</strong>.
+                    </p>
+                </div>
+                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-1.5">
+                    <div class="w-7 h-7 rounded-lg bg-amber-100 text-amber-800 font-black text-xs flex items-center justify-center">3</div>
+                    <h4 class="font-bold text-sm text-slate-800">Índex Invers de Tokens</h4>
+                    <p class="text-xs text-slate-600 leading-relaxed">
+                        Per evitar comparacions quadràtiques <code>O(N²)</code>, construeix un índex invers amb filtre de prefix pels tokens més rars i veïnatge Levenshtein <code>≤ 1</code> en paraules llargues, calculant similitud Jaccard i solapament d'autors.
+                    </p>
+                </div>
+                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-1.5">
+                    <div class="w-7 h-7 rounded-lg bg-sky-100 text-sky-800 font-black text-xs flex items-center justify-center">4</div>
+                    <h4 class="font-bold text-sm text-slate-800">Clústeres i Decisions</h4>
+                    <p class="text-xs text-slate-600 leading-relaxed">
+                        Filtra els parells marcats com a <code>FALSE_POSITIVE</code> a <code>PublicationDuplicateDecisions</code>, conserva els parells més rellevants i agrupa els components connexos en <strong>clústeres</strong> ordenats per puntuació de completitud.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4 Categories + Anti-False Positives -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div class="bg-white border border-slate-200 rounded-2xl p-6 premium-shadow space-y-3.5">
+                <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                    <i class="fa-solid fa-tags text-emerald-700"></i>
+                    <span>2. Categories de Classificació</span>
+                </h3>
+                <div class="space-y-2.5 text-xs">
+                    <div class="p-3 rounded-xl bg-rose-50/70 border border-rose-200">
+                        <div class="font-bold text-rose-900">EXACT_IDENTIFIER · Similitud 100%</div>
+                        <p class="text-slate-600 mt-0.5">Comparteixen almenys un DOI normalitzat o un identificador fort extern (Scopus EID, WoS UT, PMID, arXiv).</p>
+                    </div>
+                    <div class="p-3 rounded-xl bg-orange-50/70 border border-orange-200">
+                        <div class="font-bold text-orange-900">EXACT_TITLE_AUTHOR · Similitud 98%</div>
+                        <p class="text-slate-600 mt-0.5">Mateix tipus, mateix títol+subtítol normalitzat, mateix autor (o un dels dos sense autors informats) i anys propers (±2), sense DOIs contradictoris.</p>
+                    </div>
+                    <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200">
+                        <div class="font-bold text-amber-900">FUZZY_METADATA · Llindar configurable (defecte ≥ 82%)</div>
+                        <p class="text-slate-600 mt-0.5">Mateix tipus, similitud elevada de tokens del títol i solapament d'autors UAB (<code>person.uuid</code>) o cognoms normalitzats, útil per detectar variacions tipogràfiques o subtítols parcials.</p>
+                    </div>
+                    <div class="p-3 rounded-xl bg-sky-50/70 border border-sky-200">
+                        <div class="font-bold text-sky-900">LINKED_VERSION · Mateix tipus amb DOIs diferents</div>
+                        <p class="text-slate-600 mt-0.5">Mateix tipus, títol molt similar (≥ 92%) i ≥ 50% d'autors en comú, però amb <strong>DOIs explícitament diferents</strong> (ex. dues entrades del mateix tipus on una té DOI de preprint i l'altra DOI editorial).</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white border border-slate-200 rounded-2xl p-6 premium-shadow space-y-3.5">
+                <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                    <i class="fa-solid fa-shield-halved text-emerald-700"></i>
+                    <span>3. Regles Anti-Falsos Positius</span>
+                </h3>
+                <ul class="space-y-2.5 text-xs text-slate-600 leading-relaxed">
+                    <li class="flex items-start gap-2.5">
+                        <i class="fa-solid fa-circle-xmark text-rose-500 mt-0.5 shrink-0"></i>
+                        <span><strong>Només publicacions del mateix tipus:</strong> Només es consideren duplicades les publicacions que comparteixen el mateix tipus (<code>type.uri</code> i <code>typeDiscriminator</code>); per exemple, una comunicació de congrés i un article de revista, o un article i una ressenya, no es marquen com a duplicat.</span>
+                    </li>
+                    <li class="flex items-start gap-2.5">
+                        <i class="fa-solid fa-circle-xmark text-rose-500 mt-0.5 shrink-0"></i>
+                        <span><strong>ISBN i ISSN exclosos com a clau única:</strong> Múltiples capítols d'un mateix llibre comparteixen ISBN i tots els articles d'una revista comparteixen ISSN; mai generen duplicat per si sols.</span>
+                    </li>
+                    <li class="flex items-start gap-2.5">
+                        <i class="fa-solid fa-circle-xmark text-rose-500 mt-0.5 shrink-0"></i>
+                        <span><strong>Sèries i parts numerades:</strong> Es descarten parells difusos que difereixen en marcadors ordinals o finals com <code>Part I</code> vs <code>Part II</code>, <code>Vol. 1</code> vs <code>Vol. 2</code> o sufixos numèrics diferents.</span>
+                    </li>
+                    <li class="flex items-start gap-2.5">
+                        <i class="fa-solid fa-circle-xmark text-rose-500 mt-0.5 shrink-0"></i>
+                        <span><strong>Fe d'errates i rèpliques:</strong> Si un títol conté <code>Erratum</code>, <code>Corrigendum</code>, <code>Retraction</code>, <code>Reply to</code> o <code>Comment on</code> i l'altre no, es descarta com a duplicat.</span>
+                    </li>
+                    <li class="flex items-start gap-2.5">
+                        <i class="fa-solid fa-circle-xmark text-rose-500 mt-0.5 shrink-0"></i>
+                        <span><strong>Títols genèrics o massa curts:</strong> Títols com <code>Editorial</code>, <code>Introduction</code>, <code>Preface</code> o <code>Book Review</code> (o amb &lt; 3 paraules significatives) només s'emparellen si coincideixen en <strong>revista/ISSN + mateix any + mateixes pàgines + autors</strong>.</span>
+                    </li>
+                    <li class="flex items-start gap-2.5">
+                        <i class="fa-solid fa-circle-xmark text-rose-500 mt-0.5 shrink-0"></i>
+                        <span><strong>DOIs contradictoris:</strong> Si totes dues obres tenen DOI diferent i una similitud inferior al 92%, no es marquen com a duplicat; només si ≥ 92% i ≥ 50% d'autors es mostren com a <code>LINKED_VERSION</code>.</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Master Completeness Score -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-6 premium-shadow space-y-4">
+            <div>
+                <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                    <i class="fa-solid fa-crown text-amber-500"></i>
+                    <span>4. Càlcul de Completitud per Suggerir la Fitxa Mestra (0–100 punts)</span>
+                </h3>
+                <p class="text-xs text-slate-500 mt-0.5">El sistema preselecciona com a Fitxa Mestra recomanada la publicació amb major puntuació de qualitat. En cas d'empat, preval el <code>pureId</code> més antic.</p>
+            </div>
+            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                <table class="w-full text-left text-xs">
+                    <thead class="bg-slate-100 text-slate-600 uppercase text-[11px]">
+                        <tr>
+                            <th class="px-4 py-2.5">Criteri avaluat</th>
+                            <th class="px-4 py-2.5">Detall a Researchoutputs</th>
+                            <th class="px-4 py-2.5 text-right">Punts</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-200">
+                        <tr>
+                            <td class="px-4 py-2 font-semibold text-slate-800">Estat del Workflow</td>
+                            <td class="px-4 py-2 text-slate-600"><code>validated</code> (+35) &gt; <code>approved</code> (+20) &gt; <code>forApproval</code> (+10)</td>
+                            <td class="px-4 py-2 text-right font-bold text-emerald-700 tabular-nums">fins a 35</td>
+                        </tr>
+                        <tr>
+                            <td class="px-4 py-2 font-semibold text-slate-800">DOI normalitzat</td>
+                            <td class="px-4 py-2 text-slate-600">Present a <code>electronicVersions[].doi</code> o <code>identifiers[]</code></td>
+                            <td class="px-4 py-2 text-right font-bold text-emerald-700 tabular-nums">+20</td>
+                        </tr>
+                        <tr>
+                            <td class="px-4 py-2 font-semibold text-slate-800">Autors UAB vinculats</td>
+                            <td class="px-4 py-2 text-slate-600">Almenys un contribuïdor amb <code>contributors.person.uuid</code></td>
+                            <td class="px-4 py-2 text-right font-bold text-emerald-700 tabular-nums">+15</td>
+                        </tr>
+                        <tr>
+                            <td class="px-4 py-2 font-semibold text-slate-800">Identificador extern fort</td>
+                            <td class="px-4 py-2 text-slate-600">Scopus EID, Web of Science UT, PubMed ID o arXiv ID</td>
+                            <td class="px-4 py-2 text-right font-bold text-emerald-700 tabular-nums">+10</td>
+                        </tr>
+                        <tr>
+                            <td class="px-4 py-2 font-semibold text-slate-800">Revista vinculada</td>
+                            <td class="px-4 py-2 text-slate-600"><code>journalAssociation.journal.uuid</code> informat</td>
+                            <td class="px-4 py-2 text-right font-bold text-emerald-700 tabular-nums">+10</td>
+                        </tr>
+                        <tr>
+                            <td class="px-4 py-2 font-semibold text-slate-800">Resum (Abstract)</td>
+                            <td class="px-4 py-2 text-slate-600">Almenys un text no buit al camp <code>abstract</code></td>
+                            <td class="px-4 py-2 text-right font-bold text-emerald-700 tabular-nums">+5</td>
+                        </tr>
+                        <tr>
+                            <td class="px-4 py-2 font-semibold text-slate-800">Accés Obert / Enllaços</td>
+                            <td class="px-4 py-2 text-slate-600">Fitxer, versió electrònica Open Access o enllaç (DDD / URL)</td>
+                            <td class="px-4 py-2 text-right font-bold text-emerald-700 tabular-nums">+5</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Merge Process & previousUuids -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-6 premium-shadow space-y-4">
+            <div>
+                <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
+                    <i class="fa-solid fa-code-merge text-amber-600"></i>
+                    <span>5. Procés de Fusió («Fusionar») i Traçabilitat (<code>previousUuids</code>)</span>
+                </h3>
+                <p class="text-xs text-slate-500 mt-0.5">Com es consoliden dues o més fitxes duplicades conservant totes les metadades útils i l'historial natiu de Pure.</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs text-slate-600 leading-relaxed">
+                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-1.5">
+                    <div class="font-bold text-slate-800"><i class="fa-solid fa-layer-group text-emerald-700 mr-1.5"></i>1. Combinació de metadades</div>
+                    <p>La <strong>Fitxa Mestra</strong> conserva les seves dades i absorbeix de les fitxes secundàries tot allò que li falti: idiomes d'<code>abstract</code>, DOIs i <code>electronicVersions</code>, <code>identifiers</code> externs (Scopus/WoS), <code>links</code> (DDD), revista/volum/pàgines i vinculació <code>person.uuid</code> d'autors UAB.</p>
+                </div>
+                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-1.5">
+                    <div class="font-bold text-slate-800"><i class="fa-solid fa-clock-rotate-left text-amber-600 mr-1.5"></i>2. Registre a <code>previousUuids</code></div>
+                    <p>Seguint l'esquema natiu de Pure a <code>Researchoutputs</code>, cada <code>uuid</code> eliminat (junt amb els seus <code>previousUuids</code> previs i <code>prettyUrlIdentifiers</code>) s'afegeix sense duplicats a l'array <code>previousUuids</code> del document mestre a MongoDB.</p>
+                </div>
+                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 space-y-1.5">
+                    <div class="font-bold text-slate-800"><i class="fa-solid fa-shield-halved text-sky-700 mr-1.5"></i>3. Sincronització segura amb Egreta</div>
+                    <p>Com que l'API REST de Pure no disposa d'un endpoint <code>/research-outputs/merge</code>, s'executa primer <code>GET + PUT /research-outputs/{masterUuid}</code> i, <strong>només si el PUT respon 200 OK</strong>, s'executa <code>DELETE /research-outputs/{sourceUuid}</code> i es marca el parell com a <code>RESOLVED</code>.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
+
+<!-- Side-by-Side Comparison Modal -->
+<div id="compareModal" onclick="if(event.target === this) closeCompareModal()" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6" role="dialog" aria-modal="true" aria-labelledby="compareModalTitle">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-6xl max-h-[92vh] flex flex-col overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+            <div>
+                <h2 id="compareModalTitle" class="text-lg font-black text-slate-800 flex items-center gap-2">
+                    <i class="fa-solid fa-columns text-emerald-700"></i>
+                    <span>Comparativa Fitxa A ↔ Fitxa B</span>
+                </h2>
+                <p id="compareModalSubtitle" class="text-xs text-slate-500 mt-0.5 font-mono"></p>
+            </div>
+            <button type="button" onclick="closeCompareModal()" class="w-8 h-8 rounded-lg hover:bg-slate-200 text-slate-500 flex items-center justify-center cursor-pointer" aria-label="Tancar">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+        </div>
+
+        <div id="compareModalBody" class="p-6 overflow-y-auto flex-1 space-y-5">
+            <div class="py-12 text-center text-slate-400 text-sm">
+                <i class="fa-solid fa-spinner fa-spin mr-2"></i>Carregant detall de les dues fitxes...
+            </div>
+        </div>
+
+        <div id="compareModalFooter" class="px-6 py-4 border-t border-slate-200 bg-slate-50 flex flex-col gap-3">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                    <label for="modalMasterSelect" class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Fitxa Mestra (Conservar)</label>
+                    <select id="modalMasterSelect" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold bg-white"></select>
+                </div>
+                <div>
+                    <label for="modalStatusSelect" class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Estat de la decisió</label>
+                    <select id="modalStatusSelect" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs font-semibold bg-white">
+                        <option value="CONFIRMED_DUPLICATE">Duplicat confirmat</option>
+                        <option value="LINKED_VERSION">Versió vinculada (Preprint/Congrés)</option>
+                        <option value="RESOLVED">Resolt a Pure/Egreta</option>
+                        <option value="FALSE_POSITIVE">Fals positiu (Ignorar)</option>
+                        <option value="PENDING">Pendent de revisió</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="modalObservations" class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Observacions</label>
+                    <input id="modalObservations" type="text" placeholder="Notes per a la depuració a Pure..." class="w-full border border-slate-300 rounded-xl px-3 py-2 text-xs bg-white">
+                </div>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+                <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer select-none">
+                    <input id="modalEgretaCheckbox" type="checkbox" checked class="h-4 w-4 accent-emerald-700 rounded cursor-pointer">
+                    <span>Sincronitzar fusió a Egreta (API Pure: PUT mestre + DELETE secundària)</span>
+                </label>
+                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                    <button type="button" onclick="resetModalDecision()" class="px-3.5 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-xs font-semibold text-slate-600 cursor-pointer">
+                        Restablir
+                    </button>
+                    <button type="button" onclick="saveModalDecision()" class="px-4 py-2 rounded-xl bg-[#008037] hover:bg-[#00662b] text-white text-xs font-bold shadow-sm cursor-pointer flex items-center gap-1.5">
+                        <i class="fa-solid fa-floppy-disk"></i>
+                        <span>Desar decisió</span>
+                    </button>
+                    <button id="btnModalMerge" type="button" onclick="mergeFromModal()" class="px-5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-sm cursor-pointer flex items-center gap-1.5">
+                        <i class="fa-solid fa-code-merge"></i>
+                        <span>Fusionar</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Toast Feedback -->
+<div id="toastBanner" class="hidden fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl shadow-lg text-sm font-semibold text-white bg-slate-900 flex items-center gap-2"></div>
+
+<script>
+    const state = {
+        rawResult: null,
+        loadedThreshold: 0.82,
+        filteredPairs: [],
+        filteredClusters: [],
+        activeTab: 'pairs',
+        pairsPage: 1,
+        clustersPage: 1,
+        pageSize: 25,
+        activeComparePair: null,
+        activeCompareData: null,
+        pollTimer: null
+    };
+
+    const CATEGORY_META = {
+        EXACT_IDENTIFIER: { label: 'DOI / ID Exacte', cls: 'bg-rose-100 text-rose-800 border-rose-200' },
+        EXACT_TITLE_AUTHOR: { label: 'Títol + Autor Exacte', cls: 'bg-orange-100 text-orange-800 border-orange-200' },
+        FUZZY_METADATA: { label: 'Metadades Difuses', cls: 'bg-amber-100 text-amber-800 border-amber-200' },
+        LINKED_VERSION: { label: 'Versió Vinculada', cls: 'bg-sky-100 text-sky-800 border-sky-200' }
+    };
+
+    const STATUS_META = {
+        PENDING: { label: 'Pendent', cls: 'bg-slate-100 text-slate-700 border-slate-200' },
+        CONFIRMED_DUPLICATE: { label: 'Duplicat confirmat', cls: 'bg-emerald-100 text-emerald-800 border-emerald-200' },
+        LINKED_VERSION: { label: 'Versió vinculada', cls: 'bg-sky-100 text-sky-800 border-sky-200' },
+        RESOLVED: { label: 'Resolt', cls: 'bg-teal-100 text-teal-800 border-teal-200' },
+        FALSE_POSITIVE: { label: 'Fals positiu', cls: 'bg-zinc-200 text-zinc-700 border-zinc-300' }
+    };
+
+    function escapeHtml(value) {
+        return String(value ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+    }
+
+    function showToast(message, isError = false) {
+        const el = document.getElementById('toastBanner');
+        el.textContent = message;
+        el.className = `fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl shadow-lg text-sm font-semibold text-white flex items-center gap-2 ${isError ? 'bg-rose-700' : 'bg-slate-900'}`;
+        el.classList.remove('hidden');
+        clearTimeout(el._timer);
+        el._timer = setTimeout(() => el.classList.add('hidden'), 3200);
+    }
+
+    function abrirEgreta(event, pureId, typeDiscriminator) {
+        if (event) event.preventDefault();
+        if (!pureId) return;
+        const selectEntorn = document.getElementById('selectEntorn');
+        const env = selectEntorn ? selectEntorn.value : (typeof window.getDefaultEnv === 'function' ? window.getDefaultEnv() : 'prod');
+        const host = env === 'test' ? 'egretat.uab.cat' : 'egreta.uab.cat';
+        const typeLower = (typeDiscriminator || 'ContributionToJournal').toLowerCase();
+        const url = `https://${host}/admin/editor/dk/atira/pure/api/shared/model/researchoutput/editor/${typeLower}editor.xhtml?scheme=&type=&id=${encodeURIComponent(pureId)}`;
+        if (window.abrirEgretaModal) {
+            window.abrirEgretaModal(url);
+        } else {
+            window.open(url, '_blank');
+        }
+    }
+
+    function copyText(text) {
+        if (!text) return;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(() => showToast(`UUID copiat: ${text}`));
+        }
+    }
+
+    function onRangePresetChange() {
+        const preset = document.getElementById('rangePreset').value;
+        const currentYear = new Date().getFullYear();
+        const desdeEl = document.getElementById('inputDesde');
+        const hastaEl = document.getElementById('inputHasta');
+
+        if (preset === '3y') {
+            desdeEl.value = currentYear - 2;
+            hastaEl.value = currentYear;
+            desdeEl.disabled = true;
+            hastaEl.disabled = true;
+        } else if (preset === '5y') {
+            desdeEl.value = currentYear - 4;
+            hastaEl.value = currentYear;
+            desdeEl.disabled = true;
+            hastaEl.disabled = true;
+        } else if (preset === '10y') {
+            desdeEl.value = currentYear - 9;
+            hastaEl.value = currentYear;
+            desdeEl.disabled = true;
+            hastaEl.disabled = true;
+        } else if (preset === 'all') {
+            desdeEl.value = '';
+            hastaEl.value = '';
+            desdeEl.disabled = true;
+            hastaEl.disabled = true;
+        } else {
+            if (!desdeEl.value) desdeEl.value = currentYear - 4;
+            if (!hastaEl.value) hastaEl.value = currentYear;
+            desdeEl.disabled = false;
+            hastaEl.disabled = false;
+        }
+    }
+
+    let thresholdDebounce = null;
+    function onThresholdInput() {
+        const val = parseFloat(document.getElementById('thresholdSlider').value);
+        document.getElementById('thresholdValueLabel').textContent = `${Math.round(val * 100)}%`;
+
+        if (state.rawResult && val >= state.loadedThreshold) {
+            applyClientFilters(true);
+            return;
+        }
+        clearTimeout(thresholdDebounce);
+        thresholdDebounce = setTimeout(() => analyzeDuplicates(false), 350);
+    }
+
+    function buildQueryParams(forceRefresh) {
+        const preset = document.getElementById('rangePreset').value;
+        const desde = document.getElementById('inputDesde').value;
+        const hasta = document.getElementById('inputHasta').value;
+        const deptUuid = document.getElementById('selectDept').value;
+        const workflowStep = document.getElementById('selectWorkflow').value;
+        const threshold = document.getElementById('thresholdSlider').value;
+        const includeIgnored = document.getElementById('toggleIncludeIgnored').checked;
+        const env = document.getElementById('selectEntorn')?.value || 'prod';
+
+        const params = new URLSearchParams();
+        if (preset === 'all') {
+            params.set('allYears', 'true');
+        } else {
+            if (desde) params.set('desde', desde);
+            if (hasta) params.set('hasta', hasta);
+        }
+        if (deptUuid) params.set('deptUuid', deptUuid);
+        if (workflowStep) params.set('workflowStep', workflowStep);
+        params.set('threshold', threshold);
+        params.set('maxPairs', '2500');
+        params.set('includeIgnored', includeIgnored ? 'true' : 'false');
+        params.set('env', env);
+        if (forceRefresh) params.set('refresh', 'true');
+
+        const span = (desde && hasta) ? (Number(hasta) - Number(desde)) : 99;
+        const useAsyncJob = preset === 'all' || preset === '10y' || span > 5;
+        return { params, useAsyncJob, threshold: parseFloat(threshold) };
+    }
+
+    function setProgress(visible, percent = 0, message = '') {
+        const banner = document.getElementById('progressBanner');
+        const bar = document.getElementById('progressBar');
+        const pct = document.getElementById('progressPercent');
+        const msg = document.getElementById('progressMessage');
+        if (!visible) {
+            banner.classList.add('hidden');
+            return;
+        }
+        banner.classList.remove('hidden');
+        bar.style.width = `${Math.max(0, Math.min(100, percent))}%`;
+        pct.textContent = `${Math.round(percent)}%`;
+        msg.innerHTML = `<i class="fa-solid fa-spinner fa-spin mr-1.5"></i>${escapeHtml(message || 'Processant...')}`;
+    }
+
+    async function analyzeDuplicates(forceRefresh = false) {
+        if (state.pollTimer) {
+            clearTimeout(state.pollTimer);
+            state.pollTimer = null;
+        }
+        const { params, useAsyncJob, threshold } = buildQueryParams(forceRefresh);
+        const btn = document.getElementById('btnAnalyze');
+        btn.disabled = true;
+
+        try {
+            if (!useAsyncJob) {
+                setProgress(true, 35, 'Consultant i analitzant publicacions...');
+                const resp = await apiFetch(`/pure/duplicates/pairs?${params.toString()}`);
+                if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+                const data = await resp.json();
+                onAnalysisLoaded(data, threshold);
+                setProgress(false);
+            } else {
+                setProgress(true, 3, 'Iniciant procés asíncron...');
+                const startResp = await apiFetch(`/pure/duplicates/job/start?${params.toString()}`);
+                if (!startResp.ok) throw new Error(`HTTP ${startResp.status}`);
+                const startData = await startResp.json();
+                await pollDuplicateJob(startData.jobId, threshold);
+            }
+        } catch (err) {
+            setProgress(false);
+            showToast(`Error analitzant duplicats: ${err.message}`, true);
+        } finally {
+            btn.disabled = false;
+        }
+    }
+
+    async function pollDuplicateJob(jobId, threshold) {
+        return new Promise((resolve, reject) => {
+            const tick = async () => {
+                try {
+                    const resp = await apiFetch(`/pure/duplicates/job/status?jobId=${encodeURIComponent(jobId)}`);
+                    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+                    const data = await resp.json();
+
+                    if (data.status === 'done' && data.result) {
+                        setProgress(true, 100, 'Completat');
+                        setTimeout(() => setProgress(false), 300);
+                        onAnalysisLoaded(data.result, threshold);
+                        resolve();
+                        return;
+                    }
+                    if (data.status === 'error' || data.status === 'not-found') {
+                        reject(new Error(data.error || data.message || 'Error al job asíncron'));
+                        return;
+                    }
+                    setProgress(true, data.progress || 10, data.message || 'Analitzant...');
+                    state.pollTimer = setTimeout(tick, 450);
+                } catch (e) {
+                    reject(e);
+                }
+            };
+            tick();
+        });
+    }
+
+    function onAnalysisLoaded(data, threshold) {
+        state.rawResult = data;
+        state.loadedThreshold = threshold;
+        updateKpis();
+        applyClientFilters(true);
+    }
+
+    function updateKpis() {
+        const data = state.rawResult;
+        if (!data) return;
+        const kpis = data.kpis || {};
+        document.getElementById('kpiTotalPairs').textContent = kpis.totalPairs ?? (data.pairs || []).length;
+        document.getElementById('kpiTotalSub').textContent = `${kpis.totalClusters ?? 0} clústeres · ${data.totalProfiles ?? 0} obres`;
+        const exactTotal = (kpis.exactIdentifier || 0) + (kpis.exactTitleAuthor || 0);
+        document.getElementById('kpiExact').textContent = exactTotal;
+        document.getElementById('kpiExactSub').textContent = `${kpis.exactIdentifier || 0} ID · ${kpis.exactTitleAuthor || 0} títol+autor`;
+        document.getElementById('kpiFuzzy').textContent = kpis.fuzzyMetadata || 0;
+        document.getElementById('kpiLinked').textContent = kpis.linkedVersion || 0;
+        document.getElementById('kpiPendingConfirmed').textContent = `${kpis.pending || 0} / ${kpis.confirmed || 0}`;
+        document.getElementById('kpiResolvedSub').textContent = `${kpis.resolved || 0} resolts · ${kpis.linkedDecisions || 0} versions`;
+        document.getElementById('kpiFalsePositives').textContent = kpis.falsePositives || 0;
+
+        const truncEl = document.getElementById('truncatedNotice');
+        if (data.truncated) {
+            document.getElementById('truncatedLimitLabel').textContent = data.maxPairs || 2500;
+            truncEl.classList.remove('hidden');
+        } else {
+            truncEl.classList.add('hidden');
+        }
+    }
+
+    function applyClientFilters(resetPage = false) {
+        if (!state.rawResult) return;
+        if (resetPage) {
+            state.pairsPage = 1;
+            state.clustersPage = 1;
+        }
+
+        const q = document.getElementById('clientSearch').value.trim().toLowerCase();
+        const cat = document.getElementById('clientCategory').value;
+        const st = document.getElementById('clientStatus').value;
+        const sliderVal = parseFloat(document.getElementById('thresholdSlider').value);
+
+        const allPairs = state.rawResult.pairs || [];
+        state.filteredPairs = allPairs.filter(p => {
+            if (p.matchCategory === 'FUZZY_METADATA' && Number(p.titleSimilarity || 0) < sliderVal) {
+                return false;
+            }
+            if (cat !== 'ALL' && p.matchCategory !== cat) return false;
+            const decStatus = p.decisionStatus || 'PENDING';
+            if (st !== 'ALL' && decStatus !== st) return false;
+            if (q) {
+                const hay = [
+                    p.edgeId,
+                    p.left?.combinedTitle, p.left?.uuid, p.left?.pureId, p.left?.authorsDisplay, ...(p.left?.dois || []),
+                    p.right?.combinedTitle, p.right?.uuid, p.right?.pureId, p.right?.authorsDisplay, ...(p.right?.dois || [])
+                ].filter(Boolean).join(' ').toLowerCase();
+                if (!hay.includes(q)) return false;
+            }
+            return true;
+        });
+
+        const allClusters = state.rawResult.clusters || [];
+        state.filteredClusters = allClusters.filter(cl => {
+            if (cat !== 'ALL' && !(cl.categories || []).includes(cat)) return false;
+            if (q) {
+                const hay = [
+                    cl.clusterId,
+                    ...(cl.members || []).flatMap(m => [m.combinedTitle, m.uuid, m.pureId, m.authorsDisplay, ...(m.dois || [])])
+                ].filter(Boolean).join(' ').toLowerCase();
+                if (!hay.includes(q)) return false;
+            }
+            return true;
+        });
+
+        document.getElementById('pairsCountBadge').textContent = state.filteredPairs.length;
+        document.getElementById('clustersCountBadge').textContent = state.filteredClusters.length;
+
+        renderPairs();
+        renderClusters();
+    }
+
+    function setActiveTab(tab) {
+        state.activeTab = tab;
+        document.getElementById('tabPairs').classList.toggle('active', tab === 'pairs');
+        document.getElementById('tabClusters').classList.toggle('active', tab === 'clusters');
+        document.getElementById('tabMethodology').classList.toggle('active', tab === 'methodology');
+        document.getElementById('tabPairs').classList.toggle('bg-white', tab !== 'pairs');
+        document.getElementById('tabClusters').classList.toggle('bg-white', tab !== 'clusters');
+        document.getElementById('tabMethodology').classList.toggle('bg-white', tab !== 'methodology');
+        document.getElementById('pairsView').classList.toggle('hidden', tab !== 'pairs');
+        document.getElementById('clustersView').classList.toggle('hidden', tab !== 'clusters');
+        document.getElementById('methodologyView').classList.toggle('hidden', tab !== 'methodology');
+        const pageSizeWrapper = document.getElementById('pageSizeWrapper');
+        if (pageSizeWrapper) {
+            pageSizeWrapper.classList.toggle('hidden', tab === 'methodology');
+        }
+    }
+
+    function changePageSize() {
+        state.pageSize = parseInt(document.getElementById('pageSizeSelect').value, 10) || 25;
+        state.pairsPage = 1;
+        state.clustersPage = 1;
+        renderPairs();
+        renderClusters();
+    }
+
+    function renderPubCard(pub, pair) {
+        const isChosenMaster = (pair.masterUuid || pair.recommendedMasterUuid) === pub.uuid;
+        const isRecommended = pair.recommendedMasterUuid === pub.uuid;
+        const masterLabel = isChosenMaster ? 'Mestra' : (isRecommended ? 'Suggerida' : '');
+        const doisHtml = (pub.dois || []).length > 0
+            ? pub.dois.map(d => `<a href="https://doi.org/${encodeURIComponent(d)}" target="_blank" class="text-[11px] font-mono text-emerald-700 hover:underline">${escapeHtml(d)}</a>`).join(' · ')
+            : '<span class="text-[11px] text-slate-400 italic">Sense DOI</span>';
+
+        const titleHtml = pub.pureId
+            ? `<a href="#" onclick="abrirEgreta(event, '${escapeHtml(pub.pureId)}', '${escapeHtml(pub.typeDiscriminator || '')}')" class="text-sm font-bold text-slate-800 hover:text-[#008037] hover:underline leading-snug" title="Obrir editor a Egreta">${escapeHtml(pub.combinedTitle || 'Sense títol')}</a>`
+            : `<span class="text-sm font-bold text-slate-800 leading-snug">${escapeHtml(pub.combinedTitle || 'Sense títol')}</span>`;
+        const prevUuidsHtml = (pub.previousUuids || []).length > 0
+            ? `<div class="mt-1.5 px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-[11px] text-amber-900 font-mono break-all"><i class="fa-solid fa-code-merge mr-1 text-amber-600"></i><strong>previousUuids:</strong> ${escapeHtml(pub.previousUuids.join(', '))}</div>`
+            : '';
+
+        return `
+            <div class="rounded-xl border p-3.5 ${isChosenMaster ? 'pub-card-master' : 'border-slate-200 bg-slate-50/60'}">
+                <div class="flex flex-wrap items-center justify-between gap-1.5 mb-1.5">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        ${masterLabel ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300"><i class="fa-solid fa-crown text-amber-500"></i> ${masterLabel}</span>` : ''}
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white border border-slate-200 text-slate-700 tabular-nums">${pub.completenessScore ?? 0}/100 pts</span>
+                        ${pub.workflowStep ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-200/80 text-slate-700">${escapeHtml(pub.workflowStep)}</span>` : ''}
+                    </div>
+                    <span class="text-[11px] font-mono text-slate-500 tabular-nums">${pub.pureId ? `ID ${escapeHtml(pub.pureId)}` : ''}</span>
+                </div>
+                <div class="mb-1.5">${titleHtml}</div>
+                <div class="text-xs text-slate-600 mb-1 line-clamp-2" title="${escapeHtml(pub.authorsDisplay || '')}">
+                    <i class="fa-solid fa-users text-slate-400 mr-1 text-[10px]"></i>${escapeHtml(pub.authorsDisplay || 'Sense autors')}
+                </div>
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
+                    <span><strong>Any:</strong> ${escapeHtml(pub.year || '-')}</span>
+                    <span><strong>Tipus:</strong> ${escapeHtml(pub.typeLabel || pub.typeDiscriminator || '-')}</span>
+                    ${pub.journalTitle ? `<span><strong>Revista:</strong> ${escapeHtml(pub.journalTitle)}</span>` : ''}
+                </div>
+                <div class="mt-1.5 flex flex-wrap items-center justify-between gap-2">
+                    <div>${doisHtml}</div>
+                    <button type="button" onclick="copyText('${escapeHtml(pub.uuid)}')" class="text-[10px] font-mono text-slate-400 hover:text-slate-700 cursor-pointer" title="Copiar UUID">
+                        <i class="fa-regular fa-copy mr-0.5"></i>${escapeHtml(pub.uuid)}
+                    </button>
+                </div>
+                ${prevUuidsHtml}
+            </div>
+        `;
+    }
+
+    function renderPairs() {
+        const listEl = document.getElementById('pairsList');
+        const emptyEl = document.getElementById('pairsEmptyState');
+        const pagEl = document.getElementById('pairsPagination');
+
+        if (!state.rawResult) {
+            listEl.innerHTML = '';
+            pagEl.classList.add('hidden');
+            emptyEl.classList.remove('hidden');
+            return;
+        }
+
+        if (state.filteredPairs.length === 0) {
+            listEl.innerHTML = '';
+            pagEl.classList.add('hidden');
+            emptyEl.textContent = 'No s\'han trobat parelles duplicades amb els filtres seleccionats.';
+            emptyEl.classList.remove('hidden');
+            return;
+        }
+
+        emptyEl.classList.add('hidden');
+        const total = state.filteredPairs.length;
+        const totalPages = Math.max(1, Math.ceil(total / state.pageSize));
+        state.pairsPage = Math.min(state.pairsPage, totalPages);
+        const start = (state.pairsPage - 1) * state.pageSize;
+        const slice = state.filteredPairs.slice(start, start + state.pageSize);
+
+        listEl.innerHTML = slice.map(pair => {
+            const catMeta = CATEGORY_META[pair.matchCategory] || { label: pair.matchCategory, cls: 'bg-slate-100 text-slate-700 border-slate-200' };
+            const decStatus = pair.decisionStatus || 'PENDING';
+            const stMeta = STATUS_META[decStatus] || STATUS_META.PENDING;
+            const scorePct = Math.round((Number(pair.score) || 0) * 100);
+            const reasonsHtml = (pair.matchReasons || []).map(r => `<span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[10px] font-medium">${escapeHtml(r)}</span>`).join('');
+
+            return `
+                <div class="p-4 hover:bg-slate-50/70 transition-colors" data-edge="${escapeHtml(pair.edgeId)}">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${catMeta.cls}">${escapeHtml(catMeta.label)}</span>
+                            <span class="px-2 py-0.5 rounded-full text-[11px] font-black bg-slate-800 text-white tabular-nums">${scorePct}%</span>
+                            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${stMeta.cls}">${escapeHtml(stMeta.label)}</span>
+                            <div class="flex flex-wrap gap-1">${reasonsHtml}</div>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <button type="button" onclick="openCompareModal('${escapeHtml(pair.edgeId)}')" class="px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-bold cursor-pointer flex items-center gap-1.5">
+                                <i class="fa-solid fa-columns"></i>
+                                <span>Comparar A ↔ B</span>
+                            </button>
+                            ${decStatus !== 'RESOLVED' ? `
+                                <button type="button" onclick="quickMergePair('${escapeHtml(pair.edgeId)}')" title="Fusionar en la fitxa mestra i desar UUID a previousUuids" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold cursor-pointer flex items-center gap-1.5">
+                                    <i class="fa-solid fa-code-merge"></i>
+                                    <span>Fusionar</span>
+                                </button>
+                            ` : ''}
+                            <button type="button" onclick="quickDecision('${escapeHtml(pair.edgeId)}', 'CONFIRMED_DUPLICATE')" title="Confirmar duplicat" class="px-2.5 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold cursor-pointer">
+                                <i class="fa-solid fa-check"></i>
+                            </button>
+                            <button type="button" onclick="quickDecision('${escapeHtml(pair.edgeId)}', 'LINKED_VERSION')" title="Marcar com a versió vinculada" class="px-2.5 py-1.5 rounded-lg border border-sky-200 bg-sky-50 hover:bg-sky-100 text-sky-800 text-xs font-bold cursor-pointer">
+                                <i class="fa-solid fa-code-branch"></i>
+                            </button>
+                            <button type="button" onclick="quickDecision('${escapeHtml(pair.edgeId)}', 'RESOLVED')" title="Marcar com a resolt" class="px-2.5 py-1.5 rounded-lg border border-teal-200 bg-teal-50 hover:bg-teal-100 text-teal-800 text-xs font-bold cursor-pointer">
+                                <i class="fa-solid fa-check-double"></i>
+                            </button>
+                            <button type="button" onclick="quickDecision('${escapeHtml(pair.edgeId)}', 'FALSE_POSITIVE')" title="Descartar com a fals positiu" class="px-2.5 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold cursor-pointer">
+                                <i class="fa-solid fa-ban"></i>
+                            </button>
+                            ${decStatus !== 'PENDING' ? `
+                                <button type="button" onclick="deleteDecision('${escapeHtml(pair.edgeId)}')" title="Restablir a pendent" class="px-2 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 text-slate-500 text-xs cursor-pointer">
+                                    <i class="fa-solid fa-rotate-left"></i>
+                                </button>
+                            ` : ''}
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                        ${renderPubCard(pair.left, pair)}
+                        ${renderPubCard(pair.right, pair)}
+                    </div>
+                    ${pair.observations ? `<div class="mt-2 text-xs text-slate-600 bg-amber-50/70 border border-amber-200 rounded-lg px-3 py-1.5"><i class="fa-regular fa-note-sticky mr-1.5 text-amber-600"></i>${escapeHtml(pair.observations)}</div>` : ''}
+                </div>
+            `;
+        }).join('');
+
+        renderPagination(pagEl, state.pairsPage, totalPages, total, p => { state.pairsPage = p; renderPairs(); });
+    }
+
+    function renderClusters() {
+        const listEl = document.getElementById('clustersList');
+        const emptyEl = document.getElementById('clustersEmptyState');
+        const pagEl = document.getElementById('clustersPagination');
+
+        if (!state.rawResult || state.filteredClusters.length === 0) {
+            listEl.innerHTML = '';
+            pagEl.classList.add('hidden');
+            emptyEl.classList.remove('hidden');
+            return;
+        }
+
+        emptyEl.classList.add('hidden');
+        const total = state.filteredClusters.length;
+        const totalPages = Math.max(1, Math.ceil(total / state.pageSize));
+        state.clustersPage = Math.min(state.clustersPage, totalPages);
+        const start = (state.clustersPage - 1) * state.pageSize;
+        const slice = state.filteredClusters.slice(start, start + state.pageSize);
+
+        listEl.innerHTML = slice.map(cl => {
+            const masterUuid = cl.recommendedMasterUuid;
+            const catsHtml = (cl.categories || []).map(c => {
+                const meta = CATEGORY_META[c] || { label: c, cls: 'bg-slate-100 text-slate-700 border-slate-200' };
+                return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${meta.cls}">${escapeHtml(meta.label)}</span>`;
+            }).join('');
+
+            const membersHtml = (cl.members || []).map(m => {
+                const isMaster = m.role === 'MASTER';
+                const titleLink = m.pureId
+                    ? `<a href="#" onclick="abrirEgreta(event, '${escapeHtml(m.pureId)}', '${escapeHtml(m.typeDiscriminator || '')}')" class="font-bold text-slate-800 hover:text-[#008037] hover:underline">${escapeHtml(m.combinedTitle || 'Sense títol')}</a>`
+                    : `<span class="font-bold text-slate-800">${escapeHtml(m.combinedTitle || 'Sense títol')}</span>`;
+                return `
+                    <div class="p-3 rounded-xl border ${isMaster ? 'border-emerald-300 bg-emerald-50/50' : 'border-slate-200 bg-white'} flex flex-col md:flex-row md:items-center justify-between gap-2">
+                        <div class="space-y-1">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${isMaster ? 'bg-emerald-700 text-white' : 'bg-slate-200 text-slate-700'}">
+                                    ${isMaster ? '<i class="fa-solid fa-crown text-amber-300 mr-1"></i>MESTRA' : 'SECUNDÀRIA'}
+                                </span>
+                                <span class="text-[11px] font-bold text-slate-600 tabular-nums">${m.completenessScore ?? 0}/100 pts</span>
+                                ${m.workflowStep ? `<span class="text-[11px] px-2 py-0.5 rounded bg-slate-100 text-slate-700">${escapeHtml(m.workflowStep)}</span>` : ''}
+                                <span class="text-[11px] text-slate-500">Any: <strong>${escapeHtml(m.year || '-')}</strong></span>
+                                <span class="text-[11px] font-mono text-slate-500">${m.pureId ? `PureID ${escapeHtml(m.pureId)}` : ''}</span>
+                            </div>
+                            <div class="text-sm">${titleLink}</div>
+                            <div class="text-xs text-slate-500">${escapeHtml(m.authorsDisplay || '')} ${(m.dois || []).length ? `· DOI: <span class="font-mono text-emerald-700">${escapeHtml(m.dois.join(', '))}</span>` : ''}</div>
+                            ${(m.previousUuids || []).length > 0 ? `<div class="text-[11px] font-mono text-amber-800 bg-amber-50 border border-amber-200 rounded px-2 py-0.5 inline-block"><i class="fa-solid fa-code-merge mr-1"></i>previousUuids: ${escapeHtml(m.previousUuids.join(', '))}</div>` : ''}
+                        </div>
+                        ${!isMaster ? `
+                            <button type="button" onclick="openCompareUuids('${escapeHtml(masterUuid)}', '${escapeHtml(m.uuid)}')" class="shrink-0 px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-bold cursor-pointer">
+                                <i class="fa-solid fa-columns mr-1"></i>Comparar amb mestra
+                            </button>
+                        ` : ''}
+                    </div>
+                `;
+            }).join('');
+
+            return `
+                <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3 pb-2 border-b border-slate-100">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="font-mono text-xs font-black text-slate-700 bg-slate-100 px-2.5 py-1 rounded-lg">${escapeHtml(cl.clusterId)}</span>
+                            <span class="text-xs font-bold text-slate-700 tabular-nums">${cl.size} publicacions connectades</span>
+                            <span class="text-xs font-bold text-slate-500 tabular-nums">Max similitud: ${Math.round((Number(cl.maxScore) || 0) * 100)}%</span>
+                            ${catsHtml}
+                        </div>
+                        <button type="button" onclick="quickMergeCluster('${escapeHtml(cl.clusterId)}')" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold cursor-pointer flex items-center gap-1.5">
+                            <i class="fa-solid fa-code-merge"></i>
+                            <span>Fusionar grup en la mestra</span>
+                        </button>
+                    </div>
+                    <div class="space-y-2">${membersHtml}</div>
+                </div>
+            `;
+        }).join('');
+
+        renderPagination(pagEl, state.clustersPage, totalPages, total, p => { state.clustersPage = p; renderClusters(); });
+    }
+
+    function renderPagination(el, currentPage, totalPages, totalItems, onPageChange) {
+        el.classList.remove('hidden');
+        el.innerHTML = `
+            <span class="tabular-nums">Mostrant pàgina <strong>${currentPage}</strong> de <strong>${totalPages}</strong> (${totalItems} registres)</span>
+            <div class="flex items-center gap-1.5">
+                <button type="button" ${currentPage <= 1 ? 'disabled' : ''} data-page="${currentPage - 1}" class="pag-btn px-3 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-40 font-semibold cursor-pointer">Anterior</button>
+                <button type="button" ${currentPage >= totalPages ? 'disabled' : ''} data-page="${currentPage + 1}" class="pag-btn px-3 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-40 font-semibold cursor-pointer">Següent</button>
+            </div>
+        `;
+        el.querySelectorAll('.pag-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const target = parseInt(btn.getAttribute('data-page'), 10);
+                if (target >= 1 && target <= totalPages) onPageChange(target);
+            });
+        });
+    }
+
+    async function quickDecision(edgeId, status) {
+        const pair = (state.rawResult?.pairs || []).find(p => p.edgeId === edgeId);
+        if (!pair) return;
+        const masterUuid = pair.masterUuid || pair.recommendedMasterUuid || pair.left.uuid;
+        await persistDecision(pair.left.uuid, pair.right.uuid, status, masterUuid, pair.observations || '');
+    }
+
+    async function persistDecision(leftUuid, rightUuid, status, masterUuid, observations) {
+        try {
+            const resp = await apiFetch('/pure/duplicates/decision', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ leftUuid, rightUuid, status, masterUuid, observations })
+            });
+            if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+            const data = await resp.json();
+            const saved = data.decision;
+            const includeIgnored = document.getElementById('toggleIncludeIgnored').checked;
+
+            if (state.rawResult && Array.isArray(state.rawResult.pairs)) {
+                const target = state.rawResult.pairs.find(p => p.edgeId === saved.id);
+                if (target) {
+                    target.decisionStatus = saved.status;
+                    target.masterUuid = saved.masterUuid || target.recommendedMasterUuid;
+                    target.observations = saved.observations || '';
+                    target.updatedAt = saved.updatedAt;
+                }
+                if (saved.status === 'FALSE_POSITIVE') {
+                    if (!includeIgnored) {
+                        state.rawResult.pairs = state.rawResult.pairs.filter(p => p.edgeId !== saved.id);
+                    }
+                    if (Array.isArray(state.rawResult.clusters)) {
+                        state.rawResult.clusters = state.rawResult.clusters
+                            .map(cl => ({ ...cl, edgeIds: (cl.edgeIds || []).filter(eid => eid !== saved.id) }))
+                            .filter(cl => cl.edgeIds.length > 0);
+                    }
+                    state.rawResult.kpis = state.rawResult.kpis || {};
+                    state.rawResult.kpis.falsePositives = (state.rawResult.kpis.falsePositives || 0) + 1;
+                }
+                recomputeKpisFromMemory();
+                applyClientFilters(false);
+            }
+            showToast(`Decisió desada (${STATUS_META[saved.status]?.label || saved.status})`);
+        } catch (err) {
+            showToast(`Error desant decisió: ${err.message}`, true);
+        }
+    }
+
+    async function deleteDecision(edgeId) {
+        try {
+            const resp = await apiFetch(`/pure/duplicates/decision?edgeId=${encodeURIComponent(edgeId)}`, { method: 'DELETE' });
+            if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+            if (state.rawResult && Array.isArray(state.rawResult.pairs)) {
+                const target = state.rawResult.pairs.find(p => p.edgeId === edgeId);
+                if (target) {
+                    target.decisionStatus = 'PENDING';
+                    target.masterUuid = target.recommendedMasterUuid;
+                    target.observations = '';
+                    target.updatedAt = null;
+                }
+                recomputeKpisFromMemory();
+                applyClientFilters(false);
+            }
+            showToast('Decisió restablerta a Pendent');
+        } catch (err) {
+            showToast(`Error restablint decisió: ${err.message}`, true);
+        }
+    }
+
+    function recomputeKpisFromMemory() {
+        if (!state.rawResult) return;
+        const pairs = state.rawResult.pairs || [];
+        const kpis = state.rawResult.kpis || {};
+        let pending = 0, confirmed = 0, resolved = 0, linkedDec = 0;
+        let exactId = 0, exactTitle = 0, fuzzy = 0, linkedVer = 0;
+        pairs.forEach(p => {
+            if (p.matchCategory === 'EXACT_IDENTIFIER') exactId++;
+            else if (p.matchCategory === 'EXACT_TITLE_AUTHOR') exactTitle++;
+            else if (p.matchCategory === 'FUZZY_METADATA') fuzzy++;
+            else if (p.matchCategory === 'LINKED_VERSION') linkedVer++;
+
+            const st = p.decisionStatus || 'PENDING';
+            if (st === 'CONFIRMED_DUPLICATE') confirmed++;
+            else if (st === 'RESOLVED') resolved++;
+            else if (st === 'LINKED_VERSION') linkedDec++;
+            else if (st !== 'FALSE_POSITIVE') pending++;
+        });
+        kpis.totalPairs = pairs.length;
+        kpis.totalClusters = (state.rawResult.clusters || []).length;
+        kpis.exactIdentifier = exactId;
+        kpis.exactTitleAuthor = exactTitle;
+        kpis.fuzzyMetadata = fuzzy;
+        kpis.linkedVersion = linkedVer;
+        kpis.pending = pending;
+        kpis.confirmed = confirmed;
+        kpis.resolved = resolved;
+        kpis.linkedDecisions = linkedDec;
+        state.rawResult.kpis = kpis;
+        updateKpis();
+    }
+
+    async function openCompareModal(edgeId) {
+        const pair = (state.rawResult?.pairs || []).find(p => p.edgeId === edgeId);
+        if (!pair) return;
+        state.activeComparePair = pair;
+        await openCompareUuids(pair.left.uuid, pair.right.uuid, pair);
+    }
+
+    async function openCompareUuids(leftUuid, rightUuid, existingPair = null) {
+        const modal = document.getElementById('compareModal');
+        const body = document.getElementById('compareModalBody');
+        const subtitle = document.getElementById('compareModalSubtitle');
+        state.activeComparePair = existingPair || { edgeId: [leftUuid, rightUuid].sort().join('|'), left: { uuid: leftUuid }, right: { uuid: rightUuid } };
+
+        subtitle.textContent = `${leftUuid} ↔ ${rightUuid}`;
+        body.innerHTML = '<div class="py-12 text-center text-slate-400 text-sm"><i class="fa-solid fa-spinner fa-spin mr-2"></i>Carregant detall complet de les dues fitxes...</div>';
+        modal.classList.remove('hidden');
+
+        try {
+            const env = document.getElementById('selectEntorn')?.value || 'prod';
+            const resp = await apiFetch(`/pure/duplicates/compare?leftUuid=${encodeURIComponent(leftUuid)}&rightUuid=${encodeURIComponent(rightUuid)}&env=${encodeURIComponent(env)}`);
+            if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+            const data = await resp.json();
+            state.activeCompareData = data;
+            renderCompareTable(data);
+        } catch (err) {
+            body.innerHTML = `<div class="p-6 text-rose-700 bg-rose-50 rounded-xl text-sm">Error carregant comparativa: ${escapeHtml(err.message)}</div>`;
+        }
+    }
+
+    function closeCompareModal() {
+        document.getElementById('compareModal').classList.add('hidden');
+        state.activeCompareData = null;
+    }
+
+    function renderCompareTable(data) {
+        const l = data.left || {};
+        const r = data.right || {};
+        const dec = data.decision || {};
+
+        const masterSelect = document.getElementById('modalMasterSelect');
+        masterSelect.innerHTML = `
+            <option value="${escapeHtml(l.uuid)}">Fitxa A (${escapeHtml(l.pureId || l.uuid)}) — ${l.completenessScore ?? 0}/100 pts</option>
+            <option value="${escapeHtml(r.uuid)}">Fitxa B (${escapeHtml(r.pureId || r.uuid)}) — ${r.completenessScore ?? 0}/100 pts</option>
+        `;
+        masterSelect.value = dec.masterUuid || data.recommendedMasterUuid || l.uuid;
+        document.getElementById('modalStatusSelect').value = dec.status || 'CONFIRMED_DUPLICATE';
+        document.getElementById('modalObservations').value = dec.observations || '';
+
+        const fmtAuthors = pub => (pub.contributors || []).map(c =>
+            `<span class="inline-block px-2 py-0.5 rounded-md text-[11px] mr-1 mb-1 ${c.isUab ? 'bg-emerald-100 text-emerald-900 font-semibold' : 'bg-slate-100 text-slate-700'}">${escapeHtml(c.fullName)}${c.isUab ? ' (UAB)' : ''}</span>`
+        ).join('') || '<span class="text-slate-400 italic">Sense autors</span>';
+
+        const fmtAbstracts = pub => {
+            const entries = Object.entries(pub.abstracts || {});
+            if (!entries.length) return '<span class="text-slate-400 italic">Sense resum</span>';
+            return entries.map(([lang, txt]) => `<div class="mb-2"><span class="text-[10px] font-bold uppercase text-slate-500">${escapeHtml(lang)}:</span> <p class="text-xs text-slate-700 leading-relaxed">${escapeHtml(txt)}</p></div>`).join('');
+        };
+
+        const fmtLinks = pub => {
+            const evs = (pub.electronicVersions || []).map(ev => ev.link || ev.fileUrl || ev.doi).filter(Boolean);
+            const lks = (pub.links || []).map(lk => lk.url).filter(Boolean);
+            const all = [...evs, ...lks];
+            if (!all.length) return '<span class="text-slate-400 italic">Sense enllaços</span>';
+            return all.map(u => `<div class="text-xs font-mono text-emerald-700 break-all">${escapeHtml(u)}</div>`).join('');
+        };
+
+        const rows = [
+            { label: 'Pure ID / Editor', valL: l.pureId ? `<a href="#" onclick="abrirEgreta(event, '${escapeHtml(l.pureId)}', '${escapeHtml(l.typeDiscriminator || '')}')" class="font-bold text-emerald-700 hover:underline">${escapeHtml(l.pureId)} (Obrir Egreta)</a>` : '-', valR: r.pureId ? `<a href="#" onclick="abrirEgreta(event, '${escapeHtml(r.pureId)}', '${escapeHtml(r.typeDiscriminator || '')}')" class="font-bold text-emerald-700 hover:underline">${escapeHtml(r.pureId)} (Obrir Egreta)</a>` : '-', diff: String(l.pureId) !== String(r.pureId) },
+            { label: 'Completitud / Workflow', valL: `<strong>${l.completenessScore ?? 0}/100</strong> · ${escapeHtml(l.workflowStep || '-')}`, valR: `<strong>${r.completenessScore ?? 0}/100</strong> · ${escapeHtml(r.workflowStep || '-')}`, diff: l.workflowStep !== r.workflowStep || l.completenessScore !== r.completenessScore },
+            { label: 'Tipologia', valL: escapeHtml(l.typeLabel || l.typeDiscriminator || '-'), valR: escapeHtml(r.typeLabel || r.typeDiscriminator || '-'), diff: (l.typeLabel || '') !== (r.typeLabel || '') },
+            { label: 'Any', valL: escapeHtml(l.year || '-'), valR: escapeHtml(r.year || '-'), diff: String(l.year || '') !== String(r.year || '') },
+            { label: 'Títol', valL: escapeHtml(l.title || '-'), valR: escapeHtml(r.title || '-'), diff: (l.title || '') !== (r.title || '') },
+            { label: 'Subtítol', valL: escapeHtml(l.subTitle || '-'), valR: escapeHtml(r.subTitle || '-'), diff: (l.subTitle || '') !== (r.subTitle || '') },
+            { label: 'DOIs', valL: escapeHtml((l.dois || []).join(', ') || '-'), valR: escapeHtml((r.dois || []).join(', ') || '-'), diff: (l.dois || []).join(',') !== (r.dois || []).join(',') },
+            { label: 'IDs Externs Forts', valL: escapeHtml((l.strongExternalIds || []).join(', ') || '-'), valR: escapeHtml((r.strongExternalIds || []).join(', ') || '-'), diff: (l.strongExternalIds || []).join(',') !== (r.strongExternalIds || []).join(',') },
+            { label: 'Revista / ISSN / Vol / Pàg', valL: escapeHtml([l.journalTitle, l.issn, l.volume, l.pages].filter(Boolean).join(' · ') || '-'), valR: escapeHtml([r.journalTitle, r.issn, r.volume, r.pages].filter(Boolean).join(' · ') || '-'), diff: [l.journalTitle, l.issn, l.volume, l.pages].join('|') !== [r.journalTitle, r.issn, r.volume, r.pages].join('|') },
+            { label: 'Autors', valL: fmtAuthors(l), valR: fmtAuthors(r), diff: false },
+            { label: 'Resum (Abstract)', valL: fmtAbstracts(l), valR: fmtAbstracts(r), diff: Object.keys(l.abstracts || {}).length !== Object.keys(r.abstracts || {}).length },
+            { label: 'Enllaços / Versions OA', valL: fmtLinks(l), valR: fmtLinks(r), diff: false },
+            { label: 'UUIDs fusionats (previousUuids)', valL: escapeHtml((l.previousUuids || []).join(', ') || '-'), valR: escapeHtml((r.previousUuids || []).join(', ') || '-'), diff: (l.previousUuids || []).length > 0 || (r.previousUuids || []).length > 0 }
+        ];
+
+        document.getElementById('compareModalBody').innerHTML = `
+            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                <table class="w-full text-left text-xs">
+                    <thead class="bg-slate-100 text-slate-600 uppercase text-[11px]">
+                        <tr>
+                            <th class="px-4 py-3 w-44">Camp</th>
+                            <th class="px-4 py-3">Fitxa A (${escapeHtml(l.uuid)})</th>
+                            <th class="px-4 py-3">Fitxa B (${escapeHtml(r.uuid)})</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-200">
+                        ${rows.map(row => `
+                            <tr class="align-top ${row.diff ? 'bg-amber-50/60' : 'bg-white'}">
+                                <td class="px-4 py-2.5 font-bold text-slate-600">${escapeHtml(row.label)}</td>
+                                <td class="px-4 py-2.5 text-slate-800">${row.valL}</td>
+                                <td class="px-4 py-2.5 text-slate-800">${row.valR}</td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            </div>
+        `;
+    }
+
+    async function saveModalDecision() {
+        if (!state.activeCompareData) return;
+        const leftUuid = state.activeCompareData.left.uuid;
+        const rightUuid = state.activeCompareData.right.uuid;
+        const masterUuid = document.getElementById('modalMasterSelect').value;
+        const status = document.getElementById('modalStatusSelect').value;
+        const observations = document.getElementById('modalObservations').value.trim();
+        await persistDecision(leftUuid, rightUuid, status, masterUuid, observations);
+        closeCompareModal();
+    }
+
+    async function resetModalDecision() {
+        if (!state.activeCompareData) return;
+        await deleteDecision(state.activeCompareData.edgeId);
+        closeCompareModal();
+    }
+
+    async function mergeFromModal() {
+        if (!state.activeCompareData) return;
+        const l = state.activeCompareData.left;
+        const r = state.activeCompareData.right;
+        const masterUuid = document.getElementById('modalMasterSelect').value;
+        const sourceUuid = masterUuid === l.uuid ? r.uuid : l.uuid;
+        const masterObj = masterUuid === l.uuid ? l : r;
+        const sourceObj = masterUuid === l.uuid ? r : l;
+        const useEgreta = document.getElementById('modalEgretaCheckbox')?.checked ?? true;
+        const observations = document.getElementById('modalObservations').value.trim();
+
+        const ok = await executeMerge(masterObj, [sourceObj], useEgreta, observations);
+        if (ok) {
+            closeCompareModal();
+        }
+    }
+
+    async function quickMergePair(edgeId) {
+        const pair = (state.rawResult?.pairs || []).find(p => p.edgeId === edgeId);
+        if (!pair) return;
+        const masterUuid = pair.masterUuid || pair.recommendedMasterUuid || pair.left.uuid;
+        const masterObj = masterUuid === pair.left.uuid ? pair.left : pair.right;
+        const sourceObj = masterUuid === pair.left.uuid ? pair.right : pair.left;
+        const useEgreta = document.getElementById('modalEgretaCheckbox')?.checked ?? true;
+        await executeMerge(masterObj, [sourceObj], useEgreta, pair.observations || '');
+    }
+
+    async function quickMergeCluster(clusterId) {
+        const cl = (state.rawResult?.clusters || []).find(c => c.clusterId === clusterId);
+        if (!cl || !Array.isArray(cl.members) || cl.members.length < 2) return;
+        const masterObj = cl.members.find(m => m.uuid === cl.recommendedMasterUuid) || cl.members[0];
+        const sourceObjs = cl.members.filter(m => m.uuid !== masterObj.uuid);
+        if (!sourceObjs.length) return;
+        const useEgreta = document.getElementById('modalEgretaCheckbox')?.checked ?? true;
+        await executeMerge(masterObj, sourceObjs, useEgreta, `Fusió de clúster ${clusterId}`);
+    }
+
+    async function executeMerge(masterObj, sourceObjs, useEgreta, observations) {
+        const masterUuid = masterObj.uuid;
+        const sourceUuids = sourceObjs.map(s => s.uuid).filter(Boolean);
+        if (!masterUuid || !sourceUuids.length) return false;
+
+        const env = document.getElementById('selectEntorn')?.value || 'prod';
+        const envLabel = env === 'prod' ? 'egreta.uab.cat (PRODUCCIÓ)' : 'egretat.uab.cat (TEST)';
+        const sourceDesc = sourceObjs.map(s => `${s.pureId ? 'ID ' + s.pureId + ' / ' : ''}${s.uuid}`).join('\n - ');
+        const msg = [
+            `Estàs segur que vols FUSIONAR aquestes publicacions?`,
+            ``,
+            `Fitxa MESTRA (es conserva i s'enriqueix):`,
+            ` - ${masterObj.pureId ? 'ID ' + masterObj.pureId + ' / ' : ''}${masterUuid}`,
+            ``,
+            `Fitxa/es SECUNDÀRIA/ES (s'eliminaran i el seu UUID es desarà a previousUuids de la mestra):`,
+            ` - ${sourceDesc}`,
+            ``,
+            useEgreta
+                ? `Sincronització activa: s'executarà PUT a la mestra i DELETE de la secundària a ${envLabel}.`
+                : `Només MongoDB local (sense sincronitzar a l'API d'Egreta).`
+        ].join('\n');
+
+        if (!window.confirm(msg)) {
+            return false;
+        }
+
+        const mergeBtn = document.getElementById('btnModalMerge');
+        if (mergeBtn) mergeBtn.disabled = true;
+
+        try {
+            const resp = await apiFetch('/pure/duplicates/merge', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    masterUuid,
+                    sourceUuids,
+                    egreta: useEgreta,
+                    env,
+                    observations: observations || ''
+                })
+            });
+            const data = await resp.json();
+            if (!resp.ok || !data.merged) {
+                throw new Error(data.message || data.reason || `HTTP ${resp.status}`);
+            }
+
+            const removedSet = new Set(data.removedUuids || sourceUuids);
+            const updatedPrevUuids = Array.isArray(data.previousUuids) ? data.previousUuids : sourceUuids;
+            if (state.rawResult && Array.isArray(state.rawResult.pairs)) {
+                state.rawResult.pairs.forEach(p => {
+                    if (p.left?.uuid === masterUuid) {
+                        p.left.previousUuids = updatedPrevUuids;
+                    }
+                    if (p.right?.uuid === masterUuid) {
+                        p.right.previousUuids = updatedPrevUuids;
+                    }
+                    const involvesMaster = p.left?.uuid === masterUuid || p.right?.uuid === masterUuid;
+                    const involvesRemoved = removedSet.has(p.left?.uuid) || removedSet.has(p.right?.uuid);
+                    if (involvesMaster && involvesRemoved) {
+                        p.decisionStatus = 'RESOLVED';
+                        p.masterUuid = masterUuid;
+                        p.observations = `Fusionat: conservat ${masterUuid} (previousUuids: ${updatedPrevUuids.join(', ')})`;
+                    }
+                });
+                if (Array.isArray(state.rawResult.clusters)) {
+                    state.rawResult.clusters = state.rawResult.clusters
+                        .map(cl => ({
+                            ...cl,
+                            members: (cl.members || [])
+                                .filter(m => !removedSet.has(m.uuid))
+                                .map(m => m.uuid === masterUuid ? { ...m, previousUuids: updatedPrevUuids } : m)
+                        }))
+                        .filter(cl => cl.members.length >= 2)
+                        .map(cl => ({ ...cl, size: cl.members.length }));
+                }
+                recomputeKpisFromMemory();
+                applyClientFilters(false);
+            }
+
+            const prevCount = Array.isArray(data.previousUuids) ? data.previousUuids.length : sourceUuids.length;
+            showToast(`Fusió completada! previousUuids del mestre: ${prevCount}`);
+            return true;
+        } catch (err) {
+            showToast(`Error en fusionar: ${err.message}`, true);
+            return false;
+        } finally {
+            if (mergeBtn) mergeBtn.disabled = false;
+        }
+    }
+
+    function exportExcel() {
+        if (!state.rawResult) {
+            showToast('Primer executa una anàlisi de duplicats.', true);
+            return;
+        }
+        if (!window.XLSX) {
+            showToast('No s\'ha pogut carregar la llibreria SheetJS.', true);
+            return;
+        }
+
+        const pairRows = state.filteredPairs.map(p => {
+            const masterUuid = p.masterUuid || p.recommendedMasterUuid || p.left.uuid;
+            const master = masterUuid === p.left.uuid ? p.left : p.right;
+            const secondary = masterUuid === p.left.uuid ? p.right : p.left;
+            return {
+                EdgeId: p.edgeId,
+                Estat_Revisio: p.decisionStatus || 'PENDING',
+                Categoria: p.matchCategory,
+                Similitud_Pct: Math.round((Number(p.score) || 0) * 100),
+                Motius: (p.matchReasons || []).join(' | '),
+                PureID_Mestra_Conservar: master.pureId || '',
+                UUID_Mestra: master.uuid || '',
+                PreviousUUIDs_Mestra: (master.previousUuids || []).join('; '),
+                PureID_Secundaria_Depurar: secondary.pureId || '',
+                UUID_Secundaria: secondary.uuid || '',
+                Titol_A: p.left?.combinedTitle || '',
+                Titol_B: p.right?.combinedTitle || '',
+                Any_A: p.left?.year || '',
+                Any_B: p.right?.year || '',
+                Tipus_A: p.left?.typeLabel || p.left?.typeDiscriminator || '',
+                Tipus_B: p.right?.typeLabel || p.right?.typeDiscriminator || '',
+                DOI_A: (p.left?.dois || []).join('; '),
+                DOI_B: (p.right?.dois || []).join('; '),
+                Workflow_A: p.left?.workflowStep || '',
+                Workflow_B: p.right?.workflowStep || '',
+                Score_Completitud_A: p.left?.completenessScore ?? 0,
+                Score_Completitud_B: p.right?.completenessScore ?? 0,
+                Autors_A: p.left?.authorsDisplay || '',
+                Autors_B: p.right?.authorsDisplay || '',
+                Observacions: p.observations || ''
+            };
+        });
+
+        const clusterRows = [];
+        state.filteredClusters.forEach(cl => {
+            (cl.members || []).forEach(m => {
+                clusterRows.push({
+                    Cluster_ID: cl.clusterId,
+                    Mida_Grup: cl.size,
+                    Rol: m.role === 'MASTER' ? 'MESTRA' : 'SECUNDÀRIA',
+                    Score_Completitud: m.completenessScore ?? 0,
+                    PureID: m.pureId || '',
+                    UUID: m.uuid || '',
+                    Titol: m.combinedTitle || '',
+                    Any: m.year || '',
+                    Tipus: m.typeLabel || m.typeDiscriminator || '',
+                    Workflow: m.workflowStep || '',
+                    DOI: (m.dois || []).join('; '),
+                    Autors: m.authorsDisplay || ''
+                });
+            });
+        });
+
+        const wb = XLSX.utils.book_new();
+        const pairsSheet = XLSX.utils.json_to_sheet(pairRows.length ? pairRows : [{ Info: 'Sense parelles per exportar' }]);
+        const clustersSheet = XLSX.utils.json_to_sheet(clusterRows.length ? clusterRows : [{ Info: 'Sense clústeres per exportar' }]);
+        XLSX.utils.book_append_sheet(wb, pairsSheet, 'Parelles_Duplicades');
+        XLSX.utils.book_append_sheet(wb, clustersSheet, 'Clusters_Agrupats');
+        const dateStr = new Date().toISOString().slice(0, 10);
+        XLSX.writeFile(wb, `publicacions-duplicades-${dateStr}.xlsx`);
+    }
+
+    function exportJson() {
+        if (!state.rawResult) {
+            showToast('Primer executa una anàlisi de duplicats.', true);
+            return;
+        }
+        const payload = {
+            exportedAt: new Date().toISOString(),
+            filters: state.rawResult.filters || {},
+            kpis: state.rawResult.kpis || {},
+            pairs: state.filteredPairs,
+            clusters: state.filteredClusters
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `publicacions-duplicades-${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+    }
+
+    async function loadDepartments() {
+        const select = document.getElementById('selectDept');
+        try {
+            const resp = await apiFetch('/persons/departamentos');
+            if (!resp.ok) return;
+            const list = await resp.json();
+            if (!Array.isArray(list)) return;
+            list.forEach(dep => {
+                const opt = document.createElement('option');
+                opt.value = dep.uuid || '';
+                opt.textContent = dep.nombre || dep.uuid || '';
+                select.appendChild(opt);
+            });
+        } catch (err) {
+            console.warn('No s\'han pogut carregar els departaments:', err);
+        }
+    }
+
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') closeCompareModal();
+    });
+
+    (function init() {
+        onRangePresetChange();
+        loadDepartments();
+        analyzeDuplicates(false);
+    })();
+</script>
+</body>
+</html>
