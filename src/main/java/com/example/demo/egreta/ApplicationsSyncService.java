@@ -3,7 +3,7 @@ package com.example.demo.egreta;
 import org.springframework.stereotype.Service;
 
 @Service
-public class ApplicationsSyncService extends AbstractEgretaSyncService {
+public class ApplicationsSyncService extends AbstractBudgetedEgretaSyncService {
     @Override
     protected String getEndpoint() {
         return "applications";

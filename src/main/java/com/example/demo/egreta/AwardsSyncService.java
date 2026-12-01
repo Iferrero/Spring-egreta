@@ -1,22 +1,12 @@
 package com.example.demo.egreta;
 
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
-import org.springframework.web.reactive.function.client.WebClient;
-import org.springframework.web.reactive.function.client.WebClientResponseException;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
-import java.util.concurrent.TimeUnit;
 
 @Service
-public class AwardsSyncService extends AbstractEgretaSyncService {
+public class AwardsSyncService extends AbstractBudgetedEgretaSyncService {
     @Override
     protected String getEndpoint() {
         return "awards";
@@ -35,146 +25,6 @@ public class AwardsSyncService extends AbstractEgretaSyncService {
     @Override
     protected String getCollectionName() {
         return "Awards";
-    }
-
-    /**
-     * Nº de hilos para descargar budgets en paralelo dentro de cada página.
-     * Al ser peticiones ligeras (un solo award cada una) admiten más
-     * concurrencia que getMaxWorkers(), pensado para descargar páginas
-     * enteras del endpoint principal.
-     */
-    protected int getBudgetWorkers() {
-        return Math.max(getMaxWorkers() * 4, 16);
-    }
-
-    private record BudgetFetchResult(String uuid, List<Map<String, Object>> budgets, String error) {}
-
-    // ------------------------------------------------------------------
-    // Paso 5 — descarga de budgets vía /awards/{uuid}/budgets
-    // ------------------------------------------------------------------
-    @Override
-    protected List<Map<String, Object>> normalizeBatch(List<Map<String, Object>> items) {
-        List<Map<String, Object>> docs = new ArrayList<>(items.size());
-        for (Map<String, Object> item : items) {
-            docs.add(new HashMap<>(normalize(item)));
-        }
-
-        WebClient client = buildClient();
-        ExecutorService executor = Executors.newFixedThreadPool(getBudgetWorkers());
-        Map<Future<BudgetFetchResult>, Integer> futures = new HashMap<>();
-
-        try {
-            for (int idx = 0; idx < docs.size(); idx++) {
-                Object uuidObj = docs.get(idx).get("uuid");
-                if (uuidObj == null) continue;
-                String uuid = uuidObj.toString();
-                futures.put(executor.submit(() -> fetchBudgetsForUuid(client, uuid)), idx);
-            }
-
-            for (Map.Entry<Future<BudgetFetchResult>, Integer> entry : futures.entrySet()) {
-                int idx = entry.getValue();
-                List<Map<String, Object>> budgets;
-                try {
-                    BudgetFetchResult result = entry.getKey().get();
-                    if (result.error() != null) {
-                        logger.error("[Awards] normalizeBatch: error budgets uuid={}: {}",
-                                result.uuid(), result.error());
-                        budgets = new ArrayList<>();
-                    } else if (result.budgets() == null) {
-                        budgets = new ArrayList<>();
-                    } else {
-                        budgets = result.budgets();
-                    }
-                } catch (InterruptedException | ExecutionException e) {
-                    logger.error("[Awards] normalizeBatch: excepción esperando budgets (idx={}): {}",
-                            idx, e.getMessage(), e);
-                    budgets = new ArrayList<>();
-                    if (e instanceof InterruptedException) {
-                        Thread.currentThread().interrupt();
-                    }
-                }
-                docs.get(idx).put("budgets", budgets);
-            }
-        } finally {
-            executor.shutdown();
-            try {
-                executor.awaitTermination(5, TimeUnit.MINUTES);
-            } catch (InterruptedException ignored) {
-                Thread.currentThread().interrupt();
-            }
-        }
-
-        // Awards sin uuid (no debería ocurrir, pero por seguridad)
-        for (Map<String, Object> doc : docs) {
-            doc.putIfAbsent("budgets", new ArrayList<>());
-        }
-
-        return docs;
-    }
-
-    /**
-     * Descarga los budgets de un award concreto.
-     * budgets es null si hubo error o el endpoint devolvió 404 (award sin budgets).
-     */
-    private BudgetFetchResult fetchBudgetsForUuid(WebClient client, String uuid) {
-        String url = getApiBaseUrl() + "/awards/" + uuid + "/budgets";
-        try {
-            ResponseEntity<Map> response = client.get()
-                    .uri(url)
-                    .header("api-key", getApiKey())
-                    .retrieve()
-                    .toEntity(Map.class)
-                    .block();
-
-            if (response == null) {
-                return new BudgetFetchResult(uuid, null, "Respuesta nula");
-            }
-            if (!response.getStatusCode().is2xxSuccessful()) {
-                return new BudgetFetchResult(uuid, null, "HTTP " + response.getStatusCode());
-            }
-
-            @SuppressWarnings("unchecked")
-            Map<String, Object> body = response.getBody();
-            if (body == null) {
-                return new BudgetFetchResult(uuid, null, "JSON inválido o respuesta vacía");
-            }
-
-            // La respuesta sigue el formato paginado habitual de la API
-            // ({"count": N, "items": [...]}). El campo 'budgets' real está
-            // dentro de cada elemento de 'items', no en la raíz.
-            Object itemsObj = body.containsKey(getItemsField()) ? body.get(getItemsField()) : body;
-            List<?> rawItems;
-            if (itemsObj instanceof List<?> list) {
-                rawItems = list;
-            } else {
-                rawItems = List.of(itemsObj);
-            }
-
-            List<Map<String, Object>> budgets = new ArrayList<>();
-            for (Object rawItem : rawItems) {
-                if (rawItem instanceof Map<?, ?> map) {
-                    Object b = map.get("budgets");
-                    if (b instanceof List<?> budgetList) {
-                        for (Object budget : budgetList) {
-                            @SuppressWarnings("unchecked")
-                            Map<String, Object> budgetMap = (Map<String, Object>) budget;
-                            budgets.add(budgetMap);
-                        }
-                    }
-                }
-            }
-            return new BudgetFetchResult(uuid, budgets, null);
-        } catch (WebClientResponseException.NotFound e) {
-            return new BudgetFetchResult(uuid, null, null);
-        } catch (WebClientResponseException e) {
-            String bodySnippet = e.getResponseBodyAsString();
-            if (bodySnippet != null && bodySnippet.length() > 200) {
-                bodySnippet = bodySnippet.substring(0, 200);
-            }
-            return new BudgetFetchResult(uuid, null, "HTTP " + e.getStatusCode() + ": " + bodySnippet);
-        } catch (Exception e) {
-            return new BudgetFetchResult(uuid, null, e.getMessage());
-        }
     }
 
     @Override
