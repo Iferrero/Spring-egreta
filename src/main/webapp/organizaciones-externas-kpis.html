@@ -2044,10 +2044,30 @@
         }
 
         document.getElementById('btnStartAutoApply').addEventListener('click', () => {
+            const metric = getActiveMetric();
+            // Si hi ha un procés anterior, deixem triar entre continuar-lo o començar de zero.
+            apiFetch(`/external-organizations/stats/auto-apply-${metric}/resume-info`)
+                .then(res => res.ok ? res.json() : { available: false })
+                .catch(() => ({ available: false }))
+                .then(info => {
+                    if (info && info.available) {
+                        const resume = window.confirm(
+                            'Hi ha un procés anterior amb ' + info.processed + ' organitzacions ja processades.\n\n'
+                            + 'Acceptar: continuar des d\'on es va quedar.\n'
+                            + 'Cancel·lar: començar de zero (s\'esborra el registre previ).');
+                        startAutoApply(resume);
+                    } else {
+                        startAutoApply(false);
+                    }
+                });
+        });
+
+        function startAutoApply(resume) {
             const env = document.getElementById('autoApplyEnv').value;
             const confidence = document.getElementById('autoApplyMinConfidence').value;
             const metric = getActiveMetric();
-            apiFetch(`/external-organizations/stats/auto-apply-${metric}/start?env=${env}&confidence=${confidence}`, { method: 'POST' })
+            const resumeParam = `&resume=${resume ? 'true' : 'false'}`;
+            apiFetch(`/external-organizations/stats/auto-apply-${metric}/start?env=${env}&confidence=${confidence}${resumeParam}`, { method: 'POST' })
                 .then(res => {
                     if (!res.ok) throw new Error();
                     return res.json();
@@ -2066,12 +2086,14 @@
                         if (autoApplyInterval) clearInterval(autoApplyInterval);
                         autoApplyInterval = setInterval(checkAutoApplyStatus, 1500);
                         checkAutoApplyStatus();
+                    } else if (data.reason === 'previous-run-still-stopping') {
+                        showToast('El procés anterior encara està acabant les organitzacions en curs. Torna-ho a provar d\'aquí a uns segons.', 'error');
                     } else {
                         showToast('No s\'ha pogut iniciar el procés: ' + (data.reason || 'error'), 'error');
                     }
                 })
                 .catch(() => showToast('Error connectant amb el servidor.', 'error'));
-        });
+        }
 
         document.getElementById('btnStopAutoApply').addEventListener('click', () => {
             const metric = getActiveMetric();

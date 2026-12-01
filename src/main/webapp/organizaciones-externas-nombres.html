@@ -641,14 +641,31 @@
                     return;
                 }
 
+                // Si hi ha un procés anterior, deixem triar entre continuar-lo o començar de zero.
+                let resume = false;
                 try {
-                    const res = await extOrgFetch(`/stats/auto-apply-name/start?env=${encodeURIComponent(env)}&similarity=${encodeURIComponent(similarity)}&onlyWithoutRor=${encodeURIComponent(onlyWithoutRor)}&onlyWithoutCountry=${encodeURIComponent(onlyWithoutCountry)}&applyName=${encodeURIComponent(applyName)}`, {
+                    const infoRes = await extOrgFetch(`/stats/auto-apply-name/resume-info`);
+                    const info = infoRes.ok ? await infoRes.json() : null;
+                    if (info && info.available) {
+                        resume = confirm(
+                            `Hi ha un procés anterior amb ${info.processed} organitzacions ja processades.\n\n`
+                            + `Acceptar: continuar des d'on es va quedar.\n`
+                            + `Cancel·lar: començar de zero (s'esborra el registre previ).`);
+                    }
+                } catch (e) {
+                    resume = false;
+                }
+
+                try {
+                    const res = await extOrgFetch(`/stats/auto-apply-name/start?env=${encodeURIComponent(env)}&similarity=${encodeURIComponent(similarity)}&onlyWithoutRor=${encodeURIComponent(onlyWithoutRor)}&onlyWithoutCountry=${encodeURIComponent(onlyWithoutCountry)}&applyName=${encodeURIComponent(applyName)}&resume=${resume ? 'true' : 'false'}`, {
                         method: 'POST'
                     });
                     const data = await res.json();
                     if (data.started) {
                         showToast('Procés en bloc iniciat en segon pla.', 'success');
                         startAutoApplyPolling();
+                    } else if (data.reason === 'previous-run-still-stopping') {
+                        showToast('El procés anterior encara està acabant les organitzacions en curs. Torna-ho a provar d\'aquí a uns segons.', 'error');
                     } else {
                         showToast(`No s'ha pogut iniciar: ${data.reason}`, 'error');
                     }

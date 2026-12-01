@@ -208,6 +208,7 @@ public class ExternalOrganizationController {
     // State variables for auto-apply country process
     private final Object autoApplyLock = new Object();
     private boolean autoApplyRunning = false;
+    private boolean autoApplyActive = false;
     private int autoApplyTotal = 0;
     private int autoApplyProcessed = 0;
     private int autoApplyApplied = 0;
@@ -218,6 +219,8 @@ public class ExternalOrganizationController {
     // State variables for auto-apply type process
     private final Object autoApplyTypeLock = new Object();
     private boolean autoApplyTypeRunning = false;
+    /** Cert des que s'inicia el procés fins que l'última tasca en paral·lel ha acabat (també després d'aturar-lo). */
+    private boolean autoApplyTypeActive = false;
     private int autoApplyTypeTotal = 0;
     private int autoApplyTypeProcessed = 0;
     private int autoApplyTypeApplied = 0;
@@ -228,6 +231,7 @@ public class ExternalOrganizationController {
     // State variables for auto-apply funding process
     private final Object autoApplyFundingLock = new Object();
     private boolean autoApplyFundingRunning = false;
+    private boolean autoApplyFundingActive = false;
     private int autoApplyFundingTotal = 0;
     private int autoApplyFundingProcessed = 0;
     private int autoApplyFundingApplied = 0;
@@ -238,6 +242,7 @@ public class ExternalOrganizationController {
     // State variables for auto-apply name process
     private final Object autoApplyNameLock = new Object();
     private boolean autoApplyNameRunning = false;
+    private boolean autoApplyNameActive = false;
     private int autoApplyNameTotal = 0;
     private int autoApplyNameProcessed = 0;
     private int autoApplyNameApplied = 0;
@@ -257,6 +262,12 @@ public class ExternalOrganizationController {
     private final Map<String, CachedInference> rorRawCache = new ConcurrentHashMap<>();
 
     private final ExecutorService aiExecutor;
+    /**
+     * Grup de fils propi per a les consultes externes (ROR, OpenAlex, Crossref) que llancen les tasques
+     * dels processos automàtics. Si compartissin aiExecutor amb aquestes tasques, quan les 16 estan
+     * ocupades les consultes quedarien a la cua fins esgotar el temps d'espera.
+     */
+    private final ExecutorService lookupExecutor;
 
     @Autowired(required = false)
     private com.example.demo.service.VllmAffiliationService vllmAffiliationService;
@@ -334,6 +345,25 @@ public class ExternalOrganizationController {
             rejectionPolicy
         );
 
+        ThreadFactory tfLookup = r -> {
+            Thread t = new Thread(r);
+            t.setName("ext-org-lookup-" + t.threadId());
+            t.setDaemon(true);
+            return t;
+        };
+        // Les consultes passen gairebé tot el temps esperant la xarxa: molts fils i poca CPU.
+        ThreadPoolExecutor lookupPool = new ThreadPoolExecutor(
+            48,
+            48,
+            60L,
+            TimeUnit.SECONDS,
+            new LinkedBlockingQueue<>(1000),
+            tfLookup,
+            rejectionPolicy
+        );
+        lookupPool.allowCoreThreadTimeOut(true);
+        this.lookupExecutor = lookupPool;
+
         this.aiHttpClient = HttpClient.newBuilder()
         .connectTimeout(Duration.ofMillis(500))
         .build();
@@ -353,10 +383,94 @@ public class ExternalOrganizationController {
         externalOrganizationCollection = "ExternalOrganizations";
     }
 
+    // -------------------------------------------------------------------------
+    // Vigilant dels processos d'auto-aplicar: si un procés en marxa no avança durant
+    // STALL_MINUTES, escriu al seu log l'estat dels fils treballadors (on estan encallats).
+    // -------------------------------------------------------------------------
+    private static final int STALL_MINUTES = 5;
+    private final java.util.concurrent.ScheduledExecutorService autoApplyWatchdog =
+        java.util.concurrent.Executors.newSingleThreadScheduledExecutor(r -> {
+            Thread t = new Thread(r, "ext-org-watchdog");
+            t.setDaemon(true);
+            return t;
+        });
+    private final Map<String, long[]> watchdogState = new java.util.concurrent.ConcurrentHashMap<>();
+
+    @PostConstruct
+    private void startAutoApplyWatchdog() {
+        autoApplyWatchdog.scheduleAtFixedRate(() -> {
+            try {
+                checkStall("country", autoApplyRunning, autoApplyProcessed, this::logMessage);
+                checkStall("type", autoApplyTypeRunning, autoApplyTypeProcessed, this::logTypeMessage);
+                checkStall("funding", autoApplyFundingRunning, autoApplyFundingProcessed, this::logFundingMessage);
+                checkStall("name", autoApplyNameRunning, autoApplyNameProcessed, this::logNameMessage);
+                checkStall("validate", autoValidateRunning, autoValidateProcessed, this::logValidateMessage);
+            } catch (Throwable t) {
+                log.warn("Auto-apply watchdog error: {}", t.toString());
+            }
+        }, 1, 1, TimeUnit.MINUTES);
+    }
+
+    /** state = {lastProcessed, lastChangeMillis, alreadyReported(0/1)} */
+    private void checkStall(String key, boolean running, int processed, java.util.function.Consumer<String> logger) {
+        long now = System.currentTimeMillis();
+        if (!running) {
+            watchdogState.remove(key);
+            return;
+        }
+        long[] st = watchdogState.computeIfAbsent(key, k -> new long[] { processed, now, 0 });
+        if (st[0] != processed) {
+            st[0] = processed;
+            st[1] = now;
+            st[2] = 0;
+            return;
+        }
+        if (st[2] == 0 && now - st[1] >= STALL_MINUTES * 60_000L) {
+            st[2] = 1;
+            logger.accept("[BLOQUEJAT?] Cap organització processada en " + STALL_MINUTES + " min (processades: " + processed + "). Estat dels fils:");
+            logger.accept(describeWorkerThreads());
+        }
+    }
+
+    /** Pila resumida dels fils ext-org-* que no estan simplement esperant feina. */
+    private String describeWorkerThreads() {
+        StringBuilder sb = new StringBuilder();
+        Runtime rt = Runtime.getRuntime();
+        sb.append("Memòria: usada ").append((rt.totalMemory() - rt.freeMemory()) / (1024 * 1024))
+          .append(" MB / màx ").append(rt.maxMemory() / (1024 * 1024)).append(" MB\n");
+        for (Map.Entry<Thread, StackTraceElement[]> e : Thread.getAllStackTraces().entrySet()) {
+            Thread t = e.getKey();
+            if (!t.getName().startsWith("ext-org-") || t.getName().equals("ext-org-watchdog")) continue;
+            StackTraceElement[] st = e.getValue();
+            boolean idle = java.util.Arrays.stream(st).anyMatch(f ->
+                f.getClassName().contains("ThreadPoolExecutor") && f.getMethodName().equals("getTask"));
+            if (idle) continue;
+            sb.append("  ").append(t.getName()).append(" [").append(t.getState()).append("]\n");
+            for (int i = 0; i < Math.min(12, st.length); i++) {
+                sb.append("      at ").append(st[i]).append('\n');
+            }
+        }
+        return sb.toString();
+    }
+
+    private static String describeThrowable(Throwable e) {
+        String msg = e.getMessage();
+        return e.getClass().getSimpleName() + (msg == null || msg.isBlank() ? "" : ": " + msg);
+    }
+
     @PreDestroy
     private void shutdownAsyncExecutor() {
+        autoApplyWatchdog.shutdownNow();
+        // Si l'aplicació s'atura o es reinicia (p. ex. DevTools en recompilar) amb un procés en marxa,
+        // el procés mor sense cap missatge. Ho deixem escrit al log perquè es pugui continuar després.
+        String msg = "[INTERROMPUT] L'aplicació s'ha aturat o reiniciat amb el procés en marxa. Es pot continuar des d'on s'ha quedat.";
+        try { if (autoApplyRunning) logMessage(msg); } catch (Exception ignored) {}
+        try { if (autoApplyTypeRunning) logTypeMessage(msg); } catch (Exception ignored) {}
+        try { if (autoApplyFundingRunning) logFundingMessage(msg); } catch (Exception ignored) {}
+        try { if (autoApplyNameRunning) logNameMessage(msg); } catch (Exception ignored) {}
         asyncExecutor.shutdown();
         aiExecutor.shutdown();
+        lookupExecutor.shutdown();
     }
 
     // -------------------------------------------------------------------------
@@ -5544,7 +5658,7 @@ public class ExternalOrganizationController {
                 return res;
             }
             return null;
-        }, aiExecutor != null ? aiExecutor : asyncExecutor);
+        }, lookupExecutor);
     }
 
     public MetadataInferenceResult inferMetadataWithRor(
@@ -5920,7 +6034,7 @@ public class ExternalOrganizationController {
                 log.debug("OpenAlex Author API lookup error for '{}' (author '{}'): {}", orgName, authorName, e.getMessage());
             }
             return null;
-        }, aiExecutor != null ? aiExecutor : asyncExecutor);
+        }, lookupExecutor);
     }
 
     public MetadataInferenceResult inferMetadataWithOpenAlexAuthor(
@@ -6466,7 +6580,7 @@ public class ExternalOrganizationController {
                 log.debug("Error querying OpenAlex publication for '{}': {}", orgName, e.getMessage());
             }
             return null;
-        }, aiExecutor != null ? aiExecutor : asyncExecutor);
+        }, lookupExecutor);
     }
 
     public MetadataInferenceResult inferMetadataWithOpenAlexPublication(
@@ -6720,7 +6834,7 @@ public class ExternalOrganizationController {
                 log.debug("Error querying Crossref publication for '{}': {}", orgName, e.getMessage());
             }
             return null;
-        }, aiExecutor != null ? aiExecutor : asyncExecutor);
+        }, lookupExecutor);
     }
 
     public MetadataInferenceResult inferMetadataWithCrossrefPublication(
@@ -6790,7 +6904,7 @@ public class ExternalOrganizationController {
                 log.debug("Error querying Crossref author for '{}' (author '{}'): {}", orgName, authorName, e.getMessage());
             }
             return null;
-        }, aiExecutor != null ? aiExecutor : asyncExecutor);
+        }, lookupExecutor);
     }
 
     public MetadataInferenceResult inferMetadataWithCrossrefAuthor(
@@ -8270,7 +8384,10 @@ public class ExternalOrganizationController {
     // Auto-apply Country suggest & apply feature
     // =========================================================================
 
-    private void startAutoApplyRun(String env, double confidence) {
+    private void startAutoApplyRun(String env, double confidence, boolean resume) {
+        if (!resume) {
+            clearProcessed(autoApplyCountryProcessedFilePath);
+        }
         synchronized(autoApplyLock) {
             autoApplyRunning = true;
             autoApplyTotal = 0;
@@ -8288,9 +8405,9 @@ public class ExternalOrganizationController {
             }
             java.nio.file.Files.writeString(
                 file.toPath(), 
-                "=== INICI DE PROCES AUTO-APLICAR PAIS (" + (env == null ? "DEFAULT" : env.toUpperCase()) + ", Confiança >= " + Math.round(confidence * 100) + "%) === " + java.time.LocalDateTime.now() + System.lineSeparator(), 
+                (resume ? System.lineSeparator() + "=== CONTINUACIO DE PROCES AUTO-APLICAR PAIS (" : "=== INICI DE PROCES AUTO-APLICAR PAIS (") + (env == null ? "DEFAULT" : env.toUpperCase()) + ", Confiança >= " + Math.round(confidence * 100) + "%) === " + java.time.LocalDateTime.now() + System.lineSeparator(), 
                 java.nio.file.StandardOpenOption.CREATE, 
-                java.nio.file.StandardOpenOption.TRUNCATE_EXISTING
+                resume ? java.nio.file.StandardOpenOption.APPEND : java.nio.file.StandardOpenOption.TRUNCATE_EXISTING
             );
         } catch (Exception e) {
             System.err.println("Error initializing auto-apply log file: " + e.getMessage());
@@ -8324,19 +8441,31 @@ public class ExternalOrganizationController {
         writeLogToFile(formatted);
     }
 
-    private void executeAutoApplyCountry(String env, double confidenceThreshold) {
+    private void executeAutoApplyCountry(String env, double confidenceThreshold, boolean resume) {
         asyncExecutor.submit(() -> {
             try {
                 Query query = new Query(missingCountryCriteria()).with(buildNameSort());
                 query.fields().include("uuid").include("name").include("displayName");
                 List<ExternalOrganization> orgs = mongoTemplate.find(query, ExternalOrganization.class);
                 orgs.sort(Comparator.comparing(this::extractOrgName, String.CASE_INSENSITIVE_ORDER));
+                java.util.Set<String> seenUuids = new java.util.HashSet<>();
+                orgs.removeIf(o -> o.getUuid() != null && !seenUuids.add(o.getUuid()));
+                int alreadyDone = 0;
+                if (resume) {
+                    java.util.Set<String> done = readProcessedUuids(autoApplyCountryProcessedFilePath);
+                    int before = orgs.size();
+                    orgs.removeIf(o -> o.getUuid() != null && done.contains(o.getUuid()));
+                    alreadyDone = before - orgs.size();
+                    logMessage("Continuant procés anterior: s'ometen " + alreadyDone + " organitzacions ja processades.");
+                }
                 
                 synchronized(autoApplyLock) {
-                    autoApplyTotal = orgs.size();
+                    autoApplyTotal = orgs.size() + alreadyDone;
+                    autoApplyProcessed = alreadyDone;
                 }
                 if (reconciliationJobRegistry != null) {
-                    reconciliationJobRegistry.setTotal(ReconciliationType.COUNTRY, orgs.size());
+                    reconciliationJobRegistry.setTotal(ReconciliationType.COUNTRY, orgs.size() + alreadyDone);
+                    reconciliationJobRegistry.setProcessed(ReconciliationType.COUNTRY, alreadyDone);
                 }
                 
                 logMessage("S'han trobat " + autoApplyTotal + " organitzacions sense pais. Processant en paral·lel (Confiança >= " + Math.round(confidenceThreshold * 100) + "%)...");
@@ -8460,13 +8589,17 @@ public class ExternalOrganizationController {
                             } else {
                                 logMessage("[OMES] " + name + " - Suggeriment: " + suggestedCountry + " (Font: " + countryResult.reason() + ", Confiança: " + Math.round(confidence * 100) + "% - " + skipReason(confidence, confidenceThreshold) + ").");
                             }
-                        } catch (Exception e) {
-                            logMessage("[ERROR] " + name + " - " + e.getMessage());
+                        } catch (Throwable e) {
+                            logMessage("[ERROR] " + name + " - " + describeThrowable(e));
                         } finally {
                             sem.release();
+                            boolean stillRunning;
                             synchronized(autoApplyLock) {
+                                stillRunning = autoApplyRunning;
                                 autoApplyProcessed++;
                             }
+                            // Només es marca com a processada si el procés no s'ha aturat abans d'acabar-la.
+                            if (stillRunning && uuid != null) markProcessed(autoApplyCountryProcessedFilePath, uuid);
                             if (reconciliationJobRegistry != null) {
                                 reconciliationJobRegistry.incrementProcessed(ReconciliationType.COUNTRY);
                             }
@@ -8484,14 +8617,15 @@ public class ExternalOrganizationController {
                     reconciliationJobRegistry.finishRun(ReconciliationType.COUNTRY, summary);
                 }
                 invalidateMetadataCatalogCaches();
-            } catch (Exception e) {
-                logMessage("[FATAL ERROR] " + e.getMessage());
+            } catch (Throwable e) {
+                logMessage("[FATAL ERROR] " + describeThrowable(e));
                 if (reconciliationJobRegistry != null) {
                     reconciliationJobRegistry.failRun(ReconciliationType.COUNTRY, e.getMessage());
                 }
             } finally {
                 synchronized(autoApplyLock) {
                     autoApplyRunning = false;
+                    autoApplyActive = false;
                 }
             }
         });
@@ -8500,24 +8634,27 @@ public class ExternalOrganizationController {
     @PostMapping("/stats/auto-apply-country/start")
     public Map<String, Object> startAutoApplyCountry(
             @RequestParam(defaultValue = "test") String env,
-            @RequestParam(defaultValue = "0.90") double confidence) {
-        if (reconciliationJobRegistry != null) {
-            boolean started = reconciliationJobRegistry.startRun(ReconciliationType.COUNTRY, env, confidence, "PROCES NORMALITZACIO DE PAISOS");
-            if (!started) {
-                return Map.of("started", false, "reason", "already-running");
-            }
-            startAutoApplyRun(env, confidence);
-            executeAutoApplyCountry(env, confidence);
-            return Map.of("started", true);
-        }
+            @RequestParam(defaultValue = "0.90") double confidence,
+            @RequestParam(defaultValue = "false") boolean resume) {
         synchronized(autoApplyLock) {
-            if (autoApplyRunning) {
+            // No s'inicia un procés nou mentre l'anterior (aturat) encara acaba les organitzacions en curs.
+            if (autoApplyActive) {
+                return Map.of("started", false, "reason", autoApplyRunning ? "already-running" : "previous-run-still-stopping");
+            }
+            if (reconciliationJobRegistry != null
+                    && !reconciliationJobRegistry.startRun(ReconciliationType.COUNTRY, env, confidence, "PROCES NORMALITZACIO DE PAISOS", resume)) {
                 return Map.of("started", false, "reason", "already-running");
             }
-            startAutoApplyRun(env, confidence);
-            executeAutoApplyCountry(env, confidence);
+            autoApplyActive = true;
+            startAutoApplyRun(env, confidence, resume);
+            executeAutoApplyCountry(env, confidence, resume);
             return Map.of("started", true);
         }
+    }
+
+    @GetMapping("/stats/auto-apply-country/resume-info")
+    public Map<String, Object> getAutoApplyCountryResumeInfo() {
+        return resumeInfo(readProcessedUuids(autoApplyCountryProcessedFilePath).size());
     }
 
     @PostMapping("/stats/auto-apply-country/stop")
@@ -8575,7 +8712,64 @@ public class ExternalOrganizationController {
         }
     }
 
-    private void startAutoApplyTypeRun(String env, double confidence) {
+    private final String autoApplyTypeProcessedFilePath = "logs/auto-apply-type.processed";
+
+    private final String autoApplyCountryProcessedFilePath = "logs/auto-apply-country.processed";
+    private final String autoApplyFundingProcessedFilePath = "logs/auto-apply-funding.processed";
+    private final String autoApplyNameProcessedFilePath = "logs/auto-apply-name.processed";
+
+    /** UUIDs ja processats en execucions anteriors d'un procés (un per línia). */
+    private java.util.Set<String> readProcessedUuids(String path) {
+        java.util.Set<String> out = new java.util.HashSet<>();
+        try {
+            java.nio.file.Path p = java.nio.file.Paths.get(path);
+            if (java.nio.file.Files.exists(p)) {
+                for (String l : java.nio.file.Files.readAllLines(p)) {
+                    if (!l.isBlank()) out.add(l.trim());
+                }
+            }
+        } catch (Exception e) {
+            System.err.println("Error reading processed file " + path + ": " + e.getMessage());
+        }
+        return out;
+    }
+
+    private final Object processedFileLock = new Object();
+
+    private void markProcessed(String path, String uuid) {
+        synchronized (processedFileLock) {
+            try {
+                java.nio.file.Path p = java.nio.file.Paths.get(path);
+                if (p.getParent() != null) java.nio.file.Files.createDirectories(p.getParent());
+                java.nio.file.Files.writeString(p, uuid + System.lineSeparator(),
+                    java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND);
+            } catch (Exception e) {
+                System.err.println("Error writing processed file " + path + ": " + e.getMessage());
+            }
+        }
+    }
+
+    private void clearProcessed(String path) {
+        try {
+            java.nio.file.Files.deleteIfExists(java.nio.file.Paths.get(path));
+        } catch (Exception e) {
+            System.err.println("Error deleting processed file " + path + ": " + e.getMessage());
+        }
+    }
+
+    private java.util.Set<String> readTypeProcessedUuids() {
+        return readProcessedUuids(autoApplyTypeProcessedFilePath);
+    }
+
+    private void markTypeProcessed(String uuid) {
+        markProcessed(autoApplyTypeProcessedFilePath, uuid);
+    }
+
+    private static Map<String, Object> resumeInfo(int processed) {
+        return Map.of("available", processed > 0, "processed", processed);
+    }
+
+    private void startAutoApplyTypeRun(String env, double confidence, boolean resume) {
         synchronized(autoApplyTypeLock) {
             autoApplyTypeRunning = true;
             autoApplyTypeTotal = 0;
@@ -8584,18 +8778,22 @@ public class ExternalOrganizationController {
             autoApplyTypeConfidenceThreshold = confidence;
             autoApplyTypeLogs.clear();
         }
-        
+
         try {
             java.io.File file = new java.io.File(autoApplyTypeLogFilePath);
             java.io.File parent = file.getParentFile();
             if (parent != null && !parent.exists()) {
                 parent.mkdirs();
             }
+            if (!resume) {
+                clearProcessed(autoApplyTypeProcessedFilePath);
+            }
             java.nio.file.Files.writeString(
-                file.toPath(), 
-                "=== INICI DE PROCES AUTO-APLICAR TIPUS (" + (env == null ? "DEFAULT" : env.toUpperCase()) + ", Confiança >= " + Math.round(confidence * 100) + "%) === " + java.time.LocalDateTime.now() + System.lineSeparator(), 
-                java.nio.file.StandardOpenOption.CREATE, 
-                java.nio.file.StandardOpenOption.TRUNCATE_EXISTING
+                file.toPath(),
+                (resume ? System.lineSeparator() + "=== CONTINUACIO DE PROCES AUTO-APLICAR TIPUS (" : "=== INICI DE PROCES AUTO-APLICAR TIPUS (")
+                    + (env == null ? "DEFAULT" : env.toUpperCase()) + ", Confiança >= " + Math.round(confidence * 100) + "%) === " + java.time.LocalDateTime.now() + System.lineSeparator(),
+                java.nio.file.StandardOpenOption.CREATE,
+                resume ? java.nio.file.StandardOpenOption.APPEND : java.nio.file.StandardOpenOption.TRUNCATE_EXISTING
             );
         } catch (Exception e) {
             System.err.println("Error initializing auto-apply type log file: " + e.getMessage());
@@ -8629,23 +8827,59 @@ public class ExternalOrganizationController {
         writeTypeLogToFile(formatted);
     }
 
-    private void executeAutoApplyType(String env, double confidenceThreshold) {
+    private void executeAutoApplyType(String env, double confidenceThreshold, boolean resume) {
         asyncExecutor.submit(() -> {
             try {
                 Query query = new Query(missingTypeCriteria()).with(buildNameSort());
                 query.fields().include("uuid").include("name").include("displayName");
                 List<ExternalOrganization> orgs = mongoTemplate.find(query, ExternalOrganization.class);
                 orgs.sort(Comparator.comparing(this::extractOrgName, String.CASE_INSENSITIVE_ORDER));
-                
+                // Defensiu: cada organització una sola vegada encara que la consulta retorni duplicats.
+                java.util.Set<String> seenUuids = new java.util.HashSet<>();
+                orgs.removeIf(o -> o.getUuid() != null && !seenUuids.add(o.getUuid()));
+                int alreadyDone = 0;
+                if (resume) {
+                    java.util.Set<String> done = readTypeProcessedUuids();
+                    int before = orgs.size();
+                    orgs.removeIf(o -> o.getUuid() != null && done.contains(o.getUuid()));
+                    alreadyDone = before - orgs.size();
+                    logTypeMessage("Continuant procés anterior: s'ometen " + alreadyDone + " organitzacions ja processades.");
+                }
+
                 synchronized(autoApplyTypeLock) {
-                    autoApplyTypeTotal = orgs.size();
+                    // En continuar, el progrés parteix del que ja es va fer i no de zero.
+                    autoApplyTypeTotal = orgs.size() + alreadyDone;
+                    autoApplyTypeProcessed = alreadyDone;
                 }
                 if (reconciliationJobRegistry != null) {
-                    reconciliationJobRegistry.setTotal(ReconciliationType.TYPE, orgs.size());
+                    reconciliationJobRegistry.setTotal(ReconciliationType.TYPE, orgs.size() + alreadyDone);
+                    reconciliationJobRegistry.setProcessed(ReconciliationType.TYPE, alreadyDone);
                 }
-                
-                logTypeMessage("S'han trobat " + autoApplyTypeTotal + " organitzacions sense tipus. Processant en paral·lel (Confiança >= " + Math.round(confidenceThreshold * 100) + "%)...");
-                
+
+                logTypeMessage("S'han trobat " + orgs.size() + " organitzacions sense tipus pendents. Processant en paral·lel (Confiança >= " + Math.round(confidenceThreshold * 100) + "%)...");
+
+                // Tipus ja assignats a organitzacions amb el mateix nom (sense ambigüitat):
+                // es reutilitzen directament sense consultar ROR ni cap altra font.
+                Map<String, ExternalOrganization.UriTerm> typeByName = new java.util.concurrent.ConcurrentHashMap<>();
+                java.util.Set<String> noSuggestionNames = java.util.concurrent.ConcurrentHashMap.newKeySet();
+                Map<String, java.util.concurrent.locks.ReentrantLock> nameLocks = new java.util.concurrent.ConcurrentHashMap<>();
+                try {
+                    Query typedQuery = new Query(new Criteria().norOperator(missingTypeCriteria()));
+                    typedQuery.fields().include("uuid").include("name").include("displayName").include("type");
+                    java.util.Set<String> ambiguous = new java.util.HashSet<>();
+                    for (ExternalOrganization typed : mongoTemplate.find(typedQuery, ExternalOrganization.class)) {
+                        ExternalOrganization.UriTerm t = typed.getType();
+                        String key = normalizeText(extractOrgName(typed));
+                        if (key.isEmpty() || t == null || t.getUri() == null || t.getUri().isBlank()) continue;
+                        ExternalOrganization.UriTerm prev = typeByName.putIfAbsent(key, t);
+                        if (prev != null && !java.util.Objects.equals(prev.getUri(), t.getUri())) ambiguous.add(key);
+                    }
+                    ambiguous.forEach(typeByName::remove);
+                    logTypeMessage("Tipus reutilitzables per nom ja assignats: " + typeByName.size());
+                } catch (Exception e) {
+                    logTypeMessage("[AVÍS] No s'han pogut precarregar els tipus existents per nom: " + e.getMessage());
+                }
+
                 List<CountryAggregate> countryCatalog = getCachedCountryCatalog();
                 List<TypeAggregate>    typeCatalog    = getCachedTypeCatalog();
                 
@@ -8657,36 +8891,67 @@ public class ExternalOrganizationController {
                 for (ExternalOrganization shortOrg : orgs) {
                     String uuid = shortOrg.getUuid();
                     String name = extractOrgName(shortOrg);
-                    
+                    String nameKey = normalizeText(name);
+
                     synchronized(autoApplyTypeLock) {
                         if (!autoApplyTypeRunning) {
                             break;
                         }
                     }
-                    
+
                     sem.acquire();
-                    
+
                     synchronized(autoApplyTypeLock) {
                         if (!autoApplyTypeRunning) {
                             sem.release();
                             break;
                         }
                     }
-                    
+
                     CompletableFuture<Void> future = CompletableFuture.runAsync(() -> {
+                        java.util.concurrent.locks.ReentrantLock nameLock = nameKey.isEmpty()
+                            ? null
+                            : nameLocks.computeIfAbsent(nameKey, k -> new java.util.concurrent.locks.ReentrantLock());
                         try {
+                            // Les organitzacions amb el mateix nom s'han de processar una a una perquè
+                            // les seguents puguin reutilitzar el tipus de la primera.
+                            if (nameLock != null) nameLock.lock();
                             synchronized(autoApplyTypeLock) {
                                 if (!autoApplyTypeRunning) {
                                     return;
                                 }
                             }
-                            
+
                             ExternalOrganization org = mongoTemplate.findOne(new Query(Criteria.where("uuid").is(uuid)), ExternalOrganization.class);
                             if (org == null) {
                                 logTypeMessage("[ERROR] Organitzacio no trobada: " + name + " (UUID: " + uuid + ")");
                                 return;
                             }
-                            
+
+                            ExternalOrganization.UriTerm knownType = nameKey.isEmpty() ? null : typeByName.get(nameKey);
+                            if (knownType != null) {
+                                Map<String, Object> egretaSync = syncExternalOrganizationTypeToEgreta(org, knownType, env);
+                                if (!Boolean.TRUE.equals(egretaSync.get("updated"))) {
+                                    logTypeMessage("[ERROR] " + name + " - Error de sincronitzacio amb Egreta: " + egretaSync.get("reason"));
+                                } else {
+                                    org.setType(knownType);
+                                    repository.save(org);
+                                    synchronized(autoApplyTypeLock) {
+                                        autoApplyTypeApplied++;
+                                    }
+                                    if (reconciliationJobRegistry != null) {
+                                        reconciliationJobRegistry.incrementApplied(ReconciliationType.TYPE);
+                                    }
+                                    logTypeMessage("[APLICAT] " + name + " -> " + knownType.getEffectiveTerm() + " (Font: mateix nom ja classificat, sense consulta a ROR)");
+                                }
+                                return;
+                            }
+
+                            if (!nameKey.isEmpty() && noSuggestionNames.contains(nameKey)) {
+                                logTypeMessage("[OMES] " + name + " (UUID: " + uuid + ") - Mateix nom sense suggeriment de tipus; no es consulta de nou.");
+                                return;
+                            }
+
                             TypeInferenceResult typeResult = null;
                             if (rorSuggestEnabled) {
                                 MetadataInferenceResult rorRes = inferMetadataWithRor(uuid, name, countryCatalog, typeCatalog);
@@ -8700,6 +8965,7 @@ public class ExternalOrganizationController {
                             }
                             
                             if (typeResult == null || typeResult.typeLabel().isBlank()) {
+                                if (!nameKey.isEmpty()) noSuggestionNames.add(nameKey);
                                 logTypeMessage("[OMES] " + name + " (UUID: " + uuid + ") - Sense suggeriment de tipus.");
                                 return;
                             }
@@ -8719,7 +8985,10 @@ public class ExternalOrganizationController {
                                     } else {
                                         org.setType(updatedType);
                                         repository.save(org);
-                                        
+                                        if (!nameKey.isEmpty() && updatedType.getUri() != null && !updatedType.getUri().isBlank()) {
+                                            typeByName.putIfAbsent(nameKey, updatedType);
+                                        }
+
                                         synchronized(autoApplyTypeLock) {
                                             autoApplyTypeApplied++;
                                         }
@@ -8732,13 +9001,18 @@ public class ExternalOrganizationController {
                             } else {
                                 logTypeMessage("[OMES] " + name + " - Suggeriment: " + suggestedType + " (Font: " + typeResult.reason() + ", Confiança: " + Math.round(confidence * 100) + "% - " + skipReason(confidence, confidenceThreshold) + ").");
                             }
-                        } catch (Exception e) {
-                            logTypeMessage("[ERROR] " + name + " - " + e.getMessage());
+                        } catch (Throwable e) {
+                            logTypeMessage("[ERROR] " + name + " - " + describeThrowable(e));
                         } finally {
+                            if (nameLock != null && nameLock.isHeldByCurrentThread()) nameLock.unlock();
                             sem.release();
+                            boolean stillRunning;
                             synchronized(autoApplyTypeLock) {
+                                stillRunning = autoApplyTypeRunning;
                                 autoApplyTypeProcessed++;
                             }
+                            // Només es marca com a processada si el procés no s'ha aturat abans d'acabar-la.
+                            if (stillRunning && uuid != null) markTypeProcessed(uuid);
                             if (reconciliationJobRegistry != null) {
                                 reconciliationJobRegistry.incrementProcessed(ReconciliationType.TYPE);
                             }
@@ -8756,14 +9030,15 @@ public class ExternalOrganizationController {
                     reconciliationJobRegistry.finishRun(ReconciliationType.TYPE, summary);
                 }
                 invalidateMetadataCatalogCaches();
-            } catch (Exception e) {
-                logTypeMessage("[FATAL ERROR] " + e.getMessage());
+            } catch (Throwable e) {
+                logTypeMessage("[FATAL ERROR] " + describeThrowable(e));
                 if (reconciliationJobRegistry != null) {
                     reconciliationJobRegistry.failRun(ReconciliationType.TYPE, e.getMessage());
                 }
             } finally {
                 synchronized(autoApplyTypeLock) {
                     autoApplyTypeRunning = false;
+                    autoApplyTypeActive = false;
                 }
             }
         });
@@ -8772,24 +9047,32 @@ public class ExternalOrganizationController {
     @PostMapping("/stats/auto-apply-type/start")
     public Map<String, Object> startAutoApplyType(
             @RequestParam(defaultValue = "test") String env,
-            @RequestParam(defaultValue = "0.90") double confidence) {
-        if (reconciliationJobRegistry != null) {
-            boolean started = reconciliationJobRegistry.startRun(ReconciliationType.TYPE, env, confidence, "PROCES NORMALITZACIO DE TIPOLOGIES");
-            if (!started) {
-                return Map.of("started", false, "reason", "already-running");
-            }
-            startAutoApplyTypeRun(env, confidence);
-            executeAutoApplyType(env, confidence);
-            return Map.of("started", true);
-        }
+            @RequestParam(defaultValue = "0.90") double confidence,
+            @RequestParam(defaultValue = "false") boolean resume) {
         synchronized(autoApplyTypeLock) {
-            if (autoApplyTypeRunning) {
-                return Map.of("started", false, "reason", "already-running");
+            // Un procés aturat continua acabant les organitzacions en curs. Si se n'inicia un de nou
+            // abans que acabi, l'antic es reactivaria (comparteixen l'indicador) i es processarien
+            // les mateixes organitzacions dues vegades.
+            if (autoApplyTypeActive) {
+                return Map.of("started", false, "reason", autoApplyTypeRunning ? "already-running" : "previous-run-still-stopping");
             }
-            startAutoApplyTypeRun(env, confidence);
-            executeAutoApplyType(env, confidence);
+            if (reconciliationJobRegistry != null) {
+                boolean started = reconciliationJobRegistry.startRun(ReconciliationType.TYPE, env, confidence, "PROCES NORMALITZACIO DE TIPOLOGIES", resume);
+                if (!started) {
+                    return Map.of("started", false, "reason", "already-running");
+                }
+            }
+            autoApplyTypeActive = true;
+            startAutoApplyTypeRun(env, confidence, resume);
+            executeAutoApplyType(env, confidence, resume);
             return Map.of("started", true);
         }
+    }
+
+    /** Indica si hi ha un procés anterior que es pot continuar i quantes organitzacions ja va processar. */
+    @GetMapping("/stats/auto-apply-type/resume-info")
+    public Map<String, Object> getAutoApplyTypeResumeInfo() {
+        return resumeInfo(readTypeProcessedUuids().size());
     }
 
     @PostMapping("/stats/auto-apply-type/stop")
@@ -8847,7 +9130,10 @@ public class ExternalOrganizationController {
         }
     }
 
-    private void startAutoApplyFundingRun(String env, double confidence) {
+    private void startAutoApplyFundingRun(String env, double confidence, boolean resume) {
+        if (!resume) {
+            clearProcessed(autoApplyFundingProcessedFilePath);
+        }
         synchronized(autoApplyFundingLock) {
             autoApplyFundingRunning = true;
             autoApplyFundingTotal = 0;
@@ -8865,9 +9151,9 @@ public class ExternalOrganizationController {
             }
             java.nio.file.Files.writeString(
                 file.toPath(), 
-                "=== INICI DE PROCES AUTO-APLICAR FINANÇAMENT (" + (env == null ? "DEFAULT" : env.toUpperCase()) + ", Confiança >= " + Math.round(confidence * 100) + "%) === " + java.time.LocalDateTime.now() + System.lineSeparator(), 
+                (resume ? System.lineSeparator() + "=== CONTINUACIO DE PROCES AUTO-APLICAR FINANÇAMENT (" : "=== INICI DE PROCES AUTO-APLICAR FINANÇAMENT (") + (env == null ? "DEFAULT" : env.toUpperCase()) + ", Confiança >= " + Math.round(confidence * 100) + "%) === " + java.time.LocalDateTime.now() + System.lineSeparator(), 
                 java.nio.file.StandardOpenOption.CREATE, 
-                java.nio.file.StandardOpenOption.TRUNCATE_EXISTING
+                resume ? java.nio.file.StandardOpenOption.APPEND : java.nio.file.StandardOpenOption.TRUNCATE_EXISTING
             );
         } catch (Exception e) {
             System.err.println("Error initializing auto-apply funding log file: " + e.getMessage());
@@ -8901,19 +9187,31 @@ public class ExternalOrganizationController {
         writeFundingLogToFile(formatted);
     }
 
-    private void executeAutoApplyFunding(String env, double confidenceThreshold) {
+    private void executeAutoApplyFunding(String env, double confidenceThreshold, boolean resume) {
         asyncExecutor.submit(() -> {
             try {
                 Query query = new Query(missingFundingCriteria()).with(buildNameSort());
                 query.fields().include("uuid").include("name").include("displayName");
                 List<ExternalOrganization> orgs = mongoTemplate.find(query, ExternalOrganization.class);
                 orgs.sort(Comparator.comparing(this::extractOrgName, String.CASE_INSENSITIVE_ORDER));
+                java.util.Set<String> seenUuids = new java.util.HashSet<>();
+                orgs.removeIf(o -> o.getUuid() != null && !seenUuids.add(o.getUuid()));
+                int alreadyDone = 0;
+                if (resume) {
+                    java.util.Set<String> done = readProcessedUuids(autoApplyFundingProcessedFilePath);
+                    int before = orgs.size();
+                    orgs.removeIf(o -> o.getUuid() != null && done.contains(o.getUuid()));
+                    alreadyDone = before - orgs.size();
+                    logFundingMessage("Continuant procés anterior: s'ometen " + alreadyDone + " organitzacions ja processades.");
+                }
                 
                 synchronized(autoApplyFundingLock) {
-                    autoApplyFundingTotal = orgs.size();
+                    autoApplyFundingTotal = orgs.size() + alreadyDone;
+                    autoApplyFundingProcessed = alreadyDone;
                 }
                 if (reconciliationJobRegistry != null) {
-                    reconciliationJobRegistry.setTotal(ReconciliationType.FUNDING, orgs.size());
+                    reconciliationJobRegistry.setTotal(ReconciliationType.FUNDING, orgs.size() + alreadyDone);
+                    reconciliationJobRegistry.setProcessed(ReconciliationType.FUNDING, alreadyDone);
                 }
                 
                 logFundingMessage("S'han trobat " + autoApplyFundingTotal + " organitzacions sense finançament. Processant en paral·lel (Confiança >= " + Math.round(confidenceThreshold * 100) + "%)...");
@@ -9004,13 +9302,17 @@ public class ExternalOrganizationController {
                             } else {
                                 logFundingMessage("[OMES] " + name + " - Suggeriment: " + suggestedFunding + " (Font: " + fundingResult.reason() + ", Confiança: " + Math.round(confidence * 100) + "% - " + skipReason(confidence, confidenceThreshold) + ").");
                             }
-                        } catch (Exception e) {
-                            logFundingMessage("[ERROR] " + name + " - " + e.getMessage());
+                        } catch (Throwable e) {
+                            logFundingMessage("[ERROR] " + name + " - " + describeThrowable(e));
                         } finally {
                             sem.release();
+                            boolean stillRunning;
                             synchronized(autoApplyFundingLock) {
+                                stillRunning = autoApplyFundingRunning;
                                 autoApplyFundingProcessed++;
                             }
+                            // Només es marca com a processada si el procés no s'ha aturat abans d'acabar-la.
+                            if (stillRunning && uuid != null) markProcessed(autoApplyFundingProcessedFilePath, uuid);
                             if (reconciliationJobRegistry != null) {
                                 reconciliationJobRegistry.incrementProcessed(ReconciliationType.FUNDING);
                             }
@@ -9027,14 +9329,15 @@ public class ExternalOrganizationController {
                 if (reconciliationJobRegistry != null) {
                     reconciliationJobRegistry.finishRun(ReconciliationType.FUNDING, summary);
                 }
-            } catch (Exception e) {
-                logFundingMessage("[FATAL ERROR] " + e.getMessage());
+            } catch (Throwable e) {
+                logFundingMessage("[FATAL ERROR] " + describeThrowable(e));
                 if (reconciliationJobRegistry != null) {
                     reconciliationJobRegistry.failRun(ReconciliationType.FUNDING, e.getMessage());
                 }
             } finally {
                 synchronized(autoApplyFundingLock) {
                     autoApplyFundingRunning = false;
+                    autoApplyFundingActive = false;
                 }
             }
         });
@@ -9043,24 +9346,26 @@ public class ExternalOrganizationController {
     @PostMapping("/stats/auto-apply-funding/start")
     public Map<String, Object> startAutoApplyFunding(
             @RequestParam(defaultValue = "test") String env,
-            @RequestParam(defaultValue = "0.90") double confidence) {
-        if (reconciliationJobRegistry != null) {
-            boolean started = reconciliationJobRegistry.startRun(ReconciliationType.FUNDING, env, confidence, "PROCES NORMALITZACIO DE FINANÇAMENT");
-            if (!started) {
-                return Map.of("started", false, "reason", "already-running");
-            }
-            startAutoApplyFundingRun(env, confidence);
-            executeAutoApplyFunding(env, confidence);
-            return Map.of("started", true);
-        }
+            @RequestParam(defaultValue = "0.90") double confidence,
+            @RequestParam(defaultValue = "false") boolean resume) {
         synchronized(autoApplyFundingLock) {
-            if (autoApplyFundingRunning) {
+            if (autoApplyFundingActive) {
+                return Map.of("started", false, "reason", autoApplyFundingRunning ? "already-running" : "previous-run-still-stopping");
+            }
+            if (reconciliationJobRegistry != null
+                    && !reconciliationJobRegistry.startRun(ReconciliationType.FUNDING, env, confidence, "PROCES NORMALITZACIO DE FINANÇAMENT", resume)) {
                 return Map.of("started", false, "reason", "already-running");
             }
-            startAutoApplyFundingRun(env, confidence);
-            executeAutoApplyFunding(env, confidence);
+            autoApplyFundingActive = true;
+            startAutoApplyFundingRun(env, confidence, resume);
+            executeAutoApplyFunding(env, confidence, resume);
             return Map.of("started", true);
         }
+    }
+
+    @GetMapping("/stats/auto-apply-funding/resume-info")
+    public Map<String, Object> getAutoApplyFundingResumeInfo() {
+        return resumeInfo(readProcessedUuids(autoApplyFundingProcessedFilePath).size());
     }
 
     @PostMapping("/stats/auto-apply-funding/stop")
@@ -9257,7 +9562,10 @@ public class ExternalOrganizationController {
         return resp;
     }
 
-    private void startAutoApplyNameRun(String env, double similarity) {
+    private void startAutoApplyNameRun(String env, double similarity, boolean resume) {
+        if (!resume) {
+            clearProcessed(autoApplyNameProcessedFilePath);
+        }
         synchronized(autoApplyNameLock) {
             autoApplyNameRunning = true;
             autoApplyNameTotal = 0;
@@ -9275,9 +9583,9 @@ public class ExternalOrganizationController {
             }
             java.nio.file.Files.writeString(
                 file.toPath(), 
-                "=== INICI DE PROCES NORMALITZACIO DE NOMS ROR (" + (env == null ? "DEFAULT" : env.toUpperCase()) + ", Similitud >= " + Math.round(similarity * 100) + "%) === " + java.time.LocalDateTime.now() + System.lineSeparator(), 
+                (resume ? System.lineSeparator() + "=== CONTINUACIO DE PROCES NORMALITZACIO DE NOMS ROR (" : "=== INICI DE PROCES NORMALITZACIO DE NOMS ROR (") + (env == null ? "DEFAULT" : env.toUpperCase()) + ", Similitud >= " + Math.round(similarity * 100) + "%) === " + java.time.LocalDateTime.now() + System.lineSeparator(), 
                 java.nio.file.StandardOpenOption.CREATE, 
-                java.nio.file.StandardOpenOption.TRUNCATE_EXISTING
+                resume ? java.nio.file.StandardOpenOption.APPEND : java.nio.file.StandardOpenOption.TRUNCATE_EXISTING
             );
         } catch (Exception e) {
             System.err.println("Error initializing auto-apply name log file: " + e.getMessage());
@@ -9311,7 +9619,7 @@ public class ExternalOrganizationController {
         writeNameLogToFile(formatted);
     }
 
-    private void executeAutoApplyName(String env, double similarityThreshold, boolean onlyWithoutRor, boolean onlyWithoutCountry, boolean applyName) {
+    private void executeAutoApplyName(String env, double similarityThreshold, boolean onlyWithoutRor, boolean onlyWithoutCountry, boolean applyName, boolean resume) {
         asyncExecutor.submit(() -> {
             try {
                 List<Criteria> andCriteria = new ArrayList<>();
@@ -9333,12 +9641,24 @@ public class ExternalOrganizationController {
                 query.fields().include("uuid").include("name").include("displayName").include("address").include("identifiers");
                 List<ExternalOrganization> orgs = mongoTemplate.find(query, ExternalOrganization.class);
                 orgs.sort(Comparator.comparing(this::extractOrgName, String.CASE_INSENSITIVE_ORDER));
+                java.util.Set<String> seenUuids = new java.util.HashSet<>();
+                orgs.removeIf(o -> o.getUuid() != null && !seenUuids.add(o.getUuid()));
+                int alreadyDone = 0;
+                if (resume) {
+                    java.util.Set<String> done = readProcessedUuids(autoApplyNameProcessedFilePath);
+                    int before = orgs.size();
+                    orgs.removeIf(o -> o.getUuid() != null && done.contains(o.getUuid()));
+                    alreadyDone = before - orgs.size();
+                    logNameMessage("Continuant procés anterior: s'ometen " + alreadyDone + " organitzacions ja processades.");
+                }
                 
                 synchronized(autoApplyNameLock) {
-                    autoApplyNameTotal = orgs.size();
+                    autoApplyNameTotal = orgs.size() + alreadyDone;
+                    autoApplyNameProcessed = alreadyDone;
                 }
                 if (reconciliationJobRegistry != null) {
-                    reconciliationJobRegistry.setTotal(ReconciliationType.NAME, orgs.size());
+                    reconciliationJobRegistry.setTotal(ReconciliationType.NAME, orgs.size() + alreadyDone);
+                    reconciliationJobRegistry.setProcessed(ReconciliationType.NAME, alreadyDone);
                 }
                 
                 logNameMessage("S'han trobat " + autoApplyNameTotal + " organitzacions (Sense ROR: " + onlyWithoutRor + ", Sense País: " + onlyWithoutCountry + ", Canviar Nom: " + applyName + "). Analitzant propostes de noms ROR/OpenAlex (Similitud >= " + Math.round(similarityThreshold * 100) + "%)...");
@@ -9441,13 +9761,17 @@ public class ExternalOrganizationController {
                                     logNameMessage("[ROR/NOM ASSIGNAT] \"" + name + "\"" + nameLog + " (ROR: " + proposal.rorId() + ", Similitud: " + Math.round(proposal.similarity() * 100) + "%, Font: " + proposal.reason() + ")" + countryLog);
                                 }
                             }
-                        } catch (Exception e) {
-                            logNameMessage("[ERROR] " + name + " - " + e.getMessage());
+                        } catch (Throwable e) {
+                            logNameMessage("[ERROR] " + name + " - " + describeThrowable(e));
                         } finally {
                             sem.release();
+                            boolean stillRunning;
                             synchronized(autoApplyNameLock) {
+                                stillRunning = autoApplyNameRunning;
                                 autoApplyNameProcessed++;
                             }
+                            // Només es marca com a processada si el procés no s'ha aturat abans d'acabar-la.
+                            if (stillRunning && uuid != null) markProcessed(autoApplyNameProcessedFilePath, uuid);
                             if (reconciliationJobRegistry != null) {
                                 reconciliationJobRegistry.incrementProcessed(ReconciliationType.NAME);
                             }
@@ -9464,14 +9788,15 @@ public class ExternalOrganizationController {
                 if (reconciliationJobRegistry != null) {
                     reconciliationJobRegistry.finishRun(ReconciliationType.NAME, summary);
                 }
-            } catch (Exception e) {
-                logNameMessage("[FATAL ERROR] " + e.getMessage());
+            } catch (Throwable e) {
+                logNameMessage("[FATAL ERROR] " + describeThrowable(e));
                 if (reconciliationJobRegistry != null) {
                     reconciliationJobRegistry.failRun(ReconciliationType.NAME, e.getMessage());
                 }
             } finally {
                 synchronized(autoApplyNameLock) {
                     autoApplyNameRunning = false;
+                    autoApplyNameActive = false;
                 }
             }
         });
@@ -9483,24 +9808,26 @@ public class ExternalOrganizationController {
             @RequestParam(defaultValue = "0.90") double similarity,
             @RequestParam(defaultValue = "true") boolean onlyWithoutRor,
             @RequestParam(defaultValue = "false") boolean onlyWithoutCountry,
-            @RequestParam(defaultValue = "false") boolean applyName) {
-        if (reconciliationJobRegistry != null) {
-            boolean started = reconciliationJobRegistry.startRun(ReconciliationType.NAME, env, similarity, "PROCES NORMALITZACIO DE NOMS ROR");
-            if (!started) {
-                return Map.of("started", false, "reason", "already-running");
-            }
-            startAutoApplyNameRun(env, similarity);
-            executeAutoApplyName(env, similarity, onlyWithoutRor, onlyWithoutCountry, applyName);
-            return Map.of("started", true);
-        }
+            @RequestParam(defaultValue = "false") boolean applyName,
+            @RequestParam(defaultValue = "false") boolean resume) {
         synchronized(autoApplyNameLock) {
-            if (autoApplyNameRunning) {
+            if (autoApplyNameActive) {
+                return Map.of("started", false, "reason", autoApplyNameRunning ? "already-running" : "previous-run-still-stopping");
+            }
+            if (reconciliationJobRegistry != null
+                    && !reconciliationJobRegistry.startRun(ReconciliationType.NAME, env, similarity, "PROCES NORMALITZACIO DE NOMS ROR", resume)) {
                 return Map.of("started", false, "reason", "already-running");
             }
-            startAutoApplyNameRun(env, similarity);
-            executeAutoApplyName(env, similarity, onlyWithoutRor, onlyWithoutCountry, applyName);
+            autoApplyNameActive = true;
+            startAutoApplyNameRun(env, similarity, resume);
+            executeAutoApplyName(env, similarity, onlyWithoutRor, onlyWithoutCountry, applyName, resume);
             return Map.of("started", true);
         }
+    }
+
+    @GetMapping("/stats/auto-apply-name/resume-info")
+    public Map<String, Object> getAutoApplyNameResumeInfo() {
+        return resumeInfo(readProcessedUuids(autoApplyNameProcessedFilePath).size());
     }
 
     @PostMapping("/stats/auto-apply-name/stop")
@@ -9772,8 +10099,8 @@ public class ExternalOrganizationController {
                                 }
                                 logValidateMessage("[VALIDAT] " + name + " (UUID: " + uuid + ")");
                             }
-                        } catch (Exception e) {
-                            logValidateMessage("[ERROR] " + name + " - " + e.getMessage());
+                        } catch (Throwable e) {
+                            logValidateMessage("[ERROR] " + name + " - " + describeThrowable(e));
                         } finally {
                             sem.release();
                             synchronized(autoValidateLock) {
@@ -9796,8 +10123,8 @@ public class ExternalOrganizationController {
                     reconciliationJobRegistry.finishRun(ReconciliationType.VALIDATE, summary);
                 }
                 invalidateMetadataCatalogCaches();
-            } catch (Exception e) {
-                logValidateMessage("[FATAL ERROR] " + e.getMessage());
+            } catch (Throwable e) {
+                logValidateMessage("[FATAL ERROR] " + describeThrowable(e));
                 if (reconciliationJobRegistry != null) {
                     reconciliationJobRegistry.failRun(ReconciliationType.VALIDATE, e.getMessage());
                 }

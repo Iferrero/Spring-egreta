@@ -82,6 +82,14 @@ public class ReconciliationJobRegistry {
      * Returns true if successfully started, false if already running.
      */
     public boolean startRun(ReconciliationType type, String env, double threshold, String headerTitle) {
+        return startRun(type, env, threshold, headerTitle, false);
+    }
+
+    /**
+     * Same as {@link #startRun(ReconciliationType, String, double, String)}, but when {@code appendLog}
+     * is true the existing log file is kept (used when resuming a previous run).
+     */
+    public boolean startRun(ReconciliationType type, String env, double threshold, String headerTitle, boolean appendLog) {
         JobState s = getState(type);
         synchronized (s.lock) {
             if (s.running.get()) {
@@ -99,7 +107,11 @@ public class ReconciliationJobRegistry {
             String header = "=== INICI DE " + headerTitle + " (" + envTag + ", Llindar: " + thresholdPct + ") === "
                     + LocalDateTime.now() + System.lineSeparator();
 
-            writeToLogFile(s, header, false);
+            if (appendLog) {
+                writeToLogFile(s, System.lineSeparator() + header, true);
+            } else {
+                writeToLogFile(s, header, false);
+            }
             appendLogLine(s, header.trim());
             return true;
         }
@@ -124,6 +136,11 @@ public class ReconciliationJobRegistry {
     public void setTotal(ReconciliationType type, int total) {
         JobState s = getState(type);
         s.total.set(total);
+    }
+
+    public void setProcessed(ReconciliationType type, int processed) {
+        JobState s = getState(type);
+        s.processed.set(processed);
     }
 
     public void incrementProcessed(ReconciliationType type) {
