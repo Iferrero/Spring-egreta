@@ -402,13 +402,22 @@ public class PersonPdiLookupService {
             return List.of();
         }
 
+        // Sense coma l'ordre és incert («Nom Cognoms» o «Cognoms Nom»): es prova també l'orientació inversa
+        List<List<List<String>>> orientations = new ArrayList<>();
+        orientations.add(List.of(memberSurnames, memberGiven));
+        if (!full.contains(",")) {
+            orientations.add(List.of(memberGiven, memberSurnames));
+        }
+
         List<ScoredPerson> hits = new ArrayList<>();
         for (IndexedPerson person : allPersons) {
             double bestScore = 0.0;
             for (NameVariant variant : person.nameVariants) {
-                double score = scoreVariant(memberSurnames, memberGiven, variant);
-                if (score > bestScore) {
-                    bestScore = score;
+                for (List<List<String>> orientation : orientations) {
+                    double score = scoreVariant(orientation.get(0), orientation.get(1), variant);
+                    if (score > bestScore) {
+                        bestScore = score;
+                    }
                 }
             }
             if (bestScore >= 0.75) {
@@ -429,27 +438,37 @@ public class PersonPdiLookupService {
         if (variant.lastCoreTokens.isEmpty() || variant.firstCoreTokens.isEmpty()) {
             return 0.0;
         }
-        if (!surnamesCompatible(memberSurnames, variant.lastCoreTokens)) {
+        double surnameScore = surnameScore(memberSurnames, variant.lastCoreTokens);
+        if (surnameScore == 0.0) {
             return 0.0;
         }
-        return givenNamesScore(memberGiven, variant.firstCoreTokens);
+        double givenScore = givenNamesScore(memberGiven, variant.firstCoreTokens);
+        if (givenScore == 0.0) {
+            return 0.0;
+        }
+        return 0.60 * surnameScore + 0.40 * givenScore;
     }
 
     static boolean surnamesCompatible(List<String> memberSurnames, List<String> personSurnames) {
+        return surnameScore(memberSurnames, personSurnames) > 0.0;
+    }
+
+    /** @return 1.0 si els (fins a 2) cognoms coincideixen, 0.85 si un costat només en té un i és el primer de l'altre, 0 altrament. */
+    static double surnameScore(List<String> memberSurnames, List<String> personSurnames) {
         List<String> a = new ArrayList<>(memberSurnames.subList(0, Math.min(2, memberSurnames.size())));
         List<String> b = new ArrayList<>(personSurnames.subList(0, Math.min(2, personSurnames.size())));
         if (a.isEmpty() || b.isEmpty()) {
-            return false;
+            return 0.0;
         }
         if (a.size() == b.size()) {
             Collections.sort(a);
             Collections.sort(b);
-            return a.equals(b);
+            return a.equals(b) ? 1.0 : 0.0;
         }
         // Un dels dos només té un cognom: ha de ser el primer cognom de l'altre
         List<String> shorter = a.size() < b.size() ? memberSurnames : personSurnames;
         List<String> longer = a.size() < b.size() ? personSurnames : memberSurnames;
-        return shorter.get(0).equals(longer.get(0));
+        return shorter.get(0).equals(longer.get(0)) ? 0.85 : 0.0;
     }
 
     /** @return 0 si hi ha conflicte; 1.0 si coincideix exactament; 0.9 si hi ha inicials o noms compostos parcials. */
@@ -564,17 +583,23 @@ public class PersonPdiLookupService {
     }
 
     private int categoryRank(EmploymentCategory cat) {
+        // Com més pot fer la categoria segons el document de criteris, més prioritària és com a contracte principal
         return switch (cat) {
             case PDI_ESTABLE -> 0;
-            case PDI_TEMPORAL -> 1;
-            case EMERIT -> 2;
-            case ASSOCIAT -> 3;
-            case SUBSTITUT -> 4;
-            case PREDOCTORAL -> 5;
-            case PTGAS -> 6;
-            case HONORARI_JUBILAT -> 7;
-            case ADSCRIPCIO_RECERCA -> 8;
-            case DESCONEGUDA -> 9;
+            case INVESTIGADOR_ACREDITAT -> 1;
+            case LECTOR -> 2;
+            case EMERIT -> 3;
+            case ASSOCIAT_MEDIC -> 4;
+            case JUAN_DE_LA_CIERVA -> 5;
+            case DOCTOR_PROJECTES -> 6;
+            case TSR -> 7;
+            case ALTRE_PROFESSORAT -> 8;
+            case ASSOCIAT -> 9;
+            case SUBSTITUT -> 10;
+            case PREDOCTORAL -> 11;
+            case PTGAS -> 12;
+            case ADSCRIPCIO_RECERCA -> 13;
+            case DESCONEGUDA -> 14;
         };
     }
 

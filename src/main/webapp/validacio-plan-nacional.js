@@ -11,6 +11,13 @@
             .replace(/'/g, '&#39;');
     }
 
+    /** Data ISO (aaaa-mm-dd...) → format espanyol dd/mm/aaaa; si no és una data, torna el valor tal qual. */
+    function formatDateEs(value) {
+        if (value === null || value === undefined || value === '') return '';
+        const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(value));
+        return m ? m[3] + '/' + m[2] + '/' + m[1] : String(value);
+    }
+
     function resolveBatchDurationForItem(item, globalDurationValue) {
         if (item && item.localDurationOverride !== null && item.localDurationOverride !== undefined) {
             return item.localDurationOverride;
@@ -23,7 +30,7 @@
 
     if (typeof document === 'undefined') {
         if (typeof module !== 'undefined' && module.exports) {
-            module.exports = { escapeHtml, resolveBatchDurationForItem };
+            module.exports = { escapeHtml, resolveBatchDurationForItem, formatDateEs };
         }
         return;
     }
@@ -69,7 +76,7 @@
 
     function cacheElements() {
         const ids = [
-            'selectCall', 'callSearchInput', 'callDatesInfo',
+            'selectCall', 'callSearchInput', 'callDatesInfo', 'inputProjectStart',
             'inputReferenceDate', 'selectDefaultDuration', 'btnRecalculateBatch', 'btnOpenRulesModal', 'btnExportExcel',
             'dropZone', 'pdfFileInput', 'btnSelectFiles', 'btnClearBatch',
             'progressContainer', 'progressBar', 'progressText', 'progressPercent',
@@ -120,7 +127,7 @@
         }
         el.selectCall.innerHTML = '<option value="">Cap (data manual)</option>'
             + list.map(c => {
-                const label = (c.title || c.uuid) + ' — ' + (c.deadline || c.openingDate || '');
+                const label = (c.title || c.uuid) + ' — ' + formatDateEs(c.deadline || c.openingDate);
                 return '<option value="' + escapeHtml(c.uuid) + '">' + escapeHtml(label) + '</option>';
             }).join('');
         el.selectCall.value = keep ? keep.uuid : '';
@@ -135,9 +142,9 @@
             return;
         }
         el.callDatesInfo.classList.remove('hidden');
-        el.callDatesInfo.textContent = 'Obertura: ' + (c.openingDate || '—')
-            + ' · Tancament: ' + (c.deadline || '—')
-            + ' → data de referència: ' + c.referenceDate
+        el.callDatesInfo.textContent = 'Obertura: ' + (formatDateEs(c.openingDate) || '—')
+            + ' · Tancament: ' + (formatDateEs(c.deadline) || '—')
+            + ' → data de referència: ' + formatDateEs(c.referenceDate)
             + (c.deadline ? ' (tancament del termini)' : ' (només consta l\'obertura)');
         el.inputReferenceDate.readOnly = true;
         el.inputReferenceDate.classList.add('opacity-70');
@@ -148,6 +155,9 @@
         state.selectedCall = uuid ? (state.calls.find(c => c.uuid === uuid) || null) : null;
         if (state.selectedCall) {
             el.inputReferenceDate.value = state.selectedCall.referenceDate;
+            // Inici previst dels projectes: 1 de setembre de l'any següent al tancament (editable)
+            const closeYear = Number(String(state.selectedCall.referenceDate).slice(0, 4));
+            if (closeYear) el.inputProjectStart.value = (closeYear + 1) + '-09-01';
         } else {
             el.inputReferenceDate.value = new Date().toISOString().slice(0, 10);
         }
@@ -159,6 +169,9 @@
 
     function bindEvents() {
         el.selectCall.addEventListener('change', onCallChange);
+        el.inputProjectStart.addEventListener('change', () => {
+            if (state.projects.some(p => p.response)) recalculateBatch();
+        });
         el.callSearchInput.addEventListener('input', () => {
             clearTimeout(callSearchTimer);
             callSearchTimer = setTimeout(() => loadCalls(el.callSearchInput.value.trim()), 300);
@@ -282,6 +295,7 @@
         formData.append('file', file);
         if (refDate) formData.append('referenceDate', refDate);
         if (durationOverride) formData.append('durationYears', durationOverride);
+        if (el.inputProjectStart.value) formData.append('projectStartDate', el.inputProjectStart.value);
 
         try {
             const resp = await global.apiFetch('/plan-nacional/validar', {
@@ -323,14 +337,16 @@
     }
 
     function toExtractedProposal(res) {
+        // L'inici triat a la barra substitueix les dates del PDF (el formulari no en porta)
+        const startOverride = el.inputProjectStart.value || null;
         return {
             fileName: res.fileName,
             projectCode: res.projectCode,
             acronym: res.acronym,
             title: res.title,
             durationYears: res.durationYears,
-            expectedStartDate: res.expectedStartDate,
-            expectedEndDate: res.expectedEndDate,
+            expectedStartDate: startOverride || res.expectedStartDate,
+            expectedEndDate: startOverride ? null : res.expectedEndDate,
             applicantEntity: res.applicantEntity,
             extractionMethod: res.extractionMethod,
             warnings: res.extractionWarnings || [],
@@ -602,9 +618,9 @@
         el.detailAcronym.textContent = res.acronym || res.fileName || '--';
         el.detailTitle.textContent = res.title || res.fileName || '--';
         el.detailApplicantEntity.textContent = res.applicantEntity || 'Entitat no especificada';
-        el.detailProjectPeriod.textContent = 'Ref: ' + (res.referenceDate || '--')
+        el.detailProjectPeriod.textContent = 'Ref: ' + (formatDateEs(res.referenceDate) || '--')
                 + ' · Durada: ' + res.effectiveDurationYears + ' anys'
-                + ' · Fi prevista: ' + (res.effectiveProjectEndDate || '--');
+                + ' · Vinculació mínima fins: ' + (formatDateEs(res.effectiveProjectEndDate) || '--');
 
         el.detailExtractionBadge.textContent = res.extractionMethod === 'VLLM_FALLBACK'
                 ? 'IA fallback (reviseu)'
@@ -738,7 +754,7 @@
               + '<div class="font-semibold">' + (isHist ? 'Darrer històric: ' : '') + escapeHtml(c.employmentType || c.contractType || 'Sense categoria') + '</div>'
               + (c.contractType ? '<div class="text-slate-500">' + escapeHtml(c.contractType) + '</div>' : '')
               + (c.organizationName ? '<div class="text-slate-500">' + escapeHtml(c.organizationName) + '</div>' : '')
-              + '<div class="font-mono text-[10px] text-slate-500">' + escapeHtml(c.startDate || '?') + ' → ' + escapeHtml(c.endDate || 'Indefinit') + '</div>'
+              + '<div class="font-mono text-[10px] text-slate-500">' + escapeHtml(formatDateEs(c.startDate) || '?') + ' → ' + escapeHtml(formatDateEs(c.endDate) || 'Indefinit') + '</div>'
               + '</div>'
             : '<div class="text-[11px] text-rose-600 mt-1">Sense contractes registrats</div>';
 
@@ -749,7 +765,7 @@
                 '<div class="border-l-2 border-slate-300 pl-2">'
                 + '<span class="font-semibold">' + escapeHtml(ac.employmentType || '--') + '</span>'
                 + (ac.organizationName ? ' · ' + escapeHtml(ac.organizationName) : '')
-                + ' <span class="font-mono text-[10px] text-slate-500">(' + escapeHtml(ac.startDate || '?') + ' → ' + escapeHtml(ac.endDate || 'Obert') + ')</span>'
+                + ' <span class="font-mono text-[10px] text-slate-500">(' + escapeHtml(formatDateEs(ac.startDate) || '?') + ' → ' + escapeHtml(formatDateEs(ac.endDate) || 'Obert') + ')</span>'
                 + '</div>'
             ).join('');
             extraHtml = '<button type="button" data-toggle-contracts="' + extraId + '" '
@@ -815,8 +831,12 @@
         el.rulesModalContent.innerHTML =
             '<div class="flex flex-wrap gap-3 text-xs">'
             + '<span class="px-3 py-1 rounded-lg bg-emerald-50 text-emerald-800 font-bold">Durada per defecte: ' + escapeHtml(catalog.defaultDurationYears) + ' anys</span>'
-            + '<span class="px-3 py-1 rounded-lg bg-amber-50 text-amber-800 font-bold">Llindar emèrit darrer any: ' + escapeHtml(catalog.emeritWarningMonths) + ' mesos</span>'
+            + (catalog.source ? '<span class="px-3 py-1 rounded-lg bg-slate-100 text-slate-700 font-semibold">Font: ' + escapeHtml(catalog.source) + '</span>' : '')
             + '</div>'
+            + ((catalog.generalNotes || []).length > 0
+                ? '<ul class="list-disc pl-5 space-y-1 text-slate-600">'
+                  + catalog.generalNotes.map(n => '<li>' + escapeHtml(n) + '</li>').join('') + '</ul>'
+                : '')
             + '<div class="overflow-x-auto border border-slate-200 rounded-xl">'
             + '<table class="w-full text-left border-collapse text-xs">'
             + '<thead><tr class="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold">'
@@ -846,7 +866,7 @@
                     'Acrònim': '',
                     'Títol': '',
                     'Durada efectiva (anys)': '',
-                    'Data referència': el.inputReferenceDate.value || '',
+                    'Data referència': formatDateEs(el.inputReferenceDate.value),
                     'Fi prevista projecte': '',
                     'Semàfor global': 'ERROR',
                     'Total membres': 0,
@@ -874,8 +894,8 @@
                 'Acrònim': r.acronym || '',
                 'Títol': r.title || '',
                 'Durada efectiva (anys)': r.effectiveDurationYears,
-                'Data referència': r.referenceDate || '',
-                'Fi prevista projecte': r.effectiveProjectEndDate || '',
+                'Data referència': formatDateEs(r.referenceDate),
+                'Vinculació mínima fins': formatDateEs(r.effectiveProjectEndDate),
                 'Semàfor global': r.overallStatus,
                 'Total membres': c.total,
                 'OK': c.ok,
@@ -905,8 +925,8 @@
                     'Categoria laboral Egreta': ct.employmentType || '',
                     'Tipus contracte': ct.contractType || '',
                     'Departament': ct.organizationName || '',
-                    'Data inici': ct.startDate || '',
-                    'Data fi': ct.endDate || '',
+                    'Data inici': formatDateEs(ct.startDate),
+                    'Data fi': formatDateEs(ct.endDate),
                     'Estat': m.status || '',
                     'Codi motiu': m.reasonCode || '',
                     'Motiu detallat': m.reasonMessage || ''
@@ -917,7 +937,7 @@
         const wb = XLSX.utils.book_new();
         XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(summaryRows), 'Resum_Projectes');
         XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(detailRows), 'Detall_Equips');
-        const dateTag = (el.inputReferenceDate.value || new Date().toISOString().slice(0, 10));
+        const dateTag = formatDateEs(el.inputReferenceDate.value || new Date().toISOString().slice(0, 10)).replace(/\//g, '-');
         XLSX.writeFile(wb, 'validacio_plan_nacional_' + dateTag + '.xlsx');
     }
 

@@ -52,6 +52,20 @@ public class PlanNacionalValidationService {
             LocalDate referenceDate,
             Integer durationYears,
             boolean useAiFallback) {
+        return validatePdf(fileName, pdfBytes, referenceDate, durationYears, useAiFallback, null);
+    }
+
+    /**
+     * @param projectStartDate data prevista d'inici dels projectes de la convocatòria (opcional); si s'informa
+     *                         substitueix les dates del PDF per calcular la data mínima de vinculació final
+     */
+    public ProposalValidationResponse validatePdf(
+            String fileName,
+            byte[] pdfBytes,
+            LocalDate referenceDate,
+            Integer durationYears,
+            boolean useAiFallback,
+            LocalDate projectStartDate) {
         validateDurationYears(durationYears);
         if (pdfBytes == null || pdfBytes.length == 0) {
             throw new InvalidPdfException("El fitxer PDF és buit.");
@@ -73,6 +87,10 @@ public class PlanNacionalValidationService {
             if (fallback.isPresent()) {
                 proposal = mergeFallbackMetadata(proposal, fallback.get());
             }
+        }
+
+        if (projectStartDate != null) {
+            proposal = withProjectStart(proposal, projectStartDate);
         }
 
         long tLookupStart = System.nanoTime();
@@ -133,6 +151,13 @@ public class PlanNacionalValidationService {
             throw new IllegalArgumentException(
                     "La durada del projecte ha d'estar compresa entre " + MIN_DURATION_YEARS + " i " + MAX_DURATION_YEARS + " anys.");
         }
+    }
+
+    private static ExtractedProposal withProjectStart(ExtractedProposal p, LocalDate start) {
+        return new ExtractedProposal(
+                p.fileName(), p.projectCode(), p.acronym(), p.title(), p.durationYears(),
+                start, null, p.applicantEntity(), p.extractionMethod(), p.warnings(),
+                p.rawTextPreview(), p.members());
     }
 
     private ExtractedProposal mergeFallbackMetadata(ExtractedProposal base, ExtractedProposal fb) {

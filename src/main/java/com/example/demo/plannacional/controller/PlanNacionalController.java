@@ -38,7 +38,8 @@ public class PlanNacionalController {
             @RequestParam("file") MultipartFile file,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate referenceDate,
             @RequestParam(required = false) Integer durationYears,
-            @RequestParam(defaultValue = "true") boolean useAiFallback) {
+            @RequestParam(defaultValue = "true") boolean useAiFallback,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate projectStartDate) {
         if (file == null || file.isEmpty()) {
             return ResponseEntity.badRequest()
                     .body(Map.of("message", "No s'ha adjuntat cap fitxer PDF vàlid."));
@@ -49,7 +50,8 @@ public class PlanNacionalController {
                     file.getBytes(),
                     referenceDate,
                     durationYears,
-                    useAiFallback
+                    useAiFallback,
+                    projectStartDate
             );
             return ResponseEntity.ok(response);
         } catch (InvalidPdfException | IllegalArgumentException e) {

@@ -306,6 +306,7 @@ class AeiSolicitudParserTest {
                 Firma del/de la investigador/a : Pere  Soler Prat
                 8. Equipo de Trabajo
                 Entidad a la que pertenece
+                ¿Es entidad extranjera? No
                 Entidad: UNIVERSIDAD AUTONOMA DE BARCELONA
                 Datos personales
                 Nombre:   Jose Luis         Apellidos   Ucha   Serrano
@@ -318,6 +319,7 @@ class AeiSolicitudParserTest {
                 Tipo de documento:   Pasaporte      Documento:   L2T89FGG2
                 Firma del/de la investigador/a : Holger Zaborowski
                 Entidad a la que pertenece
+                ¿Es entidad extranjera? Sí
                 Entidad: UNIVERSIDAD DE TOKIO
                 Nombre:   Manuela         Apellidos   Massa
                 Tipo de documento:   Pasaporte      Documento:   YB1702394
@@ -347,6 +349,12 @@ class AeiSolicitudParserTest {
         ExtractedMember last = p.members().get(4);
         assertEquals("YB1702394", last.nif());
         assertEquals("UNIVERSIDAD DE TOKIO", last.entity());
+
+        // «¿Es entidad extranjera?»: Sí / No / sense dada (IP i EI no la porten)
+        assertNull(p.members().get(0).foreignEntity());
+        assertEquals(Boolean.FALSE, p.members().get(2).foreignEntity());
+        assertEquals(Boolean.TRUE, p.members().get(3).foreignEntity());
+        assertEquals(Boolean.TRUE, last.foreignEntity());
     }
 
     @Test

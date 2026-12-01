@@ -99,6 +99,8 @@ public class AeiSolicitudParser {
             "^Nombre\\s*:\\s*(.+?)\\s+Apellidos\\s*:?\\s*(.+)$", Pattern.CASE_INSENSITIVE);
     private static final Pattern OFFICIAL_DOC_LINE = Pattern.compile(
             "Documento\\s*:\\s*([A-Za-z0-9*.\\-]+)\\s*$", Pattern.CASE_INSENSITIVE);
+    private static final Pattern OFFICIAL_FOREIGN_LINE = Pattern.compile(
+            "^¿?Es entidad extranjera\\s*\\??\\s*:?\\s*(S[ií]|No)(?!\\p{L})", Pattern.CASE_INSENSITIVE);
     private static final Pattern OFFICIAL_ENTITY_LINE = Pattern.compile(
             "^Entidad\\s*:\\s*(.+)$", Pattern.CASE_INSENSITIVE);
 
@@ -166,6 +168,11 @@ public class AeiSolicitudParser {
                 rec.raw.add(line);
                 continue;
             }
+            Matcher foreign = OFFICIAL_FOREIGN_LINE.matcher(line);
+            if (foreign.find() && rec.foreign == null) {
+                rec.foreign = normalizeUpper(foreign.group(1)).startsWith("S");
+                continue;
+            }
             Matcher ent = OFFICIAL_ENTITY_LINE.matcher(line);
             if (ent.matches() && rec.entity == null) {
                 rec.entity = ent.group(1).trim();
@@ -191,7 +198,7 @@ public class AeiSolicitudParser {
             String linkage = Stream.of(rec.category, rec.linkage)
                     .filter(s -> s != null && !s.isBlank()).collect(Collectors.joining(" · "));
             addDeduplicated(result, new ExtractedMember(role, np.fullName(), np.firstName(), np.lastName(),
-                    rec.nif, rec.entity, linkage.isEmpty() ? null : linkage, String.join(" | ", rec.raw)));
+                    rec.nif, rec.entity, linkage.isEmpty() ? null : linkage, String.join(" | ", rec.raw), rec.foreign));
         }
         rec.reset();
     }
@@ -203,6 +210,7 @@ public class AeiSolicitudParser {
         String entity;
         String category;
         String linkage;
+        Boolean foreign;
         final List<String> raw = new ArrayList<>();
 
         boolean hasName() {
@@ -211,6 +219,7 @@ public class AeiSolicitudParser {
 
         void reset() {
             firstName = lastName = nif = entity = category = linkage = null;
+            foreign = null;
             raw.clear();
         }
     }

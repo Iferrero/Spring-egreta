@@ -225,7 +225,8 @@ class PlanNacionalControllerTest {
         mockMvc.perform(get("/api/plan-nacional/reglas"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.defaultDurationYears").value(3))
-                .andExpect(jsonPath("$.emeritWarningMonths").value(12))
+                .andExpect(jsonPath("$.source").isNotEmpty())
+                .andExpect(jsonPath("$.generalNotes").isArray())
                 .andExpect(jsonPath("$.rules").isArray())
                 .andExpect(jsonPath("$.categoryDefinitions").isArray());
     }
