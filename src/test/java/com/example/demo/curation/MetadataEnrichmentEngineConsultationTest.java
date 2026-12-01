@@ -105,6 +105,36 @@ public class MetadataEnrichmentEngineConsultationTest {
     }
 
     @Test
+    void anAnswerMissingAnUnavailableSourceIsNotReused() {
+        // First attempt: the AI is rate limited. Second attempt (within the cache window): it answers.
+        java.util.concurrent.atomic.AtomicBoolean down = new java.util.concurrent.atomic.AtomicBoolean(true);
+        java.util.concurrent.atomic.AtomicInteger asked = new java.util.concurrent.atomic.AtomicInteger();
+        InMemoryMetadataAdapter ai = new InMemoryMetadataAdapter("local-ai", 40) {
+            @Override
+            public Optional<MetadataInferenceResult> inferMetadata(String name, ProviderQueryContext ctx) {
+                asked.incrementAndGet();
+                return down.get() ? Optional.empty() : super.inferMetadata(name, ctx);
+            }
+
+            @Override
+            public boolean isUnavailable() {
+                return down.get();
+            }
+        };
+        ai.addFixture(ORG, onlyCountry("Spain", 0.80, "local-ai"));
+        engine = new MetadataEnrichmentEngine(List.of(ror, ai));
+
+        engine.inferMetadata(ORG, ProviderQueryContext.empty());
+        assertEquals("unavailable", trace("local-ai").status());
+
+        down.set(false);
+        MetadataInferenceResult second = engine.inferMetadata(ORG, ProviderQueryContext.empty());
+
+        assertEquals(2, asked.get(), "the source that was unavailable must be asked again, not served from the cache");
+        assertEquals("Spain", second.country().countryLabel());
+    }
+
+    @Test
     void aFailingAuthoritativeSourceDoesNotStopTheOthers() {
         InMemoryMetadataAdapter broken = new InMemoryMetadataAdapter("wikidata", 25) {
             @Override

@@ -39,7 +39,8 @@ public class MetadataEnrichmentEngine {
     /** What happened with one provider: status is found | no-match | unavailable | error | skipped | disabled. */
     public record SourceTrace(String provider, String status, String detail) {}
 
-    private record CachedInference(MetadataInferenceResult result, List<SourceTrace> trace, long timestamp) {}
+    /** {@code reusable} is false when a provider could not be reached: the trace is kept to show it, the answer is not reused. */
+    private record CachedInference(MetadataInferenceResult result, List<SourceTrace> trace, long timestamp, boolean reusable) {}
 
     private final List<MetadataProviderPort> providers;
     private final Map<String, CachedInference> inferenceCache = new ConcurrentHashMap<>();
@@ -89,7 +90,7 @@ public class MetadataEnrichmentEngine {
         String cacheKey = organizationName.trim().toLowerCase();
         long now = System.currentTimeMillis();
         CachedInference cached = inferenceCache.get(cacheKey);
-        if (cached != null && (now - cached.timestamp()) < cacheTtlMs) {
+        if (cached != null && cached.reusable() && (now - cached.timestamp()) < cacheTtlMs) {
             return cached.result();
         }
 
@@ -166,7 +167,10 @@ public class MetadataEnrichmentEngine {
                 bestFunding != null ? bestFunding : FundingInferenceResult.noSignal()
         );
 
-        inferenceCache.put(cacheKey, new CachedInference(finalResult, List.copyOf(trace), now));
+        // A provider that could not be reached (rate limited, timeout) did not really answer: the next attempt must
+        // ask it again instead of reusing this incomplete answer for the whole cache window.
+        boolean someoneUnavailable = trace.stream().anyMatch(t -> "unavailable".equals(t.status()));
+        inferenceCache.put(cacheKey, new CachedInference(finalResult, List.copyOf(trace), now, !someoneUnavailable));
         return finalResult;
     }
 

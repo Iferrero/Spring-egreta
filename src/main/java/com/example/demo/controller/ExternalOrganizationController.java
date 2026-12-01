@@ -292,6 +292,40 @@ public class ExternalOrganizationController {
     @Autowired(required = false)
     private com.example.demo.service.ScopusAffiliationService scopusAffiliationService;
 
+    /** Shared limit + retry for every call to the AI agent (it answers 429 when flooded). */
+    @Autowired(required = false)
+    private com.example.demo.service.AiRequestGate aiRequestGate;
+
+    private com.example.demo.service.AiRequestGate aiGate() {
+        if (aiRequestGate == null) {
+            synchronized (this) {
+                if (aiRequestGate == null) {
+                    aiRequestGate = new com.example.demo.service.AiRequestGate(4, 4, 2000, 30000, 60000);
+                }
+            }
+        }
+        return aiRequestGate;
+    }
+
+    /** Threads that wait for the gate (a free slot, a retry pause) without blocking the job pools. */
+    private final ExecutorService aiGateExecutor = java.util.concurrent.Executors.newCachedThreadPool(r -> {
+        Thread t = new Thread(r, "ext-org-ai-gate");
+        t.setDaemon(true);
+        return t;
+    });
+
+    /** How long a caller must be ready to wait for one AI answer: queue/retry budget + one request timeout. */
+    private long aiWaitMs() {
+        return aiGate().maxWaitMs() + aiCountrySuggestTimeoutMs + AI_TIMEOUT_BUFFER_MS;
+    }
+
+    /** Records on the current (worker) thread that the AI could not answer, when {@code t} says so. */
+    private static void noteAiUnavailable(Throwable t) {
+        if (t != null && com.example.demo.service.AiRequestGate.isUnavailable(t)) {
+            com.example.demo.service.AiRequestGate.markUnavailableOnCurrentThread();
+        }
+    }
+
     public ExternalOrganizationController(
             ExternalOrganizationRepository repository,
             ExternalOrganizationDifferentRepository differentRepository,
@@ -1008,7 +1042,7 @@ public class ExternalOrganizationController {
 
             ProviderQueryContext ctx = new ProviderQueryContext(associatedPerson, pubTitle, doi, modelCountries, modelTypes)
                 .withKnownCountry(knownCountryIso(orgUuid));
-            com.example.demo.curation.model.MetadataInferenceResult engineRes = metadataEnrichmentEngine.inferMetadata(orgName, ctx);
+            com.example.demo.curation.model.MetadataInferenceResult engineRes = metadataEnrichmentEngine.inferMetadata(com.example.demo.curation.util.OrgNameCleaner.forLookup(orgName), ctx);
             if (engineRes != null && engineRes.hasAnySignal()) {
                 // The providers' answer is only one candidate: the name heuristics are free and run locally, and
                 // for an obvious name ("Fundació ...") they are often more certain than a weak provider match.
@@ -1068,31 +1102,39 @@ public class ExternalOrganizationController {
         if (pubInfo != null) {
             // OpenAlex Publication (mira exclusivament l'article recollit a Egreta i l'afiliació de l'autor en aquest article)
             if (openAlexAuthorSuggestEnabled) {
-                slowFutures.add(inferMetadataWithOpenAlexPublicationAsync(orgName, pubInfo, countryCatalog, typeCatalog));
+                slowFutures.add(inferMetadataWithOpenAlexPublicationAsync(com.example.demo.curation.util.OrgNameCleaner.forLookup(orgName), pubInfo, countryCatalog, typeCatalog));
             }
 
             // Crossref Publication (mira l'article recollit a Egreta)
             if (crossrefSuggestEnabled) {
-                slowFutures.add(inferMetadataWithCrossrefPublicationAsync(orgName, pubInfo, countryCatalog, typeCatalog));
+                slowFutures.add(inferMetadataWithCrossrefPublicationAsync(com.example.demo.curation.util.OrgNameCleaner.forLookup(orgName), pubInfo, countryCatalog, typeCatalog));
             }
         }
 
         // Local AI
+        CompletableFuture<MetadataInferenceResult> aiFuture = null;
         if (aiCountrySuggestEnabled) {
-            slowFutures.add(inferMetadataWithLocalAiAsync(orgName, associatedPerson, countryCatalog, typeCatalog));
+            aiFuture = inferMetadataWithLocalAiAsync(orgName, associatedPerson, countryCatalog, typeCatalog);
+            slowFutures.add(aiFuture);
         }
 
         if (!slowFutures.isEmpty()) {
             try {
                 long maxTimeout = Math.max(
-                    Math.max(openAlexAuthorSuggestTimeoutMs, crossrefSuggestTimeoutMs),
-                    aiCountrySuggestTimeoutMs
-                ) + AI_TIMEOUT_BUFFER_MS;
+                    Math.max(openAlexAuthorSuggestTimeoutMs, crossrefSuggestTimeoutMs) + AI_TIMEOUT_BUFFER_MS,
+                    aiFuture != null ? aiWaitMs() : 0
+                );
                 CompletableFuture.allOf(slowFutures.toArray(new CompletableFuture[0]))
                     .get(maxTimeout, TimeUnit.MILLISECONDS);
             } catch (Exception ignored) {
                 // Les fonts finalitzades a temps es processaran avall
             }
+        }
+
+        // Si la IA no ha pogut respondre (saturada, 429, sense resposta), ho anotem al fil treballador perquè els
+        // processos d'auto-aplicar no marquin l'organització com a processada i la tornin a provar.
+        if (aiFuture != null && (!aiFuture.isDone() || aiFuture.isCompletedExceptionally())) {
+            com.example.demo.service.AiRequestGate.markUnavailableOnCurrentThread();
         }
 
         for (CompletableFuture<MetadataInferenceResult> future : slowFutures) {
@@ -1118,7 +1160,7 @@ public class ExternalOrganizationController {
         InferenceResult currentBestCountry = pickBestCountry(countryCandidates);
         if (currentBestCountry.confidence() <= 0.50) {
             try {
-                InferenceResult webRes = inferCountryWithWebSearch(orgName, associatedPerson, countryCatalog);
+                InferenceResult webRes = inferCountryWithWebSearch(com.example.demo.curation.util.OrgNameCleaner.forLookup(orgName), associatedPerson, countryCatalog);
                 if (webRes != null && !webRes.countryLabel().isBlank()) {
                     countryCandidates.add(webRes);
                 }
@@ -1320,7 +1362,7 @@ public class ExternalOrganizationController {
 
         try {
             com.example.demo.service.ScopusAffiliationService.ScopusAffiliationInfo info =
-                    scopusAffiliationService.findAffiliation(orgName);
+                    scopusAffiliationService.findAffiliation(com.example.demo.curation.util.OrgNameCleaner.forLookup(orgName));
             if (info != null && info.afid() != null) {
                 res.put("afid", info.afid());
                 res.put("affiliationName", info.affiliationName() != null ? info.affiliationName() : "");
@@ -5679,6 +5721,8 @@ public class ExternalOrganizationController {
             List<CountryAggregate> countryCatalog,
             List<TypeAggregate> typeCatalog) {
         if (!rorSuggestEnabled || orgName == null || orgName.isBlank()) return null;
+        // Registries match on the name alone: look them up with the cleaned name (quotes, acronym, years removed).
+        orgName = com.example.demo.curation.util.OrgNameCleaner.forLookup(orgName);
         if (rorProviderAdapter != null) {
             try {
                 List<com.example.demo.curation.model.CountryAggregate> modelCountries = countryCatalog == null ? List.of()
@@ -7283,15 +7327,27 @@ public class ExternalOrganizationController {
                 builder.header("Authorization", "Bearer " + aiCountrySuggestApiKey.trim());
             }
 
-            return aiHttpClient.sendAsync(builder.build(), HttpResponse.BodyHandlers.ofString())
-                .thenApply(response -> {
+            HttpRequest request = builder.build();
+            // Through the shared gate: limited concurrency + retry on 429. When the agent cannot answer the future
+            // fails with AiUnavailableException (instead of completing with null), so callers can tell it apart
+            // from "the AI found nothing". The timeout applies per HTTP attempt, not to the time spent queued.
+            return CompletableFuture.supplyAsync(() -> {
+                try {
+                    HttpResponse<String> response = aiGate().send(aiHttpClient, request);
                     if (response.statusCode() < 200 || response.statusCode() >= 300) {
                         return null;
                     }
                     return response.body();
-                })
-                .orTimeout(aiCountrySuggestTimeoutMs, TimeUnit.MILLISECONDS)
-                .exceptionally(e -> null);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    throw new com.example.demo.service.AiRequestGate.AiUnavailableException("Interrupted", 0, e);
+                } catch (com.example.demo.service.AiRequestGate.AiUnavailableException e) {
+                    throw e;
+                } catch (Exception e) {
+                    log.warn("Error calling the AI agent: {}", e.getMessage());
+                    return null;
+                }
+            }, aiGateExecutor);
         } catch (Exception e) {
             return CompletableFuture.completedFuture(null);
         }
@@ -7339,13 +7395,15 @@ public class ExternalOrganizationController {
         String body = null;
         try {
             body = callLocalAiApiAsync(systemPrompt, userPrompt,100)
-                    .get(aiCountrySuggestTimeoutMs + AI_TIMEOUT_BUFFER_MS, TimeUnit.MILLISECONDS);
+                    .get(aiWaitMs(), TimeUnit.MILLISECONDS);
         } catch (java.util.concurrent.TimeoutException e) {
-            log.debug("Local AI timeout inferring country for org '{}'", orgName);
+            com.example.demo.service.AiRequestGate.markUnavailableOnCurrentThread();
+            log.warn("Local AI timeout inferring country for org '{}'", orgName);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             log.warn("Interrupted while inferring country for org '{}'", orgName);
         } catch (java.util.concurrent.ExecutionException e) {
+            noteAiUnavailable(e.getCause());
             log.warn("Local AI error inferring country for org '{}': {}", orgName, e.getCause().getMessage());
         }
 
@@ -7397,13 +7455,20 @@ public class ExternalOrganizationController {
             : "";
         String userPrompt = "Organization: '" + orgName + "'" + personContext + ". Candidate types: " + typeCatalogText;
 
+        // "AI unavailable" failures are left in the future (not turned into null) so that the waiting worker can
+        // tell the organization was not really evaluated; any other error still counts as "no suggestion".
         return callLocalAiApiAsync(systemPrompt, userPrompt,150)
-                .orTimeout(aiCountrySuggestTimeoutMs + AI_TIMEOUT_BUFFER_MS, TimeUnit.MILLISECONDS)
-                .exceptionally(e -> {
-                    log.debug("Local AI timeout/error for org '{}': {}", orgName, e.getMessage());
-                    return null;
-                })
-                .thenApply(body -> {
+                .orTimeout(aiWaitMs(), TimeUnit.MILLISECONDS)
+                .handle((body, e) -> {
+                    if (e != null) {
+                        if (com.example.demo.service.AiRequestGate.isUnavailable(e)) {
+                            log.warn("Local AI unavailable for org '{}': {}", orgName, e.getMessage());
+                            throw (e instanceof java.util.concurrent.CompletionException ce)
+                                ? ce : new java.util.concurrent.CompletionException(e);
+                        }
+                        log.debug("Local AI error for org '{}': {}", orgName, e.getMessage());
+                        return null;
+                    }
                     if (body == null) return null;
                     return parseLocalAiMetadataResponse(body, countryCatalog, typeCatalog);
                 });
@@ -7517,13 +7582,15 @@ public class ExternalOrganizationController {
         String body = null;
         try {
             body = callLocalAiApiAsync(systemPrompt, userPrompt,100)
-                    .get(aiCountrySuggestTimeoutMs + AI_TIMEOUT_BUFFER_MS, TimeUnit.MILLISECONDS);
+                    .get(aiWaitMs(), TimeUnit.MILLISECONDS);
         } catch (java.util.concurrent.TimeoutException e) {
-            log.debug("Local AI timeout inferring type for org '{}'", orgName);
+            com.example.demo.service.AiRequestGate.markUnavailableOnCurrentThread();
+            log.warn("Local AI timeout inferring type for org '{}'", orgName);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             log.warn("Interrupted while inferring type for org '{}'", orgName);
         } catch (java.util.concurrent.ExecutionException e) {
+            noteAiUnavailable(e.getCause());
             log.warn("Local AI error inferring type for org '{}': {}", orgName, e.getCause().getMessage());
         }
 
@@ -7578,13 +7645,15 @@ public class ExternalOrganizationController {
         String body = null;
         try {
             body = callLocalAiApiAsync(systemPrompt, userPrompt,150)
-                    .get(aiCountrySuggestTimeoutMs + AI_TIMEOUT_BUFFER_MS, TimeUnit.MILLISECONDS);
+                    .get(aiWaitMs(), TimeUnit.MILLISECONDS);
         } catch (java.util.concurrent.TimeoutException e) {
-            log.debug("Local AI timeout inferring metadata for org '{}'", orgName);
+            com.example.demo.service.AiRequestGate.markUnavailableOnCurrentThread();
+            log.warn("Local AI timeout inferring metadata for org '{}'", orgName);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             log.warn("Interrupted while inferring metadata for org '{}'", orgName);
         } catch (java.util.concurrent.ExecutionException e) {
+            noteAiUnavailable(e.getCause());
             log.warn("Local AI error inferring metadata for org '{}': {}", orgName, e.getCause().getMessage());
         }
 
@@ -8329,16 +8398,15 @@ public class ExternalOrganizationController {
      * Suggestions produced solely by the local LLM (whose self-reported confidence is not calibrated)
      * always go to manual review, unless an independent source confirmed them.
      */
-    private boolean isAutoApplyEligible(String reason) {
-        if (reason == null) return true;
-        String r = reason.toLowerCase(Locale.ROOT);
-        if (!r.contains("local-ai")) return true;
-        return r.contains("ror") || r.contains("openalex") || r.contains("crossref")
-            || r.contains("scopus") || r.contains("confirmed");
-    }
+    /**
+     * Mínim de confiança perquè una suggerència que només ve de la IA s'apliqui sola (també ha de superar el
+     * llindar de la pàgina). Veure {@link AutoApplyPolicy}.
+     */
+    @Value("${app.ai.auto-apply.ai-only-min-confidence:0.95}")
+    private double aiOnlyAutoApplyMinConfidence = 0.95;
 
-    private String skipReason(double confidence, double threshold) {
-        return confidence >= threshold ? "font no verificada, cal revisio manual" : "baixa";
+    private AutoApplyPolicy autoApplyPolicy() {
+        return new AutoApplyPolicy(aiOnlyAutoApplyMinConfidence);
     }
 
     private double confidenceFromCount(double base, int count) {
@@ -8499,6 +8567,7 @@ public class ExternalOrganizationController {
                     }
                     
                     CompletableFuture<Void> future = CompletableFuture.runAsync(() -> {
+                        com.example.demo.service.AiRequestGate.takeUnavailableFlag(); // els fils del pool es reutilitzen: començar net
                         try {
                             synchronized(autoApplyLock) {
                                 if (!autoApplyRunning) {
@@ -8525,7 +8594,7 @@ public class ExternalOrganizationController {
                             if ((countryResult == null || countryResult.confidence() < confidenceThreshold) && scopusAffiliationService != null) {
                                 try {
                                     com.example.demo.service.ScopusAffiliationService.ScopusAffiliationInfo scopusInfo =
-                                            scopusAffiliationService.findAffiliation(name);
+                                            scopusAffiliationService.findAffiliation(com.example.demo.curation.util.OrgNameCleaner.forLookup(name));
                                     if (scopusInfo != null && scopusInfo.country() != null && !scopusInfo.country().isBlank()) {
                                         if (countryResult == null || countryResult.countryLabel().isBlank() || countryResult.confidence() < confidenceThreshold) {
                                             countryResult = new InferenceResult(scopusInfo.country(), 0.95, "scopus-affiliation-match");
@@ -8549,14 +8618,14 @@ public class ExternalOrganizationController {
                             }
                             
                             if (countryResult == null || countryResult.countryLabel().isBlank()) {
-                                logMessage("[OMES] " + name + " (UUID: " + uuid + ") - Sense suggeriment de pais.");
+                                if (!com.example.demo.service.AiRequestGate.wasUnavailableOnCurrentThread()) logMessage("[OMES] " + name + " (UUID: " + uuid + ") - Sense suggeriment de pais.");
                                 return;
                             }
                             
                             String suggestedCountry = countryResult.countryLabel;
                             double confidence = countryResult.confidence;
                             
-                            if (confidence >= confidenceThreshold && isAutoApplyEligible(countryResult.reason())) {
+                            if (autoApplyPolicy().isEligible(countryResult.reason(), confidence, confidenceThreshold)) {
                                 String suggestedCountryUri = resolveCountryUriByLabel(suggestedCountry);
                                 ExternalOrganization.UriTerm updatedCountry = resolveCountryUriTermFromPayload(
                                     suggestedCountryUri,
@@ -8587,7 +8656,7 @@ public class ExternalOrganizationController {
                                     }
                                 }
                             } else {
-                                logMessage("[OMES] " + name + " - Suggeriment: " + suggestedCountry + " (Font: " + countryResult.reason() + ", Confiança: " + Math.round(confidence * 100) + "% - " + skipReason(confidence, confidenceThreshold) + ").");
+                                logMessage("[OMES] " + name + " - Suggeriment: " + suggestedCountry + " (Font: " + countryResult.reason() + ", Confiança: " + Math.round(confidence * 100) + "% - " + autoApplyPolicy().skipReason(countryResult.reason(), confidence, confidenceThreshold) + ").");
                             }
                         } catch (Throwable e) {
                             logMessage("[ERROR] " + name + " - " + describeThrowable(e));
@@ -8599,7 +8668,12 @@ public class ExternalOrganizationController {
                                 autoApplyProcessed++;
                             }
                             // Només es marca com a processada si el procés no s'ha aturat abans d'acabar-la.
-                            if (stillRunning && uuid != null) markProcessed(autoApplyCountryProcessedFilePath, uuid);
+                            // Si la IA no ha pogut respondre (429, saturada, sense resposta) no es marca com a processada:
+                            // es tornarà a provar en reprendre el procés.
+                            boolean aiPending = com.example.demo.service.AiRequestGate.takeUnavailableFlag();
+                            if (aiPending) {
+                                logMessage("[PENDENT] " + name + " (UUID: " + uuid + ") - La IA no ha respost (saturada o sense resposta): es tornarà a provar en reprendre.");
+                            } else if (stillRunning && uuid != null) markProcessed(autoApplyCountryProcessedFilePath, uuid);
                             if (reconciliationJobRegistry != null) {
                                 reconciliationJobRegistry.incrementProcessed(ReconciliationType.COUNTRY);
                             }
@@ -8909,6 +8983,7 @@ public class ExternalOrganizationController {
                     }
 
                     CompletableFuture<Void> future = CompletableFuture.runAsync(() -> {
+                        com.example.demo.service.AiRequestGate.takeUnavailableFlag(); // els fils del pool es reutilitzen: començar net
                         java.util.concurrent.locks.ReentrantLock nameLock = nameKey.isEmpty()
                             ? null
                             : nameLocks.computeIfAbsent(nameKey, k -> new java.util.concurrent.locks.ReentrantLock());
@@ -8965,15 +9040,17 @@ public class ExternalOrganizationController {
                             }
                             
                             if (typeResult == null || typeResult.typeLabel().isBlank()) {
-                                if (!nameKey.isEmpty()) noSuggestionNames.add(nameKey);
-                                logTypeMessage("[OMES] " + name + " (UUID: " + uuid + ") - Sense suggeriment de tipus.");
+                                if (!com.example.demo.service.AiRequestGate.wasUnavailableOnCurrentThread()) {
+                                    if (!nameKey.isEmpty()) noSuggestionNames.add(nameKey);
+                                    logTypeMessage("[OMES] " + name + " (UUID: " + uuid + ") - Sense suggeriment de tipus.");
+                                }
                                 return;
                             }
                             
                             String suggestedType = typeResult.typeLabel;
                             double confidence = typeResult.confidence;
                             
-                            if (confidence >= confidenceThreshold && isAutoApplyEligible(typeResult.reason())) {
+                            if (autoApplyPolicy().isEligible(typeResult.reason(), confidence, confidenceThreshold)) {
                                 ExternalOrganization.UriTerm updatedType = resolveTypeUriTermFromPayload(null, suggestedType, org.getType());
                                 if (updatedType == null) {
                                     logTypeMessage("[ERROR] No s'ha pogut resoldre el tipus per a: " + name + " (Tipus suggerit: " + suggestedType + ")");
@@ -8999,7 +9076,7 @@ public class ExternalOrganizationController {
                                     }
                                 }
                             } else {
-                                logTypeMessage("[OMES] " + name + " - Suggeriment: " + suggestedType + " (Font: " + typeResult.reason() + ", Confiança: " + Math.round(confidence * 100) + "% - " + skipReason(confidence, confidenceThreshold) + ").");
+                                logTypeMessage("[OMES] " + name + " - Suggeriment: " + suggestedType + " (Font: " + typeResult.reason() + ", Confiança: " + Math.round(confidence * 100) + "% - " + autoApplyPolicy().skipReason(typeResult.reason(), confidence, confidenceThreshold) + ").");
                             }
                         } catch (Throwable e) {
                             logTypeMessage("[ERROR] " + name + " - " + describeThrowable(e));
@@ -9012,7 +9089,12 @@ public class ExternalOrganizationController {
                                 autoApplyTypeProcessed++;
                             }
                             // Només es marca com a processada si el procés no s'ha aturat abans d'acabar-la.
-                            if (stillRunning && uuid != null) markTypeProcessed(uuid);
+                            // Si la IA no ha pogut respondre (429, saturada, sense resposta) no es marca com a processada:
+                            // es tornarà a provar en reprendre el procés.
+                            boolean aiPending = com.example.demo.service.AiRequestGate.takeUnavailableFlag();
+                            if (aiPending) {
+                                logTypeMessage("[PENDENT] " + name + " (UUID: " + uuid + ") - La IA no ha respost (saturada o sense resposta): es tornarà a provar en reprendre.");
+                            } else if (stillRunning && uuid != null) markTypeProcessed(uuid);
                             if (reconciliationJobRegistry != null) {
                                 reconciliationJobRegistry.incrementProcessed(ReconciliationType.TYPE);
                             }
@@ -9244,6 +9326,7 @@ public class ExternalOrganizationController {
                     }
                     
                     CompletableFuture<Void> future = CompletableFuture.runAsync(() -> {
+                        com.example.demo.service.AiRequestGate.takeUnavailableFlag(); // els fils del pool es reutilitzen: començar net
                         try {
                             synchronized(autoApplyFundingLock) {
                                 if (!autoApplyFundingRunning) {
@@ -9270,14 +9353,14 @@ public class ExternalOrganizationController {
                             }
                             
                             if (fundingResult == null || fundingResult.fundingLabel().isBlank()) {
-                                logFundingMessage("[OMES] " + name + " (UUID: " + uuid + ") - Sense suggeriment de finançament.");
+                                if (!com.example.demo.service.AiRequestGate.wasUnavailableOnCurrentThread()) logFundingMessage("[OMES] " + name + " (UUID: " + uuid + ") - Sense suggeriment de finançament.");
                                 return;
                             }
                             
                             String suggestedFunding = fundingResult.fundingLabel;
                             double confidence = fundingResult.confidence;
                             
-                            if (confidence >= confidenceThreshold && isAutoApplyEligible(fundingResult.reason())) {
+                            if (autoApplyPolicy().isEligible(fundingResult.reason(), confidence, confidenceThreshold)) {
                                 String normalizedFunding = resolveModelFundingLabel(suggestedFunding);
                                 if (normalizedFunding.isBlank()) {
                                     logFundingMessage("[ERROR] No s'ha pogut resoldre el finançament per a: " + name + " (Finançament suggerit: " + suggestedFunding + ")");
@@ -9300,7 +9383,7 @@ public class ExternalOrganizationController {
                                     }
                                 }
                             } else {
-                                logFundingMessage("[OMES] " + name + " - Suggeriment: " + suggestedFunding + " (Font: " + fundingResult.reason() + ", Confiança: " + Math.round(confidence * 100) + "% - " + skipReason(confidence, confidenceThreshold) + ").");
+                                logFundingMessage("[OMES] " + name + " - Suggeriment: " + suggestedFunding + " (Font: " + fundingResult.reason() + ", Confiança: " + Math.round(confidence * 100) + "% - " + autoApplyPolicy().skipReason(fundingResult.reason(), confidence, confidenceThreshold) + ").");
                             }
                         } catch (Throwable e) {
                             logFundingMessage("[ERROR] " + name + " - " + describeThrowable(e));
@@ -9312,7 +9395,12 @@ public class ExternalOrganizationController {
                                 autoApplyFundingProcessed++;
                             }
                             // Només es marca com a processada si el procés no s'ha aturat abans d'acabar-la.
-                            if (stillRunning && uuid != null) markProcessed(autoApplyFundingProcessedFilePath, uuid);
+                            // Si la IA no ha pogut respondre (429, saturada, sense resposta) no es marca com a processada:
+                            // es tornarà a provar en reprendre el procés.
+                            boolean aiPending = com.example.demo.service.AiRequestGate.takeUnavailableFlag();
+                            if (aiPending) {
+                                logFundingMessage("[PENDENT] " + name + " (UUID: " + uuid + ") - La IA no ha respost (saturada o sense resposta): es tornarà a provar en reprendre.");
+                            } else if (stillRunning && uuid != null) markProcessed(autoApplyFundingProcessedFilePath, uuid);
                             if (reconciliationJobRegistry != null) {
                                 reconciliationJobRegistry.incrementProcessed(ReconciliationType.FUNDING);
                             }

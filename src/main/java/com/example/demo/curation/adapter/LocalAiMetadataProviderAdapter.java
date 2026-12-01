@@ -52,6 +52,13 @@ public class LocalAiMetadataProviderAdapter implements MetadataProviderPort {
     private final ObjectMapper objectMapper;
     private final HttpClient httpClient;
 
+    /** Shared limit + retry for every call to the AI agent (it answers 429 when flooded). */
+    @Autowired(required = false)
+    private com.example.demo.service.AiRequestGate aiRequestGate;
+
+    /** Set while the last call could not reach the agent (rate limited, timeout): reported as "unavailable". */
+    private volatile boolean lastCallUnavailable = false;
+
     @Autowired
     public LocalAiMetadataProviderAdapter(@Autowired(required = false) ObjectMapper objectMapper) {
         this.objectMapper = objectMapper != null ? objectMapper : new ObjectMapper();
@@ -69,6 +76,11 @@ public class LocalAiMetadataProviderAdapter implements MetadataProviderPort {
     }
 
     @Override
+    public boolean isUnavailable() {
+        return lastCallUnavailable;
+    }
+
+    @Override
     public boolean isEnabled() {
         return aiCountrySuggestEnabled && aiCountrySuggestUrl != null && !aiCountrySuggestUrl.isBlank();
     }
@@ -80,13 +92,33 @@ public class LocalAiMetadataProviderAdapter implements MetadataProviderPort {
         }
 
         try {
-            String prompt = "Respond exclusively with valid JSON: {\"country\": \"...\", \"type\": \"...\", \"funding\": \"Publica|Privada\", \"confidence\": 0.0-1.0} for organization: " + organizationName;
+            String systemPrompt =
+                    "You are a data quality assistant for research organization metadata. "
+                    + "Infer the organization's country, organization type and funding profile (Publica or Privada). "
+                    + "You may perform web searches ONLY if uncertain, and at most 2 or 3 sources, to keep it fast. "
+                    + "If uncertain, return a LOW confidence (below 0.5) instead of guessing from the name alone. "
+                    + "Return ONLY a raw JSON object, no markdown: "
+                    + "{\"country\": \"...\", \"type\": \"...\", \"funding\": \"Publica|Privada\", \"confidence\": 0.0-1.0}";
 
-            Map<String, Object> reqPayload = Map.of(
-                    "model", (aiCountrySuggestModel != null && !aiCountrySuggestModel.isBlank()) ? aiCountrySuggestModel : "default",
-                    "prompt", prompt,
-                    "stream", false
-            );
+            StringBuilder userPrompt = new StringBuilder("Organization: '").append(organizationName.trim()).append("'");
+            if (context != null && context.associatedPerson() != null && !context.associatedPerson().isBlank()) {
+                userPrompt.append(" (Associated researcher: '").append(context.associatedPerson().trim()).append("')");
+            }
+            if (context != null && context.typeCatalog() != null && !context.typeCatalog().isEmpty()) {
+                userPrompt.append(". Candidate types: ").append(context.typeCatalog().stream()
+                        .limit(20).map(TypeAggregate::label).collect(java.util.stream.Collectors.joining(", ")));
+            }
+
+            // OpenAI chat-completions protocol: the agent rejects anything without "messages" (HTTP 400).
+            Map<String, Object> reqPayload = new java.util.LinkedHashMap<>();
+            reqPayload.put("model", (aiCountrySuggestModel != null && !aiCountrySuggestModel.isBlank()) ? aiCountrySuggestModel : "default");
+            reqPayload.put("temperature", 0);
+            reqPayload.put("messages", java.util.List.of(
+                    Map.of("role", "system", "content", systemPrompt),
+                    Map.of("role", "user", "content", userPrompt.toString())));
+            reqPayload.put("response_format", Map.of("type", "json_object"));
+            reqPayload.put("max_tokens", 800);
+            reqPayload.put("stream", false);
 
             String bodyJson = objectMapper.writeValueAsString(reqPayload);
 
@@ -100,13 +132,20 @@ public class LocalAiMetadataProviderAdapter implements MetadataProviderPort {
                 reqBuilder.header("Authorization", "Bearer " + aiCountrySuggestApiKey.trim());
             }
 
-            HttpResponse<String> resp = httpClient.send(reqBuilder.build(), HttpResponse.BodyHandlers.ofString());
+            HttpResponse<String> resp = (aiRequestGate != null)
+                    ? aiRequestGate.send(httpClient, reqBuilder.build())
+                    : httpClient.send(reqBuilder.build(), HttpResponse.BodyHandlers.ofString());
+            lastCallUnavailable = false;
             if (resp.statusCode() != 200 || resp.body() == null || resp.body().isBlank()) {
                 return Optional.empty();
             }
 
             JsonNode root = objectMapper.readTree(resp.body());
-            String textResponse = root.has("response") ? root.path("response").asText("") : root.path("content").asText("");
+            // Chat-completions answer: choices[0].message.content (older "response"/"content" shapes kept as fallback)
+            String textResponse = root.path("choices").path(0).path("message").path("content").asText("");
+            if (textResponse.isBlank()) {
+                textResponse = root.has("response") ? root.path("response").asText("") : root.path("content").asText("");
+            }
 
             if (textResponse.isBlank()) return Optional.empty();
 
@@ -128,6 +167,14 @@ public class LocalAiMetadataProviderAdapter implements MetadataProviderPort {
 
                 return Optional.of(new MetadataInferenceResult(cRes, tRes, fRes));
             }
+        } catch (com.example.demo.service.AiRequestGate.AiUnavailableException e) {
+            // Not "no match": the organization was not evaluated. The auto-apply jobs read this flag on the worker
+            // thread and leave the organization for the next run.
+            lastCallUnavailable = true;
+            com.example.demo.service.AiRequestGate.markUnavailableOnCurrentThread();
+            log.warn("Local AI unavailable for '{}': {}", organizationName, e.getMessage());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
         } catch (Exception e) {
             log.debug("Local AI inference failed for '{}': {}", organizationName, e.getMessage());
         }
