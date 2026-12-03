@@ -1,109 +1,223 @@
-=== INICI DE PROCES NORMALITZACIO DE TIPOLOGIES (PROD, Llindar: 80%) === 2026-11-24T13:52:48.990007100
-=== INICI DE PROCES NORMALITZACIO DE TIPOLOGIES (PROD, Llindar: 80%) === 2026-11-24T13:52:48.990007100
-
-=== CONTINUACIO DE PROCES AUTO-APLICAR TIPUS (PROD, Confiança >= 80%) === 2026-11-24T13:52:48.995311900
-Continuant procés anterior: s'ometen 7 organitzacions ja processades.
-[13:52:50] Continuant procés anterior: s'ometen 7 organitzacions ja processades.
-S'han trobat 49716 organitzacions sense tipus. Processant en paral·lel (Confiança >= 80%)...
-[13:52:50] S'han trobat 49716 organitzacions sense tipus. Processant en paral·lel (Confiança >= 80%)...
-[OMES] "Amics de l'Ofici de viure" (UUID: 657a3632-7d67-4803-90ab-2d22a148c8e3) - Sense suggeriment de tipus.
-[13:52:50] [OMES] "Amics de l'Ofici de viure" (UUID: 657a3632-7d67-4803-90ab-2d22a148c8e3) - Sense suggeriment de tipus.
-[OMES] - (UUID: dd737089-7332-47ae-aa1f-0b97efe33895) - Sense suggeriment de tipus.
-[13:52:52] [OMES] - (UUID: dd737089-7332-47ae-aa1f-0b97efe33895) - Sense suggeriment de tipus.
-[OMES] "Centre d'Estudis trobadorescos" (UUID: 7e2e8b5c-bd29-421a-98d2-55682336f840) - Sense suggeriment de tipus.
-[13:52:52] [OMES] "Centre d'Estudis trobadorescos" (UUID: 7e2e8b5c-bd29-421a-98d2-55682336f840) - Sense suggeriment de tipus.
-Tipus reutilitzables per nom ja assignats: 62790
-[13:52:53] Tipus reutilitzables per nom ja assignats: 62790
-[OMES] "LES PRINCESSES FRANÇAISES EN ESPAGNE" (UUID: 1410fe02-68b7-4bda-8102-03d7943734dc) - Sense suggeriment de tipus.
-[13:52:53] [OMES] "LES PRINCESSES FRANÇAISES EN ESPAGNE" (UUID: 1410fe02-68b7-4bda-8102-03d7943734dc) - Sense suggeriment de tipus.
-[OMES] "Juristes sans Frontières" (UUID: 8632ca55-e45e-4ad4-9224-9253ecef96e4) - Sense suggeriment de tipus.
-[13:52:53] [OMES] "Juristes sans Frontières" (UUID: 8632ca55-e45e-4ad4-9224-9253ecef96e4) - Sense suggeriment de tipus.
-[OMES] "Paseos por las redes de comunicación desde Rubí. Una propuesta excéntrica, plural e interactiva". (UUID: da9c9844-766f-4b20-8579-036d68ed7b65) - Sense suggeriment de tipus.
-[13:52:53] [OMES] "Paseos por las redes de comunicación desde Rubí. Una propuesta excéntrica, plural e interactiva". (UUID: da9c9844-766f-4b20-8579-036d68ed7b65) - Sense suggeriment de tipus.
-[OMES] "Centro de Estudi Agricoli Mutigliano". (UUID: 746b71cc-18d5-458a-b360-06d2cd03c107) - Sense suggeriment de tipus.
-[13:52:54] [OMES] "Centro de Estudi Agricoli Mutigliano". (UUID: 746b71cc-18d5-458a-b360-06d2cd03c107) - Sense suggeriment de tipus.
-[OMES] "Centro de Estudi Agricoli Mutigliano", Luca. Italia. 21 de mayo al 22 de junio. (UUID: ba4a1cd2-f477-486e-ab0f-b4c1da19e551) - Sense suggeriment de tipus.
-[13:52:55] [OMES] "Centro de Estudi Agricoli Mutigliano", Luca. Italia. 21 de mayo al 22 de junio. (UUID: ba4a1cd2-f477-486e-ab0f-b4c1da19e551) - Sense suggeriment de tipus.
-[OMES] - (UUID: 4846468b-6b8e-4ad3-be84-30201ae776b9) - Sense suggeriment de tipus.
-[13:52:57] [OMES] - (UUID: 4846468b-6b8e-4ad3-be84-30201ae776b9) - Sense suggeriment de tipus.
-[OMES] (Nutreco Group) - Suggeriment: Entitat empresarial (Font: local-ai:Commercial group nature, Confiança: 93% - font no verificada, cal revisio manual).
-[13:52:59] [OMES] (Nutreco Group) - Suggeriment: Entitat empresarial (Font: local-ai:Commercial group nature, Confiança: 93% - font no verificada, cal revisio manual).
-[OMES] 'European People's Party' - Suggeriment: Organisme, altres (Font: local-ai:International political party not a research institution, Confiança: 60% - baixa).
-[13:53:02] [OMES] 'European People's Party' - Suggeriment: Organisme, altres (Font: local-ai:International political party not a research institution, Confiança: 60% - baixa).
-[OMES] 'Fed. Pharmaceut. Manufacturers' Assoc. of JAPAN (FPMAJ)' - Suggeriment: Associacions i agrupacions (Font: local-ai:Industry association implied, Confiança: 35% - baixa).
-[13:53:06] [OMES] 'Fed. Pharmaceut. Manufacturers' Assoc. of JAPAN (FPMAJ)' - Suggeriment: Associacions i agrupacions (Font: local-ai:Industry association implied, Confiança: 35% - baixa).
-[OMES] (IEEE NPSS) - Suggeriment: Associacions i agrupacions (Font: local-ai:Professional society under IEEE, Confiança: 80% - font no verificada, cal revisio manual).
-[13:53:07] [OMES] (IEEE NPSS) - Suggeriment: Associacions i agrupacions (Font: local-ai:Professional society under IEEE, Confiança: 80% - font no verificada, cal revisio manual).
-[OMES] 'Transdisciplinary Concepts and Methods' (TCM) (UUID: 41270a5b-8796-4faa-82b1-79bf9e5d029c) - Sense suggeriment de tipus.
-[13:53:07] [OMES] 'Transdisciplinary Concepts and Methods' (TCM) (UUID: 41270a5b-8796-4faa-82b1-79bf9e5d029c) - Sense suggeriment de tipus.
-[OMES] 'European People's Party' (UUID: 4031584c-d7ed-4402-8bbb-3fa9bb5049ad) - Sense suggeriment de tipus.
-[13:53:09] [OMES] 'European People's Party' (UUID: 4031584c-d7ed-4402-8bbb-3fa9bb5049ad) - Sense suggeriment de tipus.
-[OMES] "LES PRINCESSES FRANÇAISES EN ESPAGNE" (UUID: 1410fe02-68b7-4bda-8102-03d7943734dc) - Sense suggeriment de tipus.
-[13:53:10] [OMES] "LES PRINCESSES FRANÇAISES EN ESPAGNE" (UUID: 1410fe02-68b7-4bda-8102-03d7943734dc) - Sense suggeriment de tipus.
-[OMES] "Paseos por las redes de comunicación desde Rubí. Una propuesta excéntrica, plural e interactiva". (UUID: da9c9844-766f-4b20-8579-036d68ed7b65) - Sense suggeriment de tipus.
-[13:53:10] [OMES] "Paseos por las redes de comunicación desde Rubí. Una propuesta excéntrica, plural e interactiva". (UUID: da9c9844-766f-4b20-8579-036d68ed7b65) - Sense suggeriment de tipus.
-[OMES] - (UUID: 5b5cf6a2-b81d-41e1-9bac-d27e617b7c9f) - Sense suggeriment de tipus.
-[13:53:12] [OMES] - (UUID: 5b5cf6a2-b81d-41e1-9bac-d27e617b7c9f) - Sense suggeriment de tipus.
-[OMES] - (UUID: bcb83abe-cb83-49a2-a67d-99abaf8f523c) - Sense suggeriment de tipus.
-[13:53:15] [OMES] - (UUID: bcb83abe-cb83-49a2-a67d-99abaf8f523c) - Sense suggeriment de tipus.
-[OMES] (Compte propi) (UUID: 41176f79-f0c9-4485-8f91-386c4512253b) - Sense suggeriment de tipus.
-[13:53:18] [OMES] (Compte propi) (UUID: 41176f79-f0c9-4485-8f91-386c4512253b) - Sense suggeriment de tipus.
-[OMES] (Compte propi) (UUID: 41176f79-f0c9-4485-8f91-386c4512253b) - Sense suggeriment de tipus.
-[13:53:19] [OMES] (Compte propi) (UUID: 41176f79-f0c9-4485-8f91-386c4512253b) - Sense suggeriment de tipus.
-[OMES] - (UUID: 4846468b-6b8e-4ad3-be84-30201ae776b9) - Sense suggeriment de tipus.
-[13:53:20] [OMES] - (UUID: 4846468b-6b8e-4ad3-be84-30201ae776b9) - Sense suggeriment de tipus.
-[OMES] - (UUID: dd737089-7332-47ae-aa1f-0b97efe33895) - Sense suggeriment de tipus.
-[13:53:23] [OMES] - (UUID: dd737089-7332-47ae-aa1f-0b97efe33895) - Sense suggeriment de tipus.
-[OMES] - (UUID: 5b5cf6a2-b81d-41e1-9bac-d27e617b7c9f) - Sense suggeriment de tipus.
-[13:53:23] [OMES] - (UUID: 5b5cf6a2-b81d-41e1-9bac-d27e617b7c9f) - Sense suggeriment de tipus.
-[OMES] "Centro de Estudi Agricoli Mutigliano", Luca. Italia. 21 de mayo al 22 de junio. - Suggeriment: Centre R+D (Font: local-ai:Agricola research‑centred name, no public/association evidence, Confiança: 32% - baixa).
-[13:53:26] [OMES] "Centro de Estudi Agricoli Mutigliano", Luca. Italia. 21 de mayo al 22 de junio. - Suggeriment: Centre R+D (Font: local-ai:Agricola research‑centred name, no public/association evidence, Confiança: 32% - baixa).
-[OMES] (Neo-)Victorian Studies in Spain Network (VINS) - Suggeriment: Associacions i agrupacions (Font: local-ai:network implied association, Confiança: 30% - baixa).
-[13:53:26] [OMES] (Neo-)Victorian Studies in Spain Network (VINS) - Suggeriment: Associacions i agrupacions (Font: local-ai:network implied association, Confiança: 30% - baixa).
+=== INICI DE PROCES AUTO-APLICAR TIPUS (PROD, Confiança >= 80%) === 2026-12-01T13:02:51.711508700
+S'han trobat 12939 organitzacions sense tipus pendents. Processant en paral·lel (Confiança >= 80%)...
+[13:02:52] S'han trobat 12939 organitzacions sense tipus pendents. Processant en paral·lel (Confiança >= 80%)...
+Tipus reutilitzables per nom ja assignats: 85145
+[13:03:00] Tipus reutilitzables per nom ja assignats: 85145
+[OMES] "Iusimpresa" Membre del "comitè assessor" - Suggeriment: Entitat empresarial (Font: local-ai, Confiança: 30% - baixa).
+[13:03:05] [OMES] "Iusimpresa" Membre del "comitè assessor" - Suggeriment: Entitat empresarial (Font: local-ai, Confiança: 30% - baixa).
+[OMES] "Amics de l'Ofici de viure" - Suggeriment: Associacions i agrupacions (Font: local-ai, Confiança: 30% - baixa).
+[13:03:06] [OMES] "Amics de l'Ofici de viure" - Suggeriment: Associacions i agrupacions (Font: local-ai, Confiança: 30% - baixa).
+[OMES] "Child Learning" and "Families, early learning and literacy" - Suggeriment: Associacions i agrupacions (Font: local-ai, Confiança: 30% - baixa).
+[13:03:06] [OMES] "Child Learning" and "Families, early learning and literacy" - Suggeriment: Associacions i agrupacions (Font: local-ai, Confiança: 30% - baixa).
+[OMES] "Centro de Estudi Agricoli Mutigliano". - Suggeriment: Centre R+D (Font: local-ai, Confiança: 30% - baixa).
+[13:03:06] [OMES] "Centro de Estudi Agricoli Mutigliano". - Suggeriment: Centre R+D (Font: local-ai, Confiança: 30% - baixa).
+[OMES] "Centre d'Estudis trobadorescos" - Suggeriment: Centres i estructures universitaris i assimilats (Font: local-ai, Confiança: 30% - baixa).
+[13:03:06] [OMES] "Centre d'Estudis trobadorescos" - Suggeriment: Centres i estructures universitaris i assimilats (Font: local-ai, Confiança: 30% - baixa).
+[OMES] 'Transdisciplinary Concepts and Methods' (TCM) - Suggeriment: Centre R+D (Font: local-ai, Confiança: 30% - baixa).
+[13:03:08] [OMES] 'Transdisciplinary Concepts and Methods' (TCM) - Suggeriment: Centre R+D (Font: local-ai, Confiança: 30% - baixa).
+[OMES] "Juristes sans Frontières" - Suggeriment: Associacions i agrupacions (Font: local-ai, Confiança: 60% - baixa).
+[13:03:09] [OMES] "Juristes sans Frontières" - Suggeriment: Associacions i agrupacions (Font: local-ai, Confiança: 60% - baixa).
+[OMES] "Centro de Estudi Agricoli Mutigliano", Luca. Italia. 21 de mayo al 22 de junio. - Suggeriment: Centre R+D (Font: local-ai, Confiança: 30% - baixa).
+[13:03:09] [OMES] "Centro de Estudi Agricoli Mutigliano", Luca. Italia. 21 de mayo al 22 de junio. - Suggeriment: Centre R+D (Font: local-ai, Confiança: 30% - baixa).
+[OMES] #istmo. Red de Patrimonio Cultural en los Países Centroamericanos - Suggeriment: Associacions i agrupacions (Font: local-ai, Confiança: 30% - baixa).
+[13:03:11] [OMES] #istmo. Red de Patrimonio Cultural en los Países Centroamericanos - Suggeriment: Associacions i agrupacions (Font: local-ai, Confiança: 30% - baixa).
+[OMES] "LES PRINCESSES FRANÇAISES EN ESPAGNE" - Suggeriment: Associacions i agrupacions (Font: local-ai, Confiança: 40% - baixa).
+[13:03:11] [OMES] "LES PRINCESSES FRANÇAISES EN ESPAGNE" - Suggeriment: Associacions i agrupacions (Font: local-ai, Confiança: 40% - baixa).
+[OMES] (AFPC) (UUID: 171b4e7b-93a6-401d-9e0d-236897faa5b7) - Sense suggeriment de tipus.
+[13:03:12] [OMES] (AFPC) (UUID: 171b4e7b-93a6-401d-9e0d-236897faa5b7) - Sense suggeriment de tipus.
+[OMES] (Compte propi) - Suggeriment: Entitat empresarial (Font: local-ai, Confiança: 30% - baixa).
+[13:03:13] [OMES] (Compte propi) - Suggeriment: Entitat empresarial (Font: local-ai, Confiança: 30% - baixa).
+[APLICAT] (IEEE NPSS) -> Associacions i agrupacions (Font: local-ai, Confiança: 95%)
+[13:03:14] [APLICAT] (IEEE NPSS) -> Associacions i agrupacions (Font: local-ai, Confiança: 95%)
 [OMES] - (UUID: 932281e1-6774-41cb-a237-93f28485ad16) - Sense suggeriment de tipus.
-[13:53:30] [OMES] - (UUID: 932281e1-6774-41cb-a237-93f28485ad16) - Sense suggeriment de tipus.
-[OMES] - (UUID: 8a47616a-c929-48d4-bd1a-0909a3d1a720) - Sense suggeriment de tipus.
-[13:53:34] [OMES] - (UUID: 8a47616a-c929-48d4-bd1a-0909a3d1a720) - Sense suggeriment de tipus.
+[13:03:50] [OMES] - (UUID: 932281e1-6774-41cb-a237-93f28485ad16) - Sense suggeriment de tipus.
+[OMES] "Paseos por las redes de comunicación desde Rubí. Una propuesta excéntrica, plural e interactiva". - Suggeriment: Associacions i agrupacions (Font: local-ai, Confiança: 40% - baixa).
+[13:03:54] [OMES] "Paseos por las redes de comunicación desde Rubí. Una propuesta excéntrica, plural e interactiva". - Suggeriment: Associacions i agrupacions (Font: local-ai, Confiança: 40% - baixa).
+[OMES] - (UUID: 5b5cf6a2-b81d-41e1-9bac-d27e617b7c9f) - Sense suggeriment de tipus.
+[13:03:56] [OMES] - (UUID: 5b5cf6a2-b81d-41e1-9bac-d27e617b7c9f) - Sense suggeriment de tipus.
+[OMES] (Neo-)Victorian Studies in Spain Network (VINS) - Suggeriment: Associacions i agrupacions (Font: local-ai, Confiança: 35% - baixa).
+[13:04:00] [OMES] (Neo-)Victorian Studies in Spain Network (VINS) - Suggeriment: Associacions i agrupacions (Font: local-ai, Confiança: 35% - baixa).
 [OMES] - (UUID: 4089b55d-3539-4a5b-9342-fc265b8b2b09) - Sense suggeriment de tipus.
-[13:53:35] [OMES] - (UUID: 4089b55d-3539-4a5b-9342-fc265b8b2b09) - Sense suggeriment de tipus.
-Petició d'aturar el procés rebuda.
-Petició d'aturar el procés rebuda.
-[13:53:38] Petició d'aturar el procés rebuda.
+[13:04:01] [OMES] - (UUID: 4089b55d-3539-4a5b-9342-fc265b8b2b09) - Sense suggeriment de tipus.
+[OMES] - (UUID: 4846468b-6b8e-4ad3-be84-30201ae776b9) - Sense suggeriment de tipus.
+[13:04:04] [OMES] - (UUID: 4846468b-6b8e-4ad3-be84-30201ae776b9) - Sense suggeriment de tipus.
+[OMES] - - Suggeriment: Organisme, altres (Font: local-ai:No evidence for type, Confiança: 0% - baixa).
+[13:04:11] [OMES] - - Suggeriment: Organisme, altres (Font: local-ai:No evidence for type, Confiança: 0% - baixa).
+[OMES] - - Suggeriment: Organisme, altres (Font: local-ai:name missing, unknown category, Confiança: 30% - baixa).
+[13:04:18] [OMES] - - Suggeriment: Organisme, altres (Font: local-ai:name missing, unknown category, Confiança: 30% - baixa).
+[OMES] - (UUID: 8a47616a-c929-48d4-bd1a-0909a3d1a720) - Sense suggeriment de tipus.
+[13:04:21] [OMES] - (UUID: 8a47616a-c929-48d4-bd1a-0909a3d1a720) - Sense suggeriment de tipus.
 [OMES] -- (UUID: e7019dca-ef11-4da0-939d-85d919b1b53b) - Sense suggeriment de tipus.
-[13:53:39] [OMES] -- (UUID: e7019dca-ef11-4da0-939d-85d919b1b53b) - Sense suggeriment de tipus.
-[OMES] 'Transdisciplinary Concepts and Methods' (TCM) (UUID: 41270a5b-8796-4faa-82b1-79bf9e5d029c) - Sense suggeriment de tipus.
-[13:53:40] [OMES] 'Transdisciplinary Concepts and Methods' (TCM) (UUID: 41270a5b-8796-4faa-82b1-79bf9e5d029c) - Sense suggeriment de tipus.
-[OMES] --- (UUID: 682a5508-4c03-4dc7-8287-9f01d80d4868) - Sense suggeriment de tipus.
-[13:53:40] [OMES] --- (UUID: 682a5508-4c03-4dc7-8287-9f01d80d4868) - Sense suggeriment de tipus.
-[OMES] (Nutreco Group) (UUID: a823677b-0616-4525-94d9-8878d79b8a6b) - Sense suggeriment de tipus.
-[13:53:40] [OMES] (Nutreco Group) (UUID: a823677b-0616-4525-94d9-8878d79b8a6b) - Sense suggeriment de tipus.
-[OMES] --- (UUID: a525ef5b-2e03-49c3-9a24-b59de50321f9) - Sense suggeriment de tipus.
-[13:53:42] [OMES] --- (UUID: a525ef5b-2e03-49c3-9a24-b59de50321f9) - Sense suggeriment de tipus.
-[OMES] --- (UUID: f77f9f2b-ce92-42ff-a362-f68ad094983a) - Sense suggeriment de tipus.
-[13:53:46] [OMES] --- (UUID: f77f9f2b-ce92-42ff-a362-f68ad094983a) - Sense suggeriment de tipus.
-[OMES] --- (UUID: 8ee2e2f7-ff78-491b-a4a2-2b1cf76fae2d) - Sense suggeriment de tipus.
-[13:53:47] [OMES] --- (UUID: 8ee2e2f7-ff78-491b-a4a2-2b1cf76fae2d) - Sense suggeriment de tipus.
-[OMES] "Amics de l'Ofici de viure" (UUID: 657a3632-7d67-4803-90ab-2d22a148c8e3) - Sense suggeriment de tipus.
-[13:54:04] [OMES] "Amics de l'Ofici de viure" (UUID: 657a3632-7d67-4803-90ab-2d22a148c8e3) - Sense suggeriment de tipus.
-[OMES] "Centre d'Estudis trobadorescos" (UUID: 7e2e8b5c-bd29-421a-98d2-55682336f840) - Sense suggeriment de tipus.
-[13:54:06] [OMES] "Centre d'Estudis trobadorescos" (UUID: 7e2e8b5c-bd29-421a-98d2-55682336f840) - Sense suggeriment de tipus.
-[OMES] "Centro de Estudi Agricoli Mutigliano". (UUID: 746b71cc-18d5-458a-b360-06d2cd03c107) - Sense suggeriment de tipus.
-[13:54:09] [OMES] "Centro de Estudi Agricoli Mutigliano". (UUID: 746b71cc-18d5-458a-b360-06d2cd03c107) - Sense suggeriment de tipus.
-[OMES] 'Fed. Pharmaceut. Manufacturers' Assoc. of JAPAN (FPMAJ)' (UUID: 2362b705-9bb4-453b-8d0f-3bf2af201eac) - Sense suggeriment de tipus.
-[13:54:14] [OMES] 'Fed. Pharmaceut. Manufacturers' Assoc. of JAPAN (FPMAJ)' (UUID: 2362b705-9bb4-453b-8d0f-3bf2af201eac) - Sense suggeriment de tipus.
-[OMES] (IEEE NPSS) (UUID: ac533277-0c23-4fdd-a48e-840da5342a9b) - Sense suggeriment de tipus.
-[13:54:18] [OMES] (IEEE NPSS) (UUID: ac533277-0c23-4fdd-a48e-840da5342a9b) - Sense suggeriment de tipus.
-[OMES] (Neo-)Victorian Studies in Spain Network (VINS) (UUID: 91c2092a-4156-48d4-b8d1-63ce5622563e) - Sense suggeriment de tipus.
-[13:54:19] [OMES] (Neo-)Victorian Studies in Spain Network (VINS) (UUID: 91c2092a-4156-48d4-b8d1-63ce5622563e) - Sense suggeriment de tipus.
-Proces finalitzat. Total processades: 58, Aplicades: 0
-[13:54:19] Proces finalitzat. Total processades: 58, Aplicades: 0
-Proces finalitzat. Total processades: 58, Aplicades: 0
+[13:04:23] [OMES] -- (UUID: e7019dca-ef11-4da0-939d-85d919b1b53b) - Sense suggeriment de tipus.
+[OMES] . Conferencia de Decanos y directores de magisterio y educación. Unive - Suggeriment: Associacions i agrupacions (Font: local-ai, Confiança: 60% - baixa).
+[13:04:25] [OMES] . Conferencia de Decanos y directores de magisterio y educación. Unive - Suggeriment: Associacions i agrupacions (Font: local-ai, Confiança: 60% - baixa).
 [OMES] - (UUID: d40b7ba1-4b28-4c89-b21d-40765f3f9bb4) - Sense suggeriment de tipus.
-[13:54:30] [OMES] - (UUID: d40b7ba1-4b28-4c89-b21d-40765f3f9bb4) - Sense suggeriment de tipus.
+[13:04:26] [OMES] - (UUID: d40b7ba1-4b28-4c89-b21d-40765f3f9bb4) - Sense suggeriment de tipus.
+[OMES] --- (UUID: 682a5508-4c03-4dc7-8287-9f01d80d4868) - Sense suggeriment de tipus.
+[13:04:26] [OMES] --- (UUID: 682a5508-4c03-4dc7-8287-9f01d80d4868) - Sense suggeriment de tipus.
+[OMES] 12 (UUID: 35121dab-3781-4d4a-9975-9416499c8a9c) - Sense suggeriment de tipus.
+[13:04:27] [OMES] 12 (UUID: 35121dab-3781-4d4a-9975-9416499c8a9c) - Sense suggeriment de tipus.
+[OMES] 02479d3c-68a9-4f58-8bf6-b25866683676 - Suggeriment: Departament universitari (Font: local-ai, Confiança: 20% - baixa).
+[13:04:27] [OMES] 02479d3c-68a9-4f58-8bf6-b25866683676 - Suggeriment: Departament universitari (Font: local-ai, Confiança: 20% - baixa).
 [OMES] - (UUID: 0d274955-71f8-4528-ae01-a53f6bae198b) - Sense suggeriment de tipus.
-[13:54:32] [OMES] - (UUID: 0d274955-71f8-4528-ae01-a53f6bae198b) - Sense suggeriment de tipus.
-[OMES] - (UUID: 95bccb01-0b99-43a8-952a-594497e248fd) - Sense suggeriment de tipus.
-[13:54:32] [OMES] - (UUID: 95bccb01-0b99-43a8-952a-594497e248fd) - Sense suggeriment de tipus.
-Proces finalitzat. Total processades: 61, Aplicades: 0
-[13:54:32] Proces finalitzat. Total processades: 61, Aplicades: 0
-Proces finalitzat. Total processades: 61, Aplicades: 0
+[13:04:28] [OMES] - (UUID: 0d274955-71f8-4528-ae01-a53f6bae198b) - Sense suggeriment de tipus.
+[OMES] 10th European Symposim on biochemical Engineering Science and 6th International forum on Industrial Bioprocesses in collaboration with ACS - Suggeriment: Associacions i agrupacions (Font: local-ai, Confiança: 40% - baixa).
+[13:04:29] [OMES] 10th European Symposim on biochemical Engineering Science and 6th International forum on Industrial Bioprocesses in collaboration with ACS - Suggeriment: Associacions i agrupacions (Font: local-ai, Confiança: 40% - baixa).
+[OMES] --- (UUID: ae32e3fd-957e-4817-83e1-37ac31657bfe) - Sense suggeriment de tipus.
+[13:04:29] [OMES] --- (UUID: ae32e3fd-957e-4817-83e1-37ac31657bfe) - Sense suggeriment de tipus.
+[OMES] 11th EADI General Conference (UUID: 33e07838-6c2c-44ba-bcf8-eeb15ecd45ce) - Sense suggeriment de tipus.
+[13:04:29] [OMES] 11th EADI General Conference (UUID: 33e07838-6c2c-44ba-bcf8-eeb15ecd45ce) - Sense suggeriment de tipus.
+[OMES] - (UUID: bcb83abe-cb83-49a2-a67d-99abaf8f523c) - Sense suggeriment de tipus.
+[13:04:30] [OMES] - (UUID: bcb83abe-cb83-49a2-a67d-99abaf8f523c) - Sense suggeriment de tipus.
+[OMES] 12th International Conference on Retinal Proteins (UUID: d336fddf-1893-4bad-b69d-b6643978ae8c) - Sense suggeriment de tipus.
+[13:04:30] [OMES] 12th International Conference on Retinal Proteins (UUID: d336fddf-1893-4bad-b69d-b6643978ae8c) - Sense suggeriment de tipus.
+[OMES] 14 th European Congress on Biotechnology. - Suggeriment: Associacions i agrupacions (Font: local-ai, Confiança: 30% - baixa).
+[13:04:31] [OMES] 14 th European Congress on Biotechnology. - Suggeriment: Associacions i agrupacions (Font: local-ai, Confiança: 30% - baixa).
+[OMES] 16ena Reunió Anual de la SCRITC - Suggeriment: Associacions i agrupacions (Font: local-ai, Confiança: 30% - baixa).
+[13:04:32] [OMES] 16ena Reunió Anual de la SCRITC - Suggeriment: Associacions i agrupacions (Font: local-ai, Confiança: 30% - baixa).
+[OMES] --- (UUID: 2c15190f-0d44-429b-a8ed-961f5d523c6a) - Sense suggeriment de tipus.
+[13:04:32] [OMES] --- (UUID: 2c15190f-0d44-429b-a8ed-961f5d523c6a) - Sense suggeriment de tipus.
+[OMES] 16th Euromicro Conference on Parallel, Distributed and Network-Based Processing (PDP'08) (UUID: 7544e3da-0dd2-4c2e-a58a-f0b5481b3d8b) - Sense suggeriment de tipus.
+[13:04:32] [OMES] 16th Euromicro Conference on Parallel, Distributed and Network-Based Processing (PDP'08) (UUID: 7544e3da-0dd2-4c2e-a58a-f0b5481b3d8b) - Sense suggeriment de tipus.
+[OMES] 18 Festival Internacional de Cinema de Muntanya i Aventura (UUID: a8d575a8-791e-41dd-a777-915134f4c6d0) - Sense suggeriment de tipus.
+[13:04:33] [OMES] 18 Festival Internacional de Cinema de Muntanya i Aventura (UUID: a8d575a8-791e-41dd-a777-915134f4c6d0) - Sense suggeriment de tipus.
+[OMES] 1st Ibero-american Congress on Chemistry, Biochemistry and Chemical Engineering. 7th  Ibero-american Congress on Chemistry and Chemical Engineering. - Suggeriment: Associacions i agrupacions (Font: local-ai, Confiança: 30% - baixa).
+[13:04:35] [OMES] 1st Ibero-american Congress on Chemistry, Biochemistry and Chemical Engineering. 7th  Ibero-american Congress on Chemistry and Chemical Engineering. - Suggeriment: Associacions i agrupacions (Font: local-ai, Confiança: 30% - baixa).
+[OMES] 1st Water and Environment International Conference (UUID: 34fd8fbd-a450-431a-9ef4-fe02d9150f20) - Sense suggeriment de tipus.
+[13:04:35] [OMES] 1st Water and Environment International Conference (UUID: 34fd8fbd-a450-431a-9ef4-fe02d9150f20) - Sense suggeriment de tipus.
+[OMES] 21 Festival Internacional de Cinema de Muntanya i Aventura - Suggeriment: Associacions i agrupacions (Font: local-ai, Confiança: 40% - baixa).
+[13:04:35] [OMES] 21 Festival Internacional de Cinema de Muntanya i Aventura - Suggeriment: Associacions i agrupacions (Font: local-ai, Confiança: 40% - baixa).
+[OMES] --- (UUID: a525ef5b-2e03-49c3-9a24-b59de50321f9) - Sense suggeriment de tipus.
+[13:04:36] [OMES] --- (UUID: a525ef5b-2e03-49c3-9a24-b59de50321f9) - Sense suggeriment de tipus.
+[OMES] 2nd IEEE Conference on Advances in Magnetics (UUID: 46e508f3-9fb4-412e-b6a3-fc0bb243c1c0) - Sense suggeriment de tipus.
+[13:04:36] [OMES] 2nd IEEE Conference on Advances in Magnetics (UUID: 46e508f3-9fb4-412e-b6a3-fc0bb243c1c0) - Sense suggeriment de tipus.
+[OMES] 2n Symposium sobre l¿Ensenyament de les Ciències Naturals - Suggeriment: Associacions i agrupacions (Font: local-ai, Confiança: 40% - baixa).
+[13:04:36] [OMES] 2n Symposium sobre l¿Ensenyament de les Ciències Naturals - Suggeriment: Associacions i agrupacions (Font: local-ai, Confiança: 40% - baixa).
+[OMES] 2nd International Conference on Community Psychology. (UUID: bf8dbfd0-46b6-41a7-9e86-f347c69606a7) - Sense suggeriment de tipus.
+[13:04:37] [OMES] 2nd International Conference on Community Psychology. (UUID: bf8dbfd0-46b6-41a7-9e86-f347c69606a7) - Sense suggeriment de tipus.
+[OMES] --- (UUID: 8ee2e2f7-ff78-491b-a4a2-2b1cf76fae2d) - Sense suggeriment de tipus.
+[13:04:38] [OMES] --- (UUID: 8ee2e2f7-ff78-491b-a4a2-2b1cf76fae2d) - Sense suggeriment de tipus.
+[OMES] 3B Meteo - Suggeriment: Entitat empresarial (Font: local-ai, Confiança: 40% - baixa).
+[13:04:38] [OMES] 3B Meteo - Suggeriment: Entitat empresarial (Font: local-ai, Confiança: 40% - baixa).
+[OMES] 3 Ciencias (UUID: fc3561b4-3873-4ffb-9e88-b3df1c67df2b) - Sense suggeriment de tipus.
+[13:04:39] [OMES] 3 Ciencias (UUID: fc3561b4-3873-4ffb-9e88-b3df1c67df2b) - Sense suggeriment de tipus.
+[OMES] 31st International Symposium on Remote Sensing of Environment (UUID: fd873be0-283f-4bd9-8a69-8f938eb4ac20) - Sense suggeriment de tipus.
+[13:04:39] [OMES] 31st International Symposium on Remote Sensing of Environment (UUID: fd873be0-283f-4bd9-8a69-8f938eb4ac20) - Sense suggeriment de tipus.
+[OMES] --- (UUID: 41487ac8-5140-42f7-8d4b-f81aaf58c3e2) - Sense suggeriment de tipus.
+[13:04:40] [OMES] --- (UUID: 41487ac8-5140-42f7-8d4b-f81aaf58c3e2) - Sense suggeriment de tipus.
+[OMES] 33th Meeting de la ESVP (UUID: ced9355a-8f81-4436-9be4-1c6f4ed03c2d) - Sense suggeriment de tipus.
+[13:04:40] [OMES] 33th Meeting de la ESVP (UUID: ced9355a-8f81-4436-9be4-1c6f4ed03c2d) - Sense suggeriment de tipus.
+[OMES] 36º Feria Internacional del Libro Infantil y Juvenil (FILIJ) (UUID: 24f20f68-8dad-48ea-9726-cc7f08d17cbb) - Sense suggeriment de tipus.
+[13:04:41] [OMES] 36º Feria Internacional del Libro Infantil y Juvenil (FILIJ) (UUID: 24f20f68-8dad-48ea-9726-cc7f08d17cbb) - Sense suggeriment de tipus.
+[OMES] 37 Cursos Manuel de Falla del Festival Internacional de Música y Danza - Suggeriment: Associacions i agrupacions (Font: local-ai, Confiança: 35% - baixa).
+[13:04:41] [OMES] 37 Cursos Manuel de Falla del Festival Internacional de Música y Danza - Suggeriment: Associacions i agrupacions (Font: local-ai, Confiança: 35% - baixa).
+[OMES] 3D Plus - Suggeriment: Entitat empresarial (Font: local-ai, Confiança: 30% - baixa).
+[13:04:42] [OMES] 3D Plus - Suggeriment: Entitat empresarial (Font: local-ai, Confiança: 30% - baixa).
+[OMES] ----- (UUID: 6c947657-71c9-44f1-926a-b403cf5d5f66) - Sense suggeriment de tipus.
+[13:04:43] [OMES] ----- (UUID: 6c947657-71c9-44f1-926a-b403cf5d5f66) - Sense suggeriment de tipus.
+[OMES] 3dMD - Suggeriment: Entitat empresarial (Font: local-ai, Confiança: 40% - baixa).
+[13:04:43] [OMES] 3dMD - Suggeriment: Entitat empresarial (Font: local-ai, Confiança: 40% - baixa).
+[OMES] --- - Suggeriment: Organisme, altres (Font: local-ai:generic name, Confiança: 40% - baixa).
+[13:04:43] [OMES] --- - Suggeriment: Organisme, altres (Font: local-ai:generic name, Confiança: 40% - baixa).
+[OMES] ---- (UUID: a6dfa6ea-ef82-4df7-a536-6c30cb05294c) - Sense suggeriment de tipus.
+[13:04:43] [OMES] ---- (UUID: a6dfa6ea-ef82-4df7-a536-6c30cb05294c) - Sense suggeriment de tipus.
+[APLICAT] 3DS EXALEAD -> Entitat empresarial (Font: local-ai, Confiança: 85%)
+[13:04:45] [APLICAT] 3DS EXALEAD -> Entitat empresarial (Font: local-ai, Confiança: 85%)
+[OMES] 3er, Meeting PRAXIS (UUID: 5c2c8987-5cb1-4b7a-b95d-bfb7eb3e0e27) - Sense suggeriment de tipus.
+[13:04:45] [OMES] 3er, Meeting PRAXIS (UUID: 5c2c8987-5cb1-4b7a-b95d-bfb7eb3e0e27) - Sense suggeriment de tipus.
+[OMES] 3er. Congreso Internacional de Autocontrol y Seguridad Alimentaria (UUID: 71e1e9c7-8296-44df-ae1b-c2ab7a517423) - Sense suggeriment de tipus.
+[13:04:46] [OMES] 3er. Congreso Internacional de Autocontrol y Seguridad Alimentaria (UUID: 71e1e9c7-8296-44df-ae1b-c2ab7a517423) - Sense suggeriment de tipus.
+[OMES] 3rd Pan European Days of ENVIRONMENTAL EDUCATION TOWARD SUSTAINABILITY - Suggeriment: Associacions i agrupacions (Font: local-ai, Confiança: 20% - baixa).
+[13:04:46] [OMES] 3rd Pan European Days of ENVIRONMENTAL EDUCATION TOWARD SUSTAINABILITY - Suggeriment: Associacions i agrupacions (Font: local-ai, Confiança: 20% - baixa).
+[OMES] 44screens (UUID: 08b63ae5-4fc6-4032-9d86-7e160cb00dd8) - Sense suggeriment de tipus.
+[13:04:46] [OMES] 44screens (UUID: 08b63ae5-4fc6-4032-9d86-7e160cb00dd8) - Sense suggeriment de tipus.
+[OMES] 43 Congreso de Filósofos Jóvenes - Suggeriment: Associacions i agrupacions (Font: local-ai, Confiança: 40% - baixa).
+[13:04:47] [OMES] 43 Congreso de Filósofos Jóvenes - Suggeriment: Associacions i agrupacions (Font: local-ai, Confiança: 40% - baixa).
+[APLICAT] 41 Festival Internacional de Cine de San Sebastián -> Associacions i agrupacions (Font: local-ai, Confiança: 80%)
+[13:04:47] [APLICAT] 41 Festival Internacional de Cine de San Sebastián -> Associacions i agrupacions (Font: local-ai, Confiança: 80%)
+[OMES] . (UUID: b944d039-3d03-482b-801d-1cf7d93c946f) - Sense suggeriment de tipus.
+[13:04:48] [OMES] . (UUID: b944d039-3d03-482b-801d-1cf7d93c946f) - Sense suggeriment de tipus.
+[OMES] 4D Technology - Suggeriment: Entitat empresarial (Font: local-ai, Confiança: 30% - baixa).
+[13:04:48] [OMES] 4D Technology - Suggeriment: Entitat empresarial (Font: local-ai, Confiança: 30% - baixa).
+[OMES] 1rst International
+Consultation, París - Suggeriment: Associacions i agrupacions (Font: local-ai, Confiança: 40% - baixa).
+[13:04:49] [OMES] 1rst International
+Consultation, París - Suggeriment: Associacions i agrupacions (Font: local-ai, Confiança: 40% - baixa).
+[OMES] 4th International Life Cycle Assessment Conference in Latin-America (UUID: abfa2c86-5632-4f95-8f95-815f21bf30d6) - Sense suggeriment de tipus.
+[13:04:49] [OMES] 4th International Life Cycle Assessment Conference in Latin-America (UUID: abfa2c86-5632-4f95-8f95-815f21bf30d6) - Sense suggeriment de tipus.
+[OMES] . (UUID: 96dd5394-e9d2-495f-8127-ddced31b9fcb) - Sense suggeriment de tipus.
+[13:04:51] [OMES] . (UUID: 96dd5394-e9d2-495f-8127-ddced31b9fcb) - Sense suggeriment de tipus.
+[OMES] 5. Mitteldeutscher Archäologentag (UUID: ba03d7de-574f-4d21-ae21-8b059bcacbd1) - Sense suggeriment de tipus.
+[13:04:53] [OMES] 5. Mitteldeutscher Archäologentag (UUID: ba03d7de-574f-4d21-ae21-8b059bcacbd1) - Sense suggeriment de tipus.
+[OMES] 5th Dimension-UcLinks - Suggeriment: Centre tecnològic (Font: local-ai, Confiança: 30% - baixa).
+[13:04:53] [OMES] 5th Dimension-UcLinks - Suggeriment: Centre tecnològic (Font: local-ai, Confiança: 30% - baixa).
+[OMES] 52ª Edición de la Feria Agraria de San Miguel (Lleida) - Suggeriment: Associacions i agrupacions (Font: local-ai, Confiança: 40% - baixa).
+[OMES] 5th World Environmental Education Congress (UUID: 336ad798-ba8f-4d94-a3fb-12511c9d0ff4) - Sense suggeriment de tipus.
+[13:04:54] [OMES] 52ª Edición de la Feria Agraria de San Miguel (Lleida) - Suggeriment: Associacions i agrupacions (Font: local-ai, Confiança: 40% - baixa).
+[13:04:54] [OMES] 5th World Environmental Education Congress (UUID: 336ad798-ba8f-4d94-a3fb-12511c9d0ff4) - Sense suggeriment de tipus.
+[OMES] 3 Center for Global Health (UUID: ce22b148-b1d4-4c04-b210-d65817f972b6) - Sense suggeriment de tipus.
+[13:04:55] [OMES] 3 Center for Global Health (UUID: ce22b148-b1d4-4c04-b210-d65817f972b6) - Sense suggeriment de tipus.
+[OMES] 64-6 (UUID: 6ef13afe-2e2b-4c3d-92f3-bb30cd920f2b) - Sense suggeriment de tipus.
+[13:04:55] [OMES] 64-6 (UUID: 6ef13afe-2e2b-4c3d-92f3-bb30cd920f2b) - Sense suggeriment de tipus.
+[OMES] 6G Office - Suggeriment: Entitat empresarial (Font: local-ai, Confiança: 30% - baixa).
+[13:04:56] [OMES] 6G Office - Suggeriment: Entitat empresarial (Font: local-ai, Confiança: 30% - baixa).
+[OMES] 86th European Resesarch Practice Network about Mental Health in Primary Care - Suggeriment: Entitat gestora del sistema nacional de salut (Font: local-ai, Confiança: 28% - baixa).
+[13:04:57] [OMES] 86th European Resesarch Practice Network about Mental Health in Primary Care - Suggeriment: Entitat gestora del sistema nacional de salut (Font: local-ai, Confiança: 28% - baixa).
+[OMES] 9th Speech Prosody (SP9) (UUID: 6bfa4b8a-4d77-48a9-93cc-9f56b0652faa) - Sense suggeriment de tipus.
+[13:04:59] [OMES] 9th Speech Prosody (SP9) (UUID: 6bfa4b8a-4d77-48a9-93cc-9f56b0652faa) - Sense suggeriment de tipus.
+[OMES] 49 Internationale Filmfestspiele (Berlinale) (UUID: 2b4acee7-d874-4ec8-b075-bfc971313f8e) - Sense suggeriment de tipus.
+[13:05:01] [OMES] 49 Internationale Filmfestspiele (Berlinale) (UUID: 2b4acee7-d874-4ec8-b075-bfc971313f8e) - Sense suggeriment de tipus.
+[OMES] A kinematic-geometric approach to spatial interpretation of line drawings (UUID: ba3a2b62-77b3-42ef-b62e-d28ea3f22c19) - Sense suggeriment de tipus.
+[13:05:01] [OMES] A kinematic-geometric approach to spatial interpretation of line drawings (UUID: ba3a2b62-77b3-42ef-b62e-d28ea3f22c19) - Sense suggeriment de tipus.
+[OMES] 3er Congreso del Comite Nacional Prevención Tabaquismo (UUID: b5cc5a93-c4a3-4bf2-af66-4d662a4e9557) - Sense suggeriment de tipus.
+[13:05:02] [OMES] 3er Congreso del Comite Nacional Prevención Tabaquismo (UUID: b5cc5a93-c4a3-4bf2-af66-4d662a4e9557) - Sense suggeriment de tipus.
+[APLICAT] 50ª Edición Premios Ondas (Radio Barcelona - Cadena SER) -> Associacions i agrupacions (Font: local-ai, Confiança: 80%)
+[13:05:07] [APLICAT] 50ª Edición Premios Ondas (Radio Barcelona - Cadena SER) -> Associacions i agrupacions (Font: local-ai, Confiança: 80%)
+[OMES] ? (UUID: 717e4b7d-277a-4d1b-a349-4451044ad613) - Sense suggeriment de tipus.
+[13:05:10] [OMES] ? (UUID: 717e4b7d-277a-4d1b-a349-4451044ad613) - Sense suggeriment de tipus.
+[OMES] 4S/EASST - Suggeriment: Centre R+D (Font: local-ai, Confiança: 25% - baixa).
+[13:05:10] [OMES] 4S/EASST - Suggeriment: Centre R+D (Font: local-ai, Confiança: 25% - baixa).
+[OMES] 52 Internationale Filmfestspiele (Berlinale) (UUID: c4a2490d-5cbe-46ce-8f4f-3be6a970343b) - Sense suggeriment de tipus.
+[13:05:16] [OMES] 52 Internationale Filmfestspiele (Berlinale) (UUID: c4a2490d-5cbe-46ce-8f4f-3be6a970343b) - Sense suggeriment de tipus.
+[OMES] 8th Conference on Recombinant Protein Production - Suggeriment: Associacions i agrupacions (Font: local-ai, Confiança: 32% - baixa).
+[13:05:17] [OMES] 8th Conference on Recombinant Protein Production - Suggeriment: Associacions i agrupacions (Font: local-ai, Confiança: 32% - baixa).
+[OMES] A!MD: Advice in Medical Devices (UUID: 4ae249a3-8355-4f5b-9043-c5b0961e225c) - Sense suggeriment de tipus.
+[13:05:18] [OMES] A!MD: Advice in Medical Devices (UUID: 4ae249a3-8355-4f5b-9043-c5b0961e225c) - Sense suggeriment de tipus.
+Petició d'aturar el procés rebuda.
+Petició d'aturar el procés rebuda.
+[13:05:22] Petició d'aturar el procés rebuda.
+[OMES] 5º Congreso Internacional de Mindfulness - Suggeriment: Centre R+D (Font: local-ai, Confiança: 40% - baixa).
+[13:05:23] [OMES] 5º Congreso Internacional de Mindfulness - Suggeriment: Centre R+D (Font: local-ai, Confiança: 40% - baixa).
+[OMES] A. Z. Stuivenberg (UUID: 8c29eac9-0f95-4ad9-bfe9-3b06c0d74394) - Sense suggeriment de tipus.
+[13:05:26] [OMES] A. Z. Stuivenberg (UUID: 8c29eac9-0f95-4ad9-bfe9-3b06c0d74394) - Sense suggeriment de tipus.
+[OMES] A. Lama Prison (UUID: a3a3af39-3e47-45a9-82d8-ac180549ddc0) - Sense suggeriment de tipus.
+[13:05:27] [OMES] A. Lama Prison (UUID: a3a3af39-3e47-45a9-82d8-ac180549ddc0) - Sense suggeriment de tipus.
+[OMES] 6th Inter. Symp. on Analytical Pyrolisis - Suggeriment: Associacions i agrupacions (Font: local-ai, Confiança: 30% - baixa).
+[13:05:28] [OMES] 6th Inter. Symp. on Analytical Pyrolisis - Suggeriment: Associacions i agrupacions (Font: local-ai, Confiança: 30% - baixa).
+[OMES] A. del M. de la Ciéncia i de la Técnica d'Arqueologia Industr. de Cat. - Suggeriment: Departament universitari (Font: local-ai, Confiança: 40% - baixa).
+[13:05:32] [OMES] A. del M. de la Ciéncia i de la Técnica d'Arqueologia Industr. de Cat. - Suggeriment: Departament universitari (Font: local-ai, Confiança: 40% - baixa).
+[OMES] a de Catalunya celebra la conferència inaugural del cicle dedicat (UUID: 230076b1-52fb-42da-901d-b69ef6d48492) - Sense suggeriment de tipus.
+[13:05:33] [OMES] a de Catalunya celebra la conferència inaugural del cicle dedicat (UUID: 230076b1-52fb-42da-901d-b69ef6d48492) - Sense suggeriment de tipus.
+[OMES] A. Ö. Bezirkskrankenhaus Kufstein - Suggeriment: Institucions sanitàries (Font: local-ai, Confiança: 70% - baixa).
+[13:05:39] [OMES] A. Ö. Bezirkskrankenhaus Kufstein - Suggeriment: Institucions sanitàries (Font: local-ai, Confiança: 70% - baixa).
+[OMES] A.E.P.F.A. (UUID: 73e27b0b-d07b-48f4-9084-c0166839cb1f) - Sense suggeriment de tipus.
+[13:05:40] [OMES] A.E.P.F.A. (UUID: 73e27b0b-d07b-48f4-9084-c0166839cb1f) - Sense suggeriment de tipus.
+[OMES] A.C.C.E.S + FRAC Bretagne - Suggeriment: Fundació (Font: local-ai, Confiança: 45% - baixa).
+[13:05:45] [OMES] A.C.C.E.S + FRAC Bretagne - Suggeriment: Fundació (Font: local-ai, Confiança: 45% - baixa).
+[OMES] A.G. GINOCOLEGS (UUID: b4d02b73-801e-4a80-8a4d-eb202140b3ac) - Sense suggeriment de tipus.
+[13:06:04] [OMES] A.G. GINOCOLEGS (UUID: b4d02b73-801e-4a80-8a4d-eb202140b3ac) - Sense suggeriment de tipus.
+[OMES] A.I.C.E - Suggeriment: Associacions i agrupacions (Font: local-ai, Confiança: 70% - baixa).
+[13:06:07] [OMES] A.I.C.E - Suggeriment: Associacions i agrupacions (Font: local-ai, Confiança: 70% - baixa).
+[APLICAT] A.O. Kovalevsky Institute of Biology of the Southern Seas of RAS -> Centre R+D (Font: local-ai, Confiança: 95%)
+[13:06:12] [APLICAT] A.O. Kovalevsky Institute of Biology of the Southern Seas of RAS -> Centre R+D (Font: local-ai, Confiança: 95%)
+[OMES] A.RE.NA. Asesores en Recursos Naturales SL - Suggeriment: Entitat empresarial (Font: local-ai, Confiança: 40% - baixa).
+[13:06:16] [OMES] A.RE.NA. Asesores en Recursos Naturales SL - Suggeriment: Entitat empresarial (Font: local-ai, Confiança: 40% - baixa).
+[APLICAT] A.S.I Agenzia Spaziale Italiana -> Agència estatal (Font: local-ai, Confiança: 95%)
+[13:06:17] [APLICAT] A.S.I Agenzia Spaziale Italiana -> Agència estatal (Font: local-ai, Confiança: 95%)
+[OMES] A.O. sant'Anna e San Sebastiano - Suggeriment: Institucions sanitàries (Font: local-ai, Confiança: 40% - baixa).
+[13:06:30] [OMES] A.O. sant'Anna e San Sebastiano - Suggeriment: Institucions sanitàries (Font: local-ai, Confiança: 40% - baixa).
+[OMES] A.F.R.C - Suggeriment: Entitat empresarial (Font: local-ai:no supporting data, Confiança: 15% - baixa).
+[13:06:36] [OMES] A.F.R.C - Suggeriment: Entitat empresarial (Font: local-ai:no supporting data, Confiança: 15% - baixa).
+Proces finalitzat. Total processades: 105, Aplicades: 6
+[13:06:36] Proces finalitzat. Total processades: 105, Aplicades: 6
+Proces finalitzat. Total processades: 105, Aplicades: 6

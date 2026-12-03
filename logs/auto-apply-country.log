@@ -1,393 +1,149 @@
-=== INICI DE PROCES AUTO-APLICAR PAIS (PROD, Confiança >= 80%) === 2026-11-25T09:20:03.421874400
-S'han trobat 5067 organitzacions sense pais. Processant en paral·lel (Confiança >= 80%)...
-[09:20:04] S'han trobat 5067 organitzacions sense pais. Processant en paral·lel (Confiança >= 80%)...
-[OMES] - (UUID: 5b5cf6a2-b81d-41e1-9bac-d27e617b7c9f) - Sense suggeriment de pais.
-[09:20:22] [OMES] - (UUID: 5b5cf6a2-b81d-41e1-9bac-d27e617b7c9f) - Sense suggeriment de pais.
-[OMES] - (UUID: 8a47616a-c929-48d4-bd1a-0909a3d1a720) - Sense suggeriment de pais.
-[09:20:23] [OMES] - (UUID: 8a47616a-c929-48d4-bd1a-0909a3d1a720) - Sense suggeriment de pais.
-[OMES] - (UUID: bcb83abe-cb83-49a2-a67d-99abaf8f523c) - Sense suggeriment de pais.
-[09:20:23] [OMES] - (UUID: bcb83abe-cb83-49a2-a67d-99abaf8f523c) - Sense suggeriment de pais.
-[OMES] (IEEE NPSS) (UUID: ac533277-0c23-4fdd-a48e-840da5342a9b) - Sense suggeriment de pais.
-[09:20:24] [OMES] (IEEE NPSS) (UUID: ac533277-0c23-4fdd-a48e-840da5342a9b) - Sense suggeriment de pais.
-[OMES] (AFPC) (UUID: 171b4e7b-93a6-401d-9e0d-236897faa5b7) - Sense suggeriment de pais.
-[09:20:26] [OMES] (AFPC) (UUID: 171b4e7b-93a6-401d-9e0d-236897faa5b7) - Sense suggeriment de pais.
-[OMES] #istmo. Red de Patrimonio Cultural en los Países Centroamericanos (UUID: 19c7418e-eff1-4ca1-9cb7-d7b51b644b6e) - Sense suggeriment de pais.
-[09:20:28] [OMES] #istmo. Red de Patrimonio Cultural en los Países Centroamericanos (UUID: 19c7418e-eff1-4ca1-9cb7-d7b51b644b6e) - Sense suggeriment de pais.
-[OMES] - (UUID: 4089b55d-3539-4a5b-9342-fc265b8b2b09) - Sense suggeriment de pais.
-[09:20:28] [OMES] - (UUID: 4089b55d-3539-4a5b-9342-fc265b8b2b09) - Sense suggeriment de pais.
-[OMES] 'European People's Party' (UUID: 4031584c-d7ed-4402-8bbb-3fa9bb5049ad) - Sense suggeriment de pais.
-[09:20:33] [OMES] 'European People's Party' (UUID: 4031584c-d7ed-4402-8bbb-3fa9bb5049ad) - Sense suggeriment de pais.
-[OMES] "Iusimpresa" Membre del "comitè assessor" (UUID: 17d77eb8-341e-4f65-9b66-413c257f7203) - Sense suggeriment de pais.
-[09:20:33] [OMES] "Iusimpresa" Membre del "comitè assessor" (UUID: 17d77eb8-341e-4f65-9b66-413c257f7203) - Sense suggeriment de pais.
-[OMES] 'Commissariat a l'Energie Atomique (CEA)' (UUID: 578ad243-53d9-4e08-99ec-ae4ded63c1b1) - Sense suggeriment de pais.
-[09:20:35] [OMES] 'Commissariat a l'Energie Atomique (CEA)' (UUID: 578ad243-53d9-4e08-99ec-ae4ded63c1b1) - Sense suggeriment de pais.
-[OMES] --- (UUID: ae32e3fd-957e-4817-83e1-37ac31657bfe) - Sense suggeriment de pais.
-[09:20:35] [OMES] --- (UUID: ae32e3fd-957e-4817-83e1-37ac31657bfe) - Sense suggeriment de pais.
-[OMES] 'Ciutat de l'Alguer, Assessorat de Cultura' (UUID: ca36f0c3-ec82-49f3-aa56-4d6c0708c96b) - Sense suggeriment de pais.
-[09:20:36] [OMES] 'Ciutat de l'Alguer, Assessorat de Cultura' (UUID: ca36f0c3-ec82-49f3-aa56-4d6c0708c96b) - Sense suggeriment de pais.
-[OMES] -- (UUID: e7019dca-ef11-4da0-939d-85d919b1b53b) - Sense suggeriment de pais.
-[09:20:36] [OMES] -- (UUID: e7019dca-ef11-4da0-939d-85d919b1b53b) - Sense suggeriment de pais.
-[OMES] "Child Learning" and "Families, early learning and literacy" (UUID: 2bae3c5e-41c2-494a-b936-de7201e3e110) - Sense suggeriment de pais.
-[09:20:36] [OMES] "Child Learning" and "Families, early learning and literacy" (UUID: 2bae3c5e-41c2-494a-b936-de7201e3e110) - Sense suggeriment de pais.
-[OMES] 'Fed. Pharmaceut. Manufacturers' Assoc. of JAPAN (FPMAJ)' - Suggeriment: Japó (Font: alias-match:japan, Confiança: 52% - baixa).
-[09:20:38] [OMES] 'Fed. Pharmaceut. Manufacturers' Assoc. of JAPAN (FPMAJ)' - Suggeriment: Japó (Font: alias-match:japan, Confiança: 52% - baixa).
-[OMES] --- (UUID: a525ef5b-2e03-49c3-9a24-b59de50321f9) - Sense suggeriment de pais.
-[09:20:39] [OMES] --- (UUID: a525ef5b-2e03-49c3-9a24-b59de50321f9) - Sense suggeriment de pais.
-[OMES] "Amics de l'Ofici de viure" (UUID: 657a3632-7d67-4803-90ab-2d22a148c8e3) - Sense suggeriment de pais.
-[09:20:39] [OMES] "Amics de l'Ofici de viure" (UUID: 657a3632-7d67-4803-90ab-2d22a148c8e3) - Sense suggeriment de pais.
-[OMES] --- (UUID: 682a5508-4c03-4dc7-8287-9f01d80d4868) - Sense suggeriment de pais.
-[09:20:41] [OMES] --- (UUID: 682a5508-4c03-4dc7-8287-9f01d80d4868) - Sense suggeriment de pais.
+=== INICI DE PROCES AUTO-APLICAR PAIS (PROD, Confiança >= 80%) === 2026-12-01T12:57:07.685578
+S'han trobat 5021 organitzacions sense pais. Processant en paral·lel (Confiança >= 80%)...
+[12:57:09] S'han trobat 5021 organitzacions sense pais. Processant en paral·lel (Confiança >= 80%)...
+[OMES] (AFPC) - Suggeriment: Unknown (Font: local-ai, Confiança: 20% - baixa).
+[12:57:22] [OMES] (AFPC) - Suggeriment: Unknown (Font: local-ai, Confiança: 20% - baixa).
+[APLICAT] (IEEE NPSS) -> United States (Font: local-ai, Confiança: 95%)
+[12:57:23] [APLICAT] (IEEE NPSS) -> United States (Font: local-ai, Confiança: 95%)
+[OMES] #istmo. Red de Patrimonio Cultural en los Países Centroamericanos - Suggeriment: Spain (Font: local-ai, Confiança: 30% - baixa).
+[12:57:40] [OMES] #istmo. Red de Patrimonio Cultural en los Países Centroamericanos - Suggeriment: Spain (Font: local-ai, Confiança: 30% - baixa).
+[OMES] "Child Learning" and "Families, early learning and literacy" - Suggeriment: Unknown (Font: local-ai, Confiança: 30% - baixa).
+[12:57:43] [OMES] "Child Learning" and "Families, early learning and literacy" - Suggeriment: Unknown (Font: local-ai, Confiança: 30% - baixa).
 [OMES] --- (UUID: 2c15190f-0d44-429b-a8ed-961f5d523c6a) - Sense suggeriment de pais.
-[09:20:42] [OMES] --- (UUID: 2c15190f-0d44-429b-a8ed-961f5d523c6a) - Sense suggeriment de pais.
+[12:57:43] [OMES] --- (UUID: 2c15190f-0d44-429b-a8ed-961f5d523c6a) - Sense suggeriment de pais.
+[OMES] "Iusimpresa" Membre del "comitè assessor" - Suggeriment: Spain (Font: local-ai, Confiança: 30% - baixa).
+[12:57:43] [OMES] "Iusimpresa" Membre del "comitè assessor" - Suggeriment: Spain (Font: local-ai, Confiança: 30% - baixa).
 [OMES] --- (UUID: 41487ac8-5140-42f7-8d4b-f81aaf58c3e2) - Sense suggeriment de pais.
-[09:20:44] [OMES] --- (UUID: 41487ac8-5140-42f7-8d4b-f81aaf58c3e2) - Sense suggeriment de pais.
+[12:57:47] [OMES] --- (UUID: 41487ac8-5140-42f7-8d4b-f81aaf58c3e2) - Sense suggeriment de pais.
+[OMES] "Amics de l'Ofici de viure" - Suggeriment: Spain (Font: local-ai, Confiança: 30% - baixa).
+[12:57:47] [OMES] "Amics de l'Ofici de viure" - Suggeriment: Spain (Font: local-ai, Confiança: 30% - baixa).
+[OMES] - (UUID: 4089b55d-3539-4a5b-9342-fc265b8b2b09) - Sense suggeriment de pais.
+[12:57:48] [OMES] - (UUID: 4089b55d-3539-4a5b-9342-fc265b8b2b09) - Sense suggeriment de pais.
+[OMES] --- (UUID: 682a5508-4c03-4dc7-8287-9f01d80d4868) - Sense suggeriment de pais.
+[12:57:51] [OMES] --- (UUID: 682a5508-4c03-4dc7-8287-9f01d80d4868) - Sense suggeriment de pais.
+[OMES] - (UUID: 8a47616a-c929-48d4-bd1a-0909a3d1a720) - Sense suggeriment de pais.
+[12:57:51] [OMES] - (UUID: 8a47616a-c929-48d4-bd1a-0909a3d1a720) - Sense suggeriment de pais.
+[OMES] -- (UUID: e7019dca-ef11-4da0-939d-85d919b1b53b) - Sense suggeriment de pais.
+[12:57:53] [OMES] -- (UUID: e7019dca-ef11-4da0-939d-85d919b1b53b) - Sense suggeriment de pais.
+[OMES] - (UUID: 5b5cf6a2-b81d-41e1-9bac-d27e617b7c9f) - Sense suggeriment de pais.
+[12:57:54] [OMES] - (UUID: 5b5cf6a2-b81d-41e1-9bac-d27e617b7c9f) - Sense suggeriment de pais.
 [OMES] --- (UUID: f77f9f2b-ce92-42ff-a362-f68ad094983a) - Sense suggeriment de pais.
-[09:20:45] [OMES] --- (UUID: f77f9f2b-ce92-42ff-a362-f68ad094983a) - Sense suggeriment de pais.
-[OMES] --- (UUID: 8ee2e2f7-ff78-491b-a4a2-2b1cf76fae2d) - Sense suggeriment de pais.
-[09:20:46] [OMES] --- (UUID: 8ee2e2f7-ff78-491b-a4a2-2b1cf76fae2d) - Sense suggeriment de pais.
-[OMES] ---- (UUID: a6dfa6ea-ef82-4df7-a536-6c30cb05294c) - Sense suggeriment de pais.
-[09:20:49] [OMES] ---- (UUID: a6dfa6ea-ef82-4df7-a536-6c30cb05294c) - Sense suggeriment de pais.
-[OMES] ----- (UUID: 6c947657-71c9-44f1-926a-b403cf5d5f66) - Sense suggeriment de pais.
-[09:20:50] [OMES] ----- (UUID: 6c947657-71c9-44f1-926a-b403cf5d5f66) - Sense suggeriment de pais.
-[OMES] . (UUID: b944d039-3d03-482b-801d-1cf7d93c946f) - Sense suggeriment de pais.
-[09:20:57] [OMES] . (UUID: b944d039-3d03-482b-801d-1cf7d93c946f) - Sense suggeriment de pais.
-[OMES] 02479d3c-68a9-4f58-8bf6-b25866683676 (UUID: 08497a27-9d0f-4656-b37d-c2f099417945) - Sense suggeriment de pais.
-[09:20:58] [OMES] 02479d3c-68a9-4f58-8bf6-b25866683676 (UUID: 08497a27-9d0f-4656-b37d-c2f099417945) - Sense suggeriment de pais.
-[OMES] 10th European Symposim on biochemical Engineering Science and 6th International forum on Industrial Bioprocesses in collaboration with ACS (UUID: 7c37c8a0-0201-40bc-9473-482dc53a8f34) - Sense suggeriment de pais.
-[09:20:59] [OMES] 10th European Symposim on biochemical Engineering Science and 6th International forum on Industrial Bioprocesses in collaboration with ACS (UUID: 7c37c8a0-0201-40bc-9473-482dc53a8f34) - Sense suggeriment de pais.
-[OMES] 16 comités científicos correspondientes a 16 países o regiones europea (UUID: 449d6837-922b-4c50-9fa2-fab5a9cfac66) - Sense suggeriment de pais.
-[09:20:59] [OMES] 16 comités científicos correspondientes a 16 países o regiones europea (UUID: 449d6837-922b-4c50-9fa2-fab5a9cfac66) - Sense suggeriment de pais.
-[OMES] 33th Meeting de la ESVP (UUID: ced9355a-8f81-4436-9be4-1c6f4ed03c2d) - Sense suggeriment de pais.
-[09:21:00] [OMES] 33th Meeting de la ESVP (UUID: ced9355a-8f81-4436-9be4-1c6f4ed03c2d) - Sense suggeriment de pais.
-[OMES] . (UUID: 96dd5394-e9d2-495f-8127-ddced31b9fcb) - Sense suggeriment de pais.
-[09:21:01] [OMES] . (UUID: 96dd5394-e9d2-495f-8127-ddced31b9fcb) - Sense suggeriment de pais.
+[12:57:55] [OMES] --- (UUID: f77f9f2b-ce92-42ff-a362-f68ad094983a) - Sense suggeriment de pais.
 [OMES] 3D Plus (UUID: 704b4da2-2358-43b1-984b-2494165b0da6) - Sense suggeriment de pais.
-[09:21:02] [OMES] 3D Plus (UUID: 704b4da2-2358-43b1-984b-2494165b0da6) - Sense suggeriment de pais.
-[OMES] 3er, Meeting PRAXIS (UUID: 5c2c8987-5cb1-4b7a-b95d-bfb7eb3e0e27) - Sense suggeriment de pais.
-[09:21:04] [OMES] 3er, Meeting PRAXIS (UUID: 5c2c8987-5cb1-4b7a-b95d-bfb7eb3e0e27) - Sense suggeriment de pais.
-[OMES] 43 Congreso de Filósofos Jóvenes (UUID: b445609a-754b-47db-9664-d3f569586d98) - Sense suggeriment de pais.
-[09:21:04] [OMES] 43 Congreso de Filósofos Jóvenes (UUID: b445609a-754b-47db-9664-d3f569586d98) - Sense suggeriment de pais.
-[OMES] 3dMD (UUID: b6fe795d-304f-48ca-9681-aace762e9c4d) - Sense suggeriment de pais.
-[09:21:05] [OMES] 3dMD (UUID: b6fe795d-304f-48ca-9681-aace762e9c4d) - Sense suggeriment de pais.
-[OMES] 3er. Congreso Internacional de Autocontrol y Seguridad Alimentaria (UUID: 71e1e9c7-8296-44df-ae1b-c2ab7a517423) - Sense suggeriment de pais.
-[09:21:05] [OMES] 3er. Congreso Internacional de Autocontrol y Seguridad Alimentaria (UUID: 71e1e9c7-8296-44df-ae1b-c2ab7a517423) - Sense suggeriment de pais.
-[OMES] 3rd Pan European Days of ENVIRONMENTAL EDUCATION TOWARD SUSTAINABILITY (UUID: 5a6903b0-bf95-450d-979f-5dd6d13f1a10) - Sense suggeriment de pais.
-[09:21:06] [OMES] 3rd Pan European Days of ENVIRONMENTAL EDUCATION TOWARD SUSTAINABILITY (UUID: 5a6903b0-bf95-450d-979f-5dd6d13f1a10) - Sense suggeriment de pais.
-[OMES] 3DS EXALEAD (UUID: 7c1e357b-fcfd-4646-a2f9-47e71f64223f) - Sense suggeriment de pais.
-[09:21:06] [OMES] 3DS EXALEAD (UUID: 7c1e357b-fcfd-4646-a2f9-47e71f64223f) - Sense suggeriment de pais.
+[12:57:56] [OMES] 3D Plus (UUID: 704b4da2-2358-43b1-984b-2494165b0da6) - Sense suggeriment de pais.
+[OMES] 3dMD - Suggeriment: Spain (Font: local-ai, Confiança: 40% - baixa).
+[12:57:58] [OMES] 3dMD - Suggeriment: Spain (Font: local-ai, Confiança: 40% - baixa).
+[OMES] --- (UUID: a525ef5b-2e03-49c3-9a24-b59de50321f9) - Sense suggeriment de pais.
+[12:57:58] [OMES] --- (UUID: a525ef5b-2e03-49c3-9a24-b59de50321f9) - Sense suggeriment de pais.
+[OMES] - (UUID: bcb83abe-cb83-49a2-a67d-99abaf8f523c) - Sense suggeriment de pais.
+[12:57:59] [OMES] - (UUID: bcb83abe-cb83-49a2-a67d-99abaf8f523c) - Sense suggeriment de pais.
+[APLICAT] 3DS EXALEAD -> France (Font: local-ai, Confiança: 85%)
+[12:57:59] [APLICAT] 3DS EXALEAD -> France (Font: local-ai, Confiança: 85%)
+[OMES] --- (UUID: 8ee2e2f7-ff78-491b-a4a2-2b1cf76fae2d) - Sense suggeriment de pais.
+[12:58:01] [OMES] --- (UUID: 8ee2e2f7-ff78-491b-a4a2-2b1cf76fae2d) - Sense suggeriment de pais.
+[OMES] 4D Technology - Suggeriment: Unknown (Font: local-ai, Confiança: 30% - baixa).
+[12:58:03] [OMES] 4D Technology - Suggeriment: Unknown (Font: local-ai, Confiança: 30% - baixa).
+[OMES] --- (UUID: ae32e3fd-957e-4817-83e1-37ac31657bfe) - Sense suggeriment de pais.
+[12:58:07] [OMES] --- (UUID: ae32e3fd-957e-4817-83e1-37ac31657bfe) - Sense suggeriment de pais.
+[OMES] 02479d3c-68a9-4f58-8bf6-b25866683676 - Suggeriment: Spain (Font: local-ai, Confiança: 20% - baixa).
+[12:58:12] [OMES] 02479d3c-68a9-4f58-8bf6-b25866683676 - Suggeriment: Spain (Font: local-ai, Confiança: 20% - baixa).
+[OMES] 16 comités científicos correspondientes a 16 países o regiones europea - Suggeriment: European Union (Font: local-ai, Confiança: 30% - baixa).
+[12:58:12] [OMES] 16 comités científicos correspondientes a 16 países o regiones europea - Suggeriment: European Union (Font: local-ai, Confiança: 30% - baixa).
+[OMES] 10th European Symposim on biochemical Engineering Science and 6th International forum on Industrial Bioprocesses in collaboration with ACS - Suggeriment: Europe (Font: local-ai, Confiança: 40% - baixa).
+[12:58:15] [OMES] 10th European Symposim on biochemical Engineering Science and 6th International forum on Industrial Bioprocesses in collaboration with ACS - Suggeriment: Europe (Font: local-ai, Confiança: 40% - baixa).
+[OMES] 6G Office - Suggeriment: Unknown (Font: local-ai, Confiança: 30% - baixa).
+[12:58:15] [OMES] 6G Office - Suggeriment: Unknown (Font: local-ai, Confiança: 30% - baixa).
+[OMES] ---- (UUID: a6dfa6ea-ef82-4df7-a536-6c30cb05294c) - Sense suggeriment de pais.
+[12:58:18] [OMES] ---- (UUID: a6dfa6ea-ef82-4df7-a536-6c30cb05294c) - Sense suggeriment de pais.
+[OMES] 33th Meeting de la ESVP - Suggeriment: Spain (Font: local-ai, Confiança: 30% - baixa).
+[12:58:20] [OMES] 33th Meeting de la ESVP - Suggeriment: Spain (Font: local-ai, Confiança: 30% - baixa).
+[OMES] ----- (UUID: 6c947657-71c9-44f1-926a-b403cf5d5f66) - Sense suggeriment de pais.
+[12:58:22] [OMES] ----- (UUID: 6c947657-71c9-44f1-926a-b403cf5d5f66) - Sense suggeriment de pais.
+[OMES] 3er. Congreso Internacional de Autocontrol y Seguridad Alimentaria - Suggeriment: Unknown (Font: local-ai, Confiança: 40% - baixa).
+[12:58:23] [OMES] 3er. Congreso Internacional de Autocontrol y Seguridad Alimentaria - Suggeriment: Unknown (Font: local-ai, Confiança: 40% - baixa).
+[OMES] A1 Hrvatska Zagreb - Suggeriment: Croatia (Font: local-ai, Confiança: 70% - baixa).
+[12:58:23] [OMES] A1 Hrvatska Zagreb - Suggeriment: Croatia (Font: local-ai, Confiança: 70% - baixa).
 [OMES] 3r i 4t Congreso Internacional Multidisciplinar de Investigación
-Educativa (CIMIE) (UUID: e0cea6e8-ad7f-4ce4-aff5-57aba6761886) - Sense suggeriment de pais.
-[09:21:07] [OMES] 3r i 4t Congreso Internacional Multidisciplinar de Investigación
-Educativa (CIMIE) (UUID: e0cea6e8-ad7f-4ce4-aff5-57aba6761886) - Sense suggeriment de pais.
-[OMES] 4D Technology (UUID: f249e901-bcf4-4894-a46b-f05811e20010) - Sense suggeriment de pais.
-[09:21:10] [OMES] 4D Technology (UUID: f249e901-bcf4-4894-a46b-f05811e20010) - Sense suggeriment de pais.
-[OMES] 4th International Congress on Autoimmunity (UUID: a044a48f-26ee-4a5d-aebd-7b3066a1a138) - Sense suggeriment de pais.
-[09:21:14] [OMES] 4th International Congress on Autoimmunity (UUID: a044a48f-26ee-4a5d-aebd-7b3066a1a138) - Sense suggeriment de pais.
-[OMES] 5th Dimension-UcLinks (UUID: 7bf6d140-3dce-409f-8727-0170ba0e08a9) - Sense suggeriment de pais.
-[09:21:17] [OMES] 5th Dimension-UcLinks (UUID: 7bf6d140-3dce-409f-8727-0170ba0e08a9) - Sense suggeriment de pais.
-[OMES] 5th World Environmental Education Congress (UUID: 336ad798-ba8f-4d94-a3fb-12511c9d0ff4) - Sense suggeriment de pais.
-[09:21:18] [OMES] 5th World Environmental Education Congress (UUID: 336ad798-ba8f-4d94-a3fb-12511c9d0ff4) - Sense suggeriment de pais.
-[OMES] 6G Office (UUID: 0fc0c05a-34cc-4c28-84e0-4c3ef3ba45dd) - Sense suggeriment de pais.
-[09:21:18] [OMES] 6G Office (UUID: 0fc0c05a-34cc-4c28-84e0-4c3ef3ba45dd) - Sense suggeriment de pais.
-[OMES] 86th European Resesarch Practice Network about Mental Health in Primary Care (UUID: 22f3a2b1-55f2-4235-a3de-aa21e42f03d0) - Sense suggeriment de pais.
-[09:21:19] [OMES] 86th European Resesarch Practice Network about Mental Health in Primary Care (UUID: 22f3a2b1-55f2-4235-a3de-aa21e42f03d0) - Sense suggeriment de pais.
+Educativa (CIMIE) - Suggeriment: Spain (Font: local-ai, Confiança: 40% - baixa).
+[12:58:24] [OMES] 3r i 4t Congreso Internacional Multidisciplinar de Investigación
+Educativa (CIMIE) - Suggeriment: Spain (Font: local-ai, Confiança: 40% - baixa).
+[OMES] 3er, Meeting PRAXIS - Suggeriment: Spain (Font: local-ai, Confiança: 30% - baixa).
+[12:58:25] [OMES] 3er, Meeting PRAXIS - Suggeriment: Spain (Font: local-ai, Confiança: 30% - baixa).
+[OMES] . (UUID: 96dd5394-e9d2-495f-8127-ddced31b9fcb) - Sense suggeriment de pais.
+[12:58:26] [OMES] . (UUID: 96dd5394-e9d2-495f-8127-ddced31b9fcb) - Sense suggeriment de pais.
+[APLICAT] ABB - Power and Productivity for a Better World -> Switzerland (Font: local-ai, Confiança: 95%)
+[12:58:30] [APLICAT] ABB - Power and Productivity for a Better World -> Switzerland (Font: local-ai, Confiança: 95%)
+[OMES] 3rd Pan European Days of ENVIRONMENTAL EDUCATION TOWARD SUSTAINABILITY - Suggeriment: Europe (unspecified) (Font: local-ai, Confiança: 20% - baixa).
+[12:58:30] [OMES] 3rd Pan European Days of ENVIRONMENTAL EDUCATION TOWARD SUSTAINABILITY - Suggeriment: Europe (unspecified) (Font: local-ai, Confiança: 20% - baixa).
+[OMES] 43 Congreso de Filósofos Jóvenes - Suggeriment: Spain (Font: local-ai, Confiança: 40% - baixa).
+[12:58:31] [OMES] 43 Congreso de Filósofos Jóvenes - Suggeriment: Spain (Font: local-ai, Confiança: 40% - baixa).
+[OMES] . (UUID: b944d039-3d03-482b-801d-1cf7d93c946f) - Sense suggeriment de pais.
+[12:58:33] [OMES] . (UUID: b944d039-3d03-482b-801d-1cf7d93c946f) - Sense suggeriment de pais.
+[OMES] 5th World Environmental Education Congress - Suggeriment: Desconocida (Font: local-ai, Confiança: 30% - baixa).
+[12:58:44] [OMES] 5th World Environmental Education Congress - Suggeriment: Desconocida (Font: local-ai, Confiança: 30% - baixa).
+[OMES] 5th Dimension-UcLinks - Suggeriment: Portugal (Font: local-ai, Confiança: 30% - baixa).
+[12:58:44] [OMES] 5th Dimension-UcLinks - Suggeriment: Portugal (Font: local-ai, Confiança: 30% - baixa).
+[OMES] 4th International Congress on Autoimmunity - Suggeriment: USA (Font: local-ai, Confiança: 30% - baixa).
+[12:58:46] [OMES] 4th International Congress on Autoimmunity - Suggeriment: USA (Font: local-ai, Confiança: 30% - baixa).
+[OMES] A kinematic-geometric approach to spatial interpretation of line drawings - Suggeriment: Unknown (Font: local-ai, Confiança: 30% - baixa).
+[12:58:50] [OMES] A kinematic-geometric approach to spatial interpretation of line drawings - Suggeriment: Unknown (Font: local-ai, Confiança: 30% - baixa).
+[OMES] 9th Speech Prosody (SP9) - Suggeriment: Unknown (Font: local-ai, Confiança: 30% - baixa).
+[12:58:54] [OMES] 9th Speech Prosody (SP9) - Suggeriment: Unknown (Font: local-ai, Confiança: 30% - baixa).
+[OMES] 86th European Resesarch Practice Network about Mental Health in Primary Care - Suggeriment: European Union (Font: local-ai, Confiança: 28% - baixa).
+[12:58:59] [OMES] 86th European Resesarch Practice Network about Mental Health in Primary Care - Suggeriment: European Union (Font: local-ai, Confiança: 28% - baixa).
+[OMES] AARCH Network - Suggeriment: Unknown (Font: local-ai, Confiança: 20% - baixa).
+[12:59:04] [OMES] AARCH Network - Suggeriment: Unknown (Font: local-ai, Confiança: 20% - baixa).
+[OMES] Abadia de Kismarós - Suggeriment: Spain (Font: local-ai, Confiança: 30% - baixa).
+[12:59:05] [OMES] Abadia de Kismarós - Suggeriment: Spain (Font: local-ai, Confiança: 30% - baixa).
+[OMES] AAVD-ACVD-CAVD-ESVD - Suggeriment: Spain (Font: local-ai, Confiança: 30% - baixa).
+[12:59:09] [OMES] AAVD-ACVD-CAVD-ESVD - Suggeriment: Spain (Font: local-ai, Confiança: 30% - baixa).
+[OMES] Abadia de Rieunette - Suggeriment: France (Font: local-ai, Confiança: 35% - baixa).
+[12:59:15] [OMES] Abadia de Rieunette - Suggeriment: France (Font: local-ai, Confiança: 35% - baixa).
+[OMES] Academia / VQPT - Suggeriment: Unknown (Font: local-ai, Confiança: 20% - baixa).
+[12:59:17] [OMES] Academia / VQPT - Suggeriment: Unknown (Font: local-ai, Confiança: 20% - baixa).
+[OMES] AAPO - Suggeriment: UNKNOWN (Font: local-ai, Confiança: 30% - baixa).
+[12:59:17] [OMES] AAPO - Suggeriment: UNKNOWN (Font: local-ai, Confiança: 30% - baixa).
+[OMES] Academia de Derecho Europeo (ERA) - Suggeriment: Spain (Font: local-ai, Confiança: 30% - baixa).
+[12:59:20] [OMES] Academia de Derecho Europeo (ERA) - Suggeriment: Spain (Font: local-ai, Confiança: 30% - baixa).
+[OMES] ABJoves - Suggeriment: Spain (Font: local-ai, Confiança: 40% - baixa).
+[12:59:22] [OMES] ABJoves - Suggeriment: Spain (Font: local-ai, Confiança: 40% - baixa).
 [OMES] ? (UUID: 717e4b7d-277a-4d1b-a349-4451044ad613) - Sense suggeriment de pais.
-[09:21:20] [OMES] ? (UUID: 717e4b7d-277a-4d1b-a349-4451044ad613) - Sense suggeriment de pais.
-[OMES] ABB - Power and Productivity for a Better World (UUID: bea675e4-ecef-4513-9257-fa1026310079) - Sense suggeriment de pais.
-[09:21:20] [OMES] ABB - Power and Productivity for a Better World (UUID: bea675e4-ecef-4513-9257-fa1026310079) - Sense suggeriment de pais.
-[OMES] 9th Speech Prosody (SP9) (UUID: 6bfa4b8a-4d77-48a9-93cc-9f56b0652faa) - Sense suggeriment de pais.
-[09:21:20] [OMES] 9th Speech Prosody (SP9) (UUID: 6bfa4b8a-4d77-48a9-93cc-9f56b0652faa) - Sense suggeriment de pais.
-[OMES] A kinematic-geometric approach to spatial interpretation of line drawings (UUID: ba3a2b62-77b3-42ef-b62e-d28ea3f22c19) - Sense suggeriment de pais.
-[09:21:23] [OMES] A kinematic-geometric approach to spatial interpretation of line drawings (UUID: ba3a2b62-77b3-42ef-b62e-d28ea3f22c19) - Sense suggeriment de pais.
-[OMES] A1 Hrvatska Zagreb (UUID: 6521cadd-e905-4bcb-8ac8-4346b146b51a) - Sense suggeriment de pais.
-[09:21:25] [OMES] A1 Hrvatska Zagreb (UUID: 6521cadd-e905-4bcb-8ac8-4346b146b51a) - Sense suggeriment de pais.
-[OMES] AARCH Network (UUID: a9fdaca8-9f3c-4143-8402-ad0eecef4308) - Sense suggeriment de pais.
-[09:21:27] [OMES] AARCH Network (UUID: a9fdaca8-9f3c-4143-8402-ad0eecef4308) - Sense suggeriment de pais.
-[OMES] Abadia de Kismarós (UUID: 11aa70ef-6026-4650-8f4d-9539e407b510) - Sense suggeriment de pais.
-[09:21:29] [OMES] Abadia de Kismarós (UUID: 11aa70ef-6026-4650-8f4d-9539e407b510) - Sense suggeriment de pais.
-[OMES] Abadia de Rieunette (UUID: 54c38d9a-bb4d-4161-bbde-ba03688a2dda) - Sense suggeriment de pais.
-[09:21:29] [OMES] Abadia de Rieunette (UUID: 54c38d9a-bb4d-4161-bbde-ba03688a2dda) - Sense suggeriment de pais.
-[OMES] AAVD-ACVD-CAVD-ESVD (UUID: 79dd6401-f42f-42e1-9dd0-073a61bbbcb7) - Sense suggeriment de pais.
-[09:21:31] [OMES] AAVD-ACVD-CAVD-ESVD (UUID: 79dd6401-f42f-42e1-9dd0-073a61bbbcb7) - Sense suggeriment de pais.
-[OMES] AAPO (UUID: 25500eff-831f-4e91-8dce-95d8b91dc229) - Sense suggeriment de pais.
-[09:21:32] [OMES] AAPO (UUID: 25500eff-831f-4e91-8dce-95d8b91dc229) - Sense suggeriment de pais.
-[OMES] ABJoves (UUID: 50f9239d-d58f-48ed-be90-d6bafac78585) - Sense suggeriment de pais.
-[09:21:33] [OMES] ABJoves (UUID: 50f9239d-d58f-48ed-be90-d6bafac78585) - Sense suggeriment de pais.
-[OMES] Academia / VQPT (UUID: 10f9be79-61fd-4130-92f3-127f9d7f1758) - Sense suggeriment de pais.
-[09:21:35] [OMES] Academia / VQPT (UUID: 10f9be79-61fd-4130-92f3-127f9d7f1758) - Sense suggeriment de pais.
-[OMES] Academia de Derecho Europeo (ERA) (UUID: 10fa73c0-1551-4c65-af08-84f491a943f8) - Sense suggeriment de pais.
-[09:21:35] [OMES] Academia de Derecho Europeo (ERA) (UUID: 10fa73c0-1551-4c65-af08-84f491a943f8) - Sense suggeriment de pais.
-[OMES] Academia de Investigación Básica (UUID: 9dfc33c5-d0f0-4cc1-9220-6e3b8258c6f9) - Sense suggeriment de pais.
-[09:21:38] [OMES] Academia de Investigación Básica (UUID: 9dfc33c5-d0f0-4cc1-9220-6e3b8258c6f9) - Sense suggeriment de pais.
-[OMES] Academic Conferences International (UUID: 5e81eddc-1328-4bb4-b61e-07c8b67ba188) - Sense suggeriment de pais.
-[09:21:41] [OMES] Academic Conferences International (UUID: 5e81eddc-1328-4bb4-b61e-07c8b67ba188) - Sense suggeriment de pais.
-[OMES] Academic Department of Surgery in Europe (UUID: a205e1a9-e8f9-49a5-ac35-caf5a686193c) - Sense suggeriment de pais.
-[09:21:42] [OMES] Academic Department of Surgery in Europe (UUID: a205e1a9-e8f9-49a5-ac35-caf5a686193c) - Sense suggeriment de pais.
-[OMES] Acadèmia Domingo (UUID: 1afed312-cb00-4978-9668-af611030f7ba) - Sense suggeriment de pais.
-[09:21:44] [OMES] Acadèmia Domingo (UUID: 1afed312-cb00-4978-9668-af611030f7ba) - Sense suggeriment de pais.
-[OMES] Acadèmia Prat (UUID: 0421f2e7-142c-49e9-8a48-593a4f7cd5ca) - Sense suggeriment de pais.
-[09:21:45] [OMES] Acadèmia Prat (UUID: 0421f2e7-142c-49e9-8a48-593a4f7cd5ca) - Sense suggeriment de pais.
-[OMES] Acadèmia Te-Sis (UUID: a9f77a2e-460d-47c3-bab7-dfca308ac3cc) - Sense suggeriment de pais.
-[09:21:45] [OMES] Acadèmia Te-Sis (UUID: a9f77a2e-460d-47c3-bab7-dfca308ac3cc) - Sense suggeriment de pais.
-[OMES] Acceleware, Inc. (UUID: c80d6873-2ce0-4f7f-94a9-53ac98b55f60) - Sense suggeriment de pais.
-[09:21:46] [OMES] Acceleware, Inc. (UUID: c80d6873-2ce0-4f7f-94a9-53ac98b55f60) - Sense suggeriment de pais.
-[OMES] AccessibleEU – European Accessibility Resource Centre (UUID: 8c938eb5-ec52-4d1f-aff6-1792b5d5f406) - Sense suggeriment de pais.
-[09:21:48] [OMES] AccessibleEU – European Accessibility Resource Centre (UUID: 8c938eb5-ec52-4d1f-aff6-1792b5d5f406) - Sense suggeriment de pais.
-[OMES] Acciona Infraestructuras (UUID: 71432b0d-9386-49f0-be30-ad58319adad9) - Sense suggeriment de pais.
-[09:21:50] [OMES] Acciona Infraestructuras (UUID: 71432b0d-9386-49f0-be30-ad58319adad9) - Sense suggeriment de pais.
-[OMES] Acción Integrada Franco-Española (UUID: 662e13d6-8add-4860-9d8b-344c77b4ae1b) - Sense suggeriment de pais.
-[09:21:51] [OMES] Acción Integrada Franco-Española (UUID: 662e13d6-8add-4860-9d8b-344c77b4ae1b) - Sense suggeriment de pais.
-[OMES] Acción Integrada Franco-Española 23/32TQ y 30TQ (UUID: b2ba8b02-a4be-4204-8157-88ee63f312d8) - Sense suggeriment de pais.
-[09:21:52] [OMES] Acción Integrada Franco-Española 23/32TQ y 30TQ (UUID: b2ba8b02-a4be-4204-8157-88ee63f312d8) - Sense suggeriment de pais.
-[OMES] Acción Integrada Franco-Española (7-B) (UUID: b7014ca5-f554-4b1e-a321-f05ce0e63402) - Sense suggeriment de pais.
-[09:21:53] [OMES] Acción Integrada Franco-Española (7-B) (UUID: b7014ca5-f554-4b1e-a321-f05ce0e63402) - Sense suggeriment de pais.
-[OMES] Acción Integrada Hispano-Británica (UUID: 4a66648c-22d6-4c91-a5ee-b9afb2c4ca4c) - Sense suggeriment de pais.
-[09:21:54] [OMES] Acción Integrada Hispano-Británica (UUID: 4a66648c-22d6-4c91-a5ee-b9afb2c4ca4c) - Sense suggeriment de pais.
-[OMES] Acción Integrada Hispano-Británica 1996-97 (UUID: 48462a5a-2ac7-4867-89ff-6e7aca265d43) - Sense suggeriment de pais.
-[09:21:55] [OMES] Acción Integrada Hispano-Británica 1996-97 (UUID: 48462a5a-2ac7-4867-89ff-6e7aca265d43) - Sense suggeriment de pais.
-[OMES] AccSys Technology, Inc. (UUID: 0a4c1a07-47e8-411d-bc89-433a707b4396) - Sense suggeriment de pais.
-[09:21:56] [OMES] AccSys Technology, Inc. (UUID: 0a4c1a07-47e8-411d-bc89-433a707b4396) - Sense suggeriment de pais.
-[OMES] ACF Nuevas Tecnologías (UUID: a4e2f34b-1f5a-4086-830c-78076656ef2d) - Sense suggeriment de pais.
-[09:21:58] [OMES] ACF Nuevas Tecnologías (UUID: a4e2f34b-1f5a-4086-830c-78076656ef2d) - Sense suggeriment de pais.
-[APLICAT] ACM Special Interest Group on Design Automation -> United Kingdom (Font: scopus-affiliation-match, Confiança: 95%)
-[09:21:58] [APLICAT] ACM Special Interest Group on Design Automation -> United Kingdom (Font: scopus-affiliation-match, Confiança: 95%)
-[OMES] ACEOLE (UUID: 6a4bc91d-57b6-4156-880f-56829a8bd7e7) - Sense suggeriment de pais.
-[09:22:00] [OMES] ACEOLE (UUID: 6a4bc91d-57b6-4156-880f-56829a8bd7e7) - Sense suggeriment de pais.
-[OMES] ACIES, Research Promotion and Management Consulting (UUID: effdd2ce-5e72-48d0-9a58-afce31be3c1b) - Sense suggeriment de pais.
-[09:22:00] [OMES] ACIES, Research Promotion and Management Consulting (UUID: effdd2ce-5e72-48d0-9a58-afce31be3c1b) - Sense suggeriment de pais.
-[OMES] AChie (UUID: 3d321459-40a1-4f2f-a767-751bdaf79954) - Sense suggeriment de pais.
-[09:22:04] [OMES] AChie (UUID: 3d321459-40a1-4f2f-a767-751bdaf79954) - Sense suggeriment de pais.
-[OMES] ACM SIGART (UUID: fdf5ebc5-90a4-497f-8b36-160f8dc8b56e) - Sense suggeriment de pais.
-[09:22:04] [OMES] ACM SIGART (UUID: fdf5ebc5-90a4-497f-8b36-160f8dc8b56e) - Sense suggeriment de pais.
-[OMES] ACM SIGCOMM (UUID: 2ec62899-0ac6-4820-bf7c-3cc4e1d2356f) - Sense suggeriment de pais.
-[09:22:06] [OMES] ACM SIGCOMM (UUID: 2ec62899-0ac6-4820-bf7c-3cc4e1d2356f) - Sense suggeriment de pais.
-[OMES] ACM SIGCSE (UUID: 331cf994-ec15-4d5f-bdb6-b5b38121a7f1) - Sense suggeriment de pais.
-[09:22:07] [OMES] ACM SIGCSE (UUID: 331cf994-ec15-4d5f-bdb6-b5b38121a7f1) - Sense suggeriment de pais.
-[OMES] ACM SIGIR (UUID: d3a6a4f4-8854-4b2f-8cf9-fd36f01a101d) - Sense suggeriment de pais.
-[09:22:08] [OMES] ACM SIGIR (UUID: d3a6a4f4-8854-4b2f-8cf9-fd36f01a101d) - Sense suggeriment de pais.
-[OMES] ACM SIGMICRO (UUID: 7e5dc875-031c-4d41-a50c-44192ebd29bb) - Sense suggeriment de pais.
-[09:22:11] [OMES] ACM SIGMICRO (UUID: 7e5dc875-031c-4d41-a50c-44192ebd29bb) - Sense suggeriment de pais.
-[OMES] ACM Spec. Interest Group Algorithms Comput. Theory (SIGACT) (UUID: b80ebdcf-d76a-4ec7-ac85-b05302d69d76) - Sense suggeriment de pais.
-[09:22:13] [OMES] ACM Spec. Interest Group Algorithms Comput. Theory (SIGACT) (UUID: b80ebdcf-d76a-4ec7-ac85-b05302d69d76) - Sense suggeriment de pais.
-[OMES] ACM Special Interest Group on Algorithms and Computation Theory (SIGACT) (UUID: 606d19a1-282a-4c5e-8d75-99eb99eac8c0) - Sense suggeriment de pais.
-[09:22:15] [OMES] ACM Special Interest Group on Algorithms and Computation Theory (SIGACT) (UUID: 606d19a1-282a-4c5e-8d75-99eb99eac8c0) - Sense suggeriment de pais.
-[OMES] ACM SIGMOBILE (UUID: f7fded72-66bc-4f93-a603-5ee0580d75c4) - Sense suggeriment de pais.
-[09:22:16] [OMES] ACM SIGMOBILE (UUID: f7fded72-66bc-4f93-a603-5ee0580d75c4) - Sense suggeriment de pais.
-[OMES] ACM SIGMETRICS (UUID: f730b25c-8f69-4f68-b2f4-fedf35b01fff) - Sense suggeriment de pais.
-[09:22:16] [OMES] ACM SIGMETRICS (UUID: f730b25c-8f69-4f68-b2f4-fedf35b01fff) - Sense suggeriment de pais.
-[OMES] ACM Special Interest Group on Microarchitectural Research and Processing (SIGMICRO) (UUID: 90c71e30-a8f0-4c23-93a3-7c5ce35628e7) - Sense suggeriment de pais.
-[09:22:17] [OMES] ACM Special Interest Group on Microarchitectural Research and Processing (SIGMICRO) (UUID: 90c71e30-a8f0-4c23-93a3-7c5ce35628e7) - Sense suggeriment de pais.
-[OMES] ACM Special Interest Group on Computer Science Education (UUID: 44ddaaaa-ec0b-4d89-93f7-df45e8df1e59) - Sense suggeriment de pais.
-[09:22:18] [OMES] ACM Special Interest Group on Computer Science Education (UUID: 44ddaaaa-ec0b-4d89-93f7-df45e8df1e59) - Sense suggeriment de pais.
-[OMES] ACM, SIGART (UUID: dfbdd47f-03e5-4cb0-9619-6b6c6ab112d4) - Sense suggeriment de pais.
-[09:22:19] [OMES] ACM, SIGART (UUID: dfbdd47f-03e5-4cb0-9619-6b6c6ab112d4) - Sense suggeriment de pais.
-[OMES] ACP-EAP (UUID: 7902b017-c0f4-4351-8cd0-bfdd532c8cbf) - Sense suggeriment de pais.
-[09:22:19] [OMES] ACP-EAP (UUID: 7902b017-c0f4-4351-8cd0-bfdd532c8cbf) - Sense suggeriment de pais.
-[OMES] ACM Special Interest Group on Mobility of Systems, Users, Data and Computing (SIGMOBILE) (UUID: 4d08f851-a053-4ab9-859e-76f79d4e3238) - Sense suggeriment de pais.
-[09:22:20] [OMES] ACM Special Interest Group on Mobility of Systems, Users, Data and Computing (SIGMOBILE) (UUID: 4d08f851-a053-4ab9-859e-76f79d4e3238) - Sense suggeriment de pais.
-[OMES] ACM, SIGMICRO, New York, NY, USA (UUID: fb350ea4-c5e3-4dbf-80ce-5b5c7a0d93b2) - Sense suggeriment de pais.
-[09:22:21] [OMES] ACM, SIGMICRO, New York, NY, USA (UUID: fb350ea4-c5e3-4dbf-80ce-5b5c7a0d93b2) - Sense suggeriment de pais.
-[OMES] ACPO- ACOEP (UUID: 3ccda8df-2daf-410a-b25d-432086d9b37b) - Sense suggeriment de pais.
-[09:22:23] [OMES] ACPO- ACOEP (UUID: 3ccda8df-2daf-410a-b25d-432086d9b37b) - Sense suggeriment de pais.
-[OMES] ACM/SIGART (UUID: 2c22a9da-d77f-4c79-a670-4da4731e332d) - Sense suggeriment de pais.
-[09:22:30] [OMES] ACM/SIGART (UUID: 2c22a9da-d77f-4c79-a670-4da4731e332d) - Sense suggeriment de pais.
-[OMES] ACM/SIGDA (UUID: 90239cf2-e81d-4b0a-97cf-1e4749b8c23d) - Sense suggeriment de pais.
-[09:22:31] [OMES] ACM/SIGDA (UUID: 90239cf2-e81d-4b0a-97cf-1e4749b8c23d) - Sense suggeriment de pais.
-[OMES] ACMSCB (UUID: 1d90cdff-17af-405b-87be-af393374c9a6) - Sense suggeriment de pais.
-[09:22:32] [OMES] ACMSCB (UUID: 1d90cdff-17af-405b-87be-af393374c9a6) - Sense suggeriment de pais.
-[OMES] ACOFESAL (UUID: 79abdc3e-3c91-4ecd-88ea-1f32f84758b9) - Sense suggeriment de pais.
-[09:22:32] [OMES] ACOFESAL (UUID: 79abdc3e-3c91-4ecd-88ea-1f32f84758b9) - Sense suggeriment de pais.
-[OMES] ACPEAP (UUID: 13c7e624-bf8d-4b28-8b2f-ba81bbca3085) - Sense suggeriment de pais.
-[09:22:33] [OMES] ACPEAP (UUID: 13c7e624-bf8d-4b28-8b2f-ba81bbca3085) - Sense suggeriment de pais.
-[OMES] ACRINET (UUID: b1c8ef51-9977-465e-8186-74fcfd2198d8) - Sense suggeriment de pais.
-[09:22:37] [OMES] ACRINET (UUID: b1c8ef51-9977-465e-8186-74fcfd2198d8) - Sense suggeriment de pais.
-[OMES] Action COST A27. (UUID: 991525f2-dccd-4cd0-b1f8-e6cc7a14a75c) - Sense suggeriment de pais.
-[09:22:40] [OMES] Action COST A27. (UUID: 991525f2-dccd-4cd0-b1f8-e6cc7a14a75c) - Sense suggeriment de pais.
-[OMES] ACSUR, instraw (UUID: bd46a741-04df-41f2-9192-6d81f864d3b9) - Sense suggeriment de pais.
-[09:22:41] [OMES] ACSUR, instraw (UUID: bd46a741-04df-41f2-9192-6d81f864d3b9) - Sense suggeriment de pais.
-[OMES] Action europeenne COST A27, LANDMARKS (UUID: 03159f02-1a17-4313-9f8f-a3cc0c02a112) - Sense suggeriment de pais.
-[09:22:42] [OMES] Action europeenne COST A27, LANDMARKS (UUID: 03159f02-1a17-4313-9f8f-a3cc0c02a112) - Sense suggeriment de pais.
-[OMES] Acta Sociologica (UUID: f05c0abd-c70d-40da-9710-991761cad50a) - Sense suggeriment de pais.
-[09:22:43] [OMES] Acta Sociologica (UUID: f05c0abd-c70d-40da-9710-991761cad50a) - Sense suggeriment de pais.
-[OMES] Active. Business & Technology (UUID: 461d483e-7621-46b3-86fd-d08cfaa4842d) - Sense suggeriment de pais.
-[09:22:44] [OMES] Active. Business & Technology (UUID: 461d483e-7621-46b3-86fd-d08cfaa4842d) - Sense suggeriment de pais.
-[OMES] AD Iniciatives Socials (UUID: f5105377-a3a1-4fc2-904b-2c7f1b15ef33) - Sense suggeriment de pais.
-[09:22:44] [OMES] AD Iniciatives Socials (UUID: f5105377-a3a1-4fc2-904b-2c7f1b15ef33) - Sense suggeriment de pais.
-[OMES] Actes  "IV Jornadas de Jóvenes Investigadores en Comunicació (AIJIC) (UUID: b1855e48-89c9-467b-aa17-6ca71d7ee921) - Sense suggeriment de pais.
-[09:22:44] [OMES] Actes  "IV Jornadas de Jóvenes Investigadores en Comunicació (AIJIC) (UUID: b1855e48-89c9-467b-aa17-6ca71d7ee921) - Sense suggeriment de pais.
-[OMES] AddLink Software Científico (UUID: 2db23fe1-8305-4750-a7bb-bd8f8fcf1ac0) - Sense suggeriment de pais.
-[09:22:45] [OMES] AddLink Software Científico (UUID: 2db23fe1-8305-4750-a7bb-bd8f8fcf1ac0) - Sense suggeriment de pais.
-[OMES] AD/PD (UUID: 1fa68883-066a-4d2b-8b66-78b12a40166b) - Sense suggeriment de pais.
-[09:22:49] [OMES] AD/PD (UUID: 1fa68883-066a-4d2b-8b66-78b12a40166b) - Sense suggeriment de pais.
-[OMES] ADELE EUROPEO (UUID: f25c6f74-71b7-49c9-85e5-0f6ee9ed1267) - Sense suggeriment de pais.
-[09:22:50] [OMES] ADELE EUROPEO (UUID: f25c6f74-71b7-49c9-85e5-0f6ee9ed1267) - Sense suggeriment de pais.
-[OMES] ADARCO (UUID: 9145a630-b6a6-412e-8c8e-41c76573f940) - Sense suggeriment de pais.
-[09:22:51] [OMES] ADARCO (UUID: 9145a630-b6a6-412e-8c8e-41c76573f940) - Sense suggeriment de pais.
-[OMES] ADENA-INBIO (UUID: 71570c48-6014-4689-8f06-232c9f2e9ed9) - Sense suggeriment de pais.
-[09:22:54] [OMES] ADENA-INBIO (UUID: 71570c48-6014-4689-8f06-232c9f2e9ed9) - Sense suggeriment de pais.
-[OMES] ADEMU project (Horizon 2010) (UUID: 4122ab43-73be-4acd-8e0c-7a4a50e595cc) - Sense suggeriment de pais.
-[09:22:54] [OMES] ADEMU project (Horizon 2010) (UUID: 4122ab43-73be-4acd-8e0c-7a4a50e595cc) - Sense suggeriment de pais.
-[OMES] Adept MobileRobots (UUID: e428bdcd-50a0-49ec-a2d3-dff0ec18eaac) - Sense suggeriment de pais.
-[09:22:55] [OMES] Adept MobileRobots (UUID: e428bdcd-50a0-49ec-a2d3-dff0ec18eaac) - Sense suggeriment de pais.
-[OMES] ADEMGI (UUID: 611980f3-084d-4d2e-929c-8bf1c2e86167) - Sense suggeriment de pais.
-[09:22:55] [OMES] ADEMGI (UUID: 611980f3-084d-4d2e-929c-8bf1c2e86167) - Sense suggeriment de pais.
-[OMES] AE-IC; Facultad de Ciencias de la Comunicación de la USC (UUID: 52aecf7d-328f-42b0-9d12-9ee44aef1095) - Sense suggeriment de pais.
-[09:22:56] [OMES] AE-IC; Facultad de Ciencias de la Comunicación de la USC (UUID: 52aecf7d-328f-42b0-9d12-9ee44aef1095) - Sense suggeriment de pais.
-[OMES] ADITSIC (UUID: 6a8e369b-872d-4122-9cab-b6a0fb765321) - Sense suggeriment de pais.
-[09:23:01] [OMES] ADITSIC (UUID: 6a8e369b-872d-4122-9cab-b6a0fb765321) - Sense suggeriment de pais.
-[OMES] ADSA/PSA/AMPA/ASAS (UUID: 14aeb6f0-4272-47ca-a5d5-6da5e45da3f0) - Sense suggeriment de pais.
-[09:23:04] [OMES] ADSA/PSA/AMPA/ASAS (UUID: 14aeb6f0-4272-47ca-a5d5-6da5e45da3f0) - Sense suggeriment de pais.
-[OMES] Advisory Board for the IAEA project "Ocean Acidification International Coordination Centre" (OA-ICC) (UUID: ba37766f-8fde-4496-8438-2542c19d21c5) - Sense suggeriment de pais.
-[09:23:05] [OMES] Advisory Board for the IAEA project "Ocean Acidification International Coordination Centre" (OA-ICC) (UUID: ba37766f-8fde-4496-8438-2542c19d21c5) - Sense suggeriment de pais.
-[OMES] AEIDTF (UUID: 15fbf6ff-dc6e-430a-91c8-25a0c6c1da41) - Sense suggeriment de pais.
-[09:23:11] [OMES] AEIDTF (UUID: 15fbf6ff-dc6e-430a-91c8-25a0c6c1da41) - Sense suggeriment de pais.
-[OMES] AEHV-AAHV (UUID: bd48b163-53f0-4e5d-88f4-cf14fa6a083e) - Sense suggeriment de pais.
-[09:23:12] [OMES] AEHV-AAHV (UUID: bd48b163-53f0-4e5d-88f4-cf14fa6a083e) - Sense suggeriment de pais.
-[OMES] AEPIA (UUID: e0a36909-0bf8-4525-a732-92655e23f51f) - Sense suggeriment de pais.
-[09:23:15] [OMES] AEPIA (UUID: e0a36909-0bf8-4525-a732-92655e23f51f) - Sense suggeriment de pais.
-[OMES] AELC (unica concessió en la història per a novel·la curta) (UUID: 591d9d73-21f4-406a-9780-ac4e3524c111) - Sense suggeriment de pais.
-[09:23:15] [OMES] AELC (unica concessió en la història per a novel·la curta) (UUID: 591d9d73-21f4-406a-9780-ac4e3524c111) - Sense suggeriment de pais.
-[OMES] AELFE (UUID: 9fc12a67-556d-4912-a1e5-ac10b98a1057) - Sense suggeriment de pais.
-[09:23:15] [OMES] AELFE (UUID: 9fc12a67-556d-4912-a1e5-ac10b98a1057) - Sense suggeriment de pais.
-[OMES] AEMMCO (UUID: ad1ad7cd-bf49-45f4-bb70-91fbf700ef79) - Sense suggeriment de pais.
-[09:23:16] [OMES] AEMMCO (UUID: ad1ad7cd-bf49-45f4-bb70-91fbf700ef79) - Sense suggeriment de pais.
-[OMES] AEMtec GmbH (UUID: 38591d19-3216-4d56-b355-d52374e9d13f) - Sense suggeriment de pais.
-[09:23:16] [OMES] AEMtec GmbH (UUID: 38591d19-3216-4d56-b355-d52374e9d13f) - Sense suggeriment de pais.
-[OMES] AEMPED (UUID: ca270493-eae1-4aa8-af13-eb4f387bb763) - Sense suggeriment de pais.
-[09:23:19] [OMES] AEMPED (UUID: ca270493-eae1-4aa8-af13-eb4f387bb763) - Sense suggeriment de pais.
-[OMES] AEMVEE (UUID: fa223586-eb8e-4eb1-8786-139d3dacb632) - Sense suggeriment de pais.
-[09:23:20] [OMES] AEMVEE (UUID: fa223586-eb8e-4eb1-8786-139d3dacb632) - Sense suggeriment de pais.
-[OMES] AEPECT (UUID: 6c52db10-f48d-4c62-be06-1de1cd8be16e) - Sense suggeriment de pais.
-[09:23:20] [OMES] AEPECT (UUID: 6c52db10-f48d-4c62-be06-1de1cd8be16e) - Sense suggeriment de pais.
-[OMES] AEPIJ (UUID: 3b0b59d2-8179-47a5-bf4a-4fe8fdf8757a) - Sense suggeriment de pais.
-[09:23:23] [OMES] AEPIJ (UUID: 3b0b59d2-8179-47a5-bf4a-4fe8fdf8757a) - Sense suggeriment de pais.
-[OMES] AETCA (UUID: 5a84cca6-a2ce-4c96-b50e-75e2dbcf5dfd) - Sense suggeriment de pais.
-[09:23:26] [OMES] AETCA (UUID: 5a84cca6-a2ce-4c96-b50e-75e2dbcf5dfd) - Sense suggeriment de pais.
-[OMES] advances in drug discovery (UUID: 1fd944ca-52fb-4a80-a49c-1a48641afc57) - Sense suggeriment de pais.
-[09:23:27] [OMES] advances in drug discovery (UUID: 1fd944ca-52fb-4a80-a49c-1a48641afc57) - Sense suggeriment de pais.
-[OMES] Advanced Energy Consortium (UUID: 1ff4345b-63a5-42ae-8fce-6f1d9500bdf2) - Sense suggeriment de pais.
-[09:23:32] [OMES] Advanced Energy Consortium (UUID: 1ff4345b-63a5-42ae-8fce-6f1d9500bdf2) - Sense suggeriment de pais.
-[OMES] Afroeurope@ns: Black Cultures and Identities in Europe (UUID: 0cac4e74-a69e-4009-ba6a-6eef50c440da) - Sense suggeriment de pais.
-[09:23:33] [OMES] Afroeurope@ns: Black Cultures and Identities in Europe (UUID: 0cac4e74-a69e-4009-ba6a-6eef50c440da) - Sense suggeriment de pais.
-[OMES] AGE Grupo de Métodos Cuantitativos, Sistemas de Información Geográfica (UUID: 58662b4b-e77a-42b0-9531-8493b60d1be5) - Sense suggeriment de pais.
-[09:23:36] [OMES] AGE Grupo de Métodos Cuantitativos, Sistemas de Información Geográfica (UUID: 58662b4b-e77a-42b0-9531-8493b60d1be5) - Sense suggeriment de pais.
-[OMES] AFATD (UUID: 7eaabee3-e867-486e-a3a0-db2d7e5aeac4) - Sense suggeriment de pais.
-[09:23:37] [OMES] AFATD (UUID: 7eaabee3-e867-486e-a3a0-db2d7e5aeac4) - Sense suggeriment de pais.
-[OMES] AFYDE (UUID: a8e9fe27-1db6-448f-8a0f-95524d71d43b) - Sense suggeriment de pais.
-[09:23:40] [OMES] AFYDE (UUID: a8e9fe27-1db6-448f-8a0f-95524d71d43b) - Sense suggeriment de pais.
-[OMES] Agencia Metropolitana de Desarrollo Urbanístico y de Infraestructuras (UUID: a787ab7b-cd0a-41b6-b0de-bb68eb23d3b5) - Sense suggeriment de pais.
-[09:23:40] [OMES] Agencia Metropolitana de Desarrollo Urbanístico y de Infraestructuras (UUID: a787ab7b-cd0a-41b6-b0de-bb68eb23d3b5) - Sense suggeriment de pais.
-[OMES] Agencia Nacional Erasmus (UUID: 83d19503-901c-4b43-8982-52f44a9ffc40) - Sense suggeriment de pais.
-[09:23:40] [OMES] Agencia Nacional Erasmus (UUID: 83d19503-901c-4b43-8982-52f44a9ffc40) - Sense suggeriment de pais.
-[OMES] Agencia Interamericana para la Cooperación al Desarrollo (AICD) (UUID: 80ee1585-a310-47ec-b79d-d21ab2d96e45) - Sense suggeriment de pais.
-[09:23:40] [OMES] Agencia Interamericana para la Cooperación al Desarrollo (AICD) (UUID: 80ee1585-a310-47ec-b79d-d21ab2d96e45) - Sense suggeriment de pais.
-[OMES] Agencia Nacional Evaluadora de Proyectos (UUID: de2316fe-3132-4fab-bf03-42a5be80963d) - Sense suggeriment de pais.
-[09:23:41] [OMES] Agencia Nacional Evaluadora de Proyectos (UUID: de2316fe-3132-4fab-bf03-42a5be80963d) - Sense suggeriment de pais.
-[OMES] Agencia Nacional Sócrates. Hamburg, RFA. (UUID: 146ab492-12ab-4ff0-ba0f-2e88117fe7ed) - Sense suggeriment de pais.
-[09:23:43] [OMES] Agencia Nacional Sócrates. Hamburg, RFA. (UUID: 146ab492-12ab-4ff0-ba0f-2e88117fe7ed) - Sense suggeriment de pais.
-[OMES] Agenica Nacional de Evaluación y Prospectiva (UUID: 3f4bc7c7-a152-43ad-a70a-a41debdf4ef8) - Sense suggeriment de pais.
-[09:23:45] [OMES] Agenica Nacional de Evaluación y Prospectiva (UUID: 3f4bc7c7-a152-43ad-a70a-a41debdf4ef8) - Sense suggeriment de pais.
-[OMES] AgentLink II, the European Network of Excellence for Agent-Based Computing (UUID: e32f4b1e-779e-4b52-bf8e-f5b4d06233df) - Sense suggeriment de pais.
-[09:23:48] [OMES] AgentLink II, the European Network of Excellence for Agent-Based Computing (UUID: e32f4b1e-779e-4b52-bf8e-f5b4d06233df) - Sense suggeriment de pais.
-[OMES] Agrupación de Centros Especializados en Traducción (UUID: c3f4f338-5ccc-4c2c-adc0-04d31218deb2) - Sense suggeriment de pais.
-[09:23:49] [OMES] Agrupación de Centros Especializados en Traducción (UUID: c3f4f338-5ccc-4c2c-adc0-04d31218deb2) - Sense suggeriment de pais.
-[OMES] AHE. Keading Assessment for Learning in Higher Education (UUID: 7fc8066d-5377-4e5c-847e-24fd7bd34f13) - Sense suggeriment de pais.
-[09:23:53] [OMES] AHE. Keading Assessment for Learning in Higher Education (UUID: 7fc8066d-5377-4e5c-847e-24fd7bd34f13) - Sense suggeriment de pais.
-[OMES] Agustí Blanch (UUID: 30c51145-0e52-4bf5-80b2-ece33daa0fe9) - Sense suggeriment de pais.
-[09:23:56] [OMES] Agustí Blanch (UUID: 30c51145-0e52-4bf5-80b2-ece33daa0fe9) - Sense suggeriment de pais.
-[OMES] AHNEM – Artistic and Historical Narratives in European Mutations (UUID: c5d8aada-9a02-457c-9c25-43925aacee11) - Sense suggeriment de pais.
-[09:23:56] [OMES] AHNEM – Artistic and Historical Narratives in European Mutations (UUID: c5d8aada-9a02-457c-9c25-43925aacee11) - Sense suggeriment de pais.
-[OMES] AI2D Center (UUID: 6321a68a-7f92-482b-b628-7ec5f57f9d75) - Sense suggeriment de pais.
-[09:23:56] [OMES] AI2D Center (UUID: 6321a68a-7f92-482b-b628-7ec5f57f9d75) - Sense suggeriment de pais.
-[OMES] AEETCO - Suggeriment: Espanya (Font: local-ai:No evidence found, Confiança: 30% - baixa).
-[09:23:59] [OMES] AEETCO - Suggeriment: Espanya (Font: local-ai:No evidence found, Confiança: 30% - baixa).
-[OMES] AIBrain, Inc. (UUID: 13398a4c-0e1a-45be-92cd-fc8e457f0f2b) - Sense suggeriment de pais.
-[09:24:00] [OMES] AIBrain, Inc. (UUID: 13398a4c-0e1a-45be-92cd-fc8e457f0f2b) - Sense suggeriment de pais.
-[OMES] AIEGL (UUID: 2ae5ba74-a14d-4dc8-86f3-09daa2f26aa6) - Sense suggeriment de pais.
-[09:24:03] [OMES] AIEGL (UUID: 2ae5ba74-a14d-4dc8-86f3-09daa2f26aa6) - Sense suggeriment de pais.
-[OMES] AIMCR (UUID: 87febbe9-fea5-4443-8925-3b0918053235) - Sense suggeriment de pais.
-[09:24:05] [OMES] AIMCR (UUID: 87febbe9-fea5-4443-8925-3b0918053235) - Sense suggeriment de pais.
-[OMES] Aintree Hospital - Suggeriment: United Kingdom (Font: ror-match:https://ror.org/008j59125, Confiança: 78% - baixa).
-[09:24:08] [OMES] Aintree Hospital - Suggeriment: United Kingdom (Font: ror-match:https://ror.org/008j59125, Confiança: 78% - baixa).
-[OMES] AIPO - Suggeriment: Italy (Font: ror-match:https://ror.org/04t98p806-ambiguous:homonym-countries=ES,IT, Confiança: 55% - baixa).
-[09:24:08] [OMES] AIPO - Suggeriment: Italy (Font: ror-match:https://ror.org/04t98p806-ambiguous:homonym-countries=ES,IT, Confiança: 55% - baixa).
-[OMES] Airbus Central Research and Technology (UUID: ae0cfae1-f1ce-4f3c-bff3-14bce4a9d2bd) - Sense suggeriment de pais.
-[09:24:09] [OMES] Airbus Central Research and Technology (UUID: ae0cfae1-f1ce-4f3c-bff3-14bce4a9d2bd) - Sense suggeriment de pais.
-[ERROR] ALAIC - Error de sincronitzacio amb Egreta: egreta-put-failed
-[09:24:10] [ERROR] ALAIC - Error de sincronitzacio amb Egreta: egreta-put-failed
-[OMES] AIMMS (UUID: ac337c6f-aa05-49ee-a190-0b7d7f2e8def) - Sense suggeriment de pais.
-[09:24:10] [OMES] AIMMS (UUID: ac337c6f-aa05-49ee-a190-0b7d7f2e8def) - Sense suggeriment de pais.
-[OMES] AIS-CROAS (UUID: b53fde48-34f9-4b52-9c0f-65ce43f19e0d) - Sense suggeriment de pais.
-[09:24:14] [OMES] AIS-CROAS (UUID: b53fde48-34f9-4b52-9c0f-65ce43f19e0d) - Sense suggeriment de pais.
-[OMES] AIRAPT (UUID: 2a99ee19-882e-41cd-920b-497028dd1546) - Sense suggeriment de pais.
-[09:24:14] [OMES] AIRAPT (UUID: 2a99ee19-882e-41cd-920b-497028dd1546) - Sense suggeriment de pais.
-[OMES] AITED (UUID: 91e0730d-ed4e-40f5-b623-8c18354ec013) - Sense suggeriment de pais.
-[09:24:18] [OMES] AITED (UUID: 91e0730d-ed4e-40f5-b623-8c18354ec013) - Sense suggeriment de pais.
-[OMES] AIXACCT (UUID: 1e7c143c-0e47-4d73-9dec-3b436dac614f) - Sense suggeriment de pais.
-[09:24:19] [OMES] AIXACCT (UUID: 1e7c143c-0e47-4d73-9dec-3b436dac614f) - Sense suggeriment de pais.
-[APLICAT] Alibaba.com -> United States (Font: scopus-affiliation-match, Confiança: 95%)
-[09:24:19] [APLICAT] Alibaba.com -> United States (Font: scopus-affiliation-match, Confiança: 95%)
-[OMES] AKUD - Med Pharm GmbH (UUID: 5106dbdd-f2f8-45bb-a794-81401753a8d1) - Sense suggeriment de pais.
-[09:24:22] [OMES] AKUD - Med Pharm GmbH (UUID: 5106dbdd-f2f8-45bb-a794-81401753a8d1) - Sense suggeriment de pais.
-[APLICAT] Allied-Signal, Inc. -> United States (Font: scopus-affiliation-match, Confiança: 95%)
-[09:24:24] [APLICAT] Allied-Signal, Inc. -> United States (Font: scopus-affiliation-match, Confiança: 95%)
-[APLICAT] Alsace Region -> France (Font: scopus-affiliation-match, Confiança: 95%)
-[09:24:27] [APLICAT] Alsace Region -> France (Font: scopus-affiliation-match, Confiança: 95%)
-[OMES] Alba Instituto Técnico de Formación (UUID: 7f1aaa78-a118-4097-adec-c0ec2f6fde3c) - Sense suggeriment de pais.
-[09:24:27] [OMES] Alba Instituto Técnico de Formación (UUID: 7f1aaa78-a118-4097-adec-c0ec2f6fde3c) - Sense suggeriment de pais.
-[OMES] AFABAR/ Caixa Fórum (UUID: db5cde7e-fc1e-4082-9271-140f0306e5db) - Sense suggeriment de pais.
-[09:24:28] [OMES] AFABAR/ Caixa Fórum (UUID: db5cde7e-fc1e-4082-9271-140f0306e5db) - Sense suggeriment de pais.
-[OMES] AFAIC (UUID: 38b0c9ea-a521-475a-a602-66a739112bfa) - Sense suggeriment de pais.
-[09:24:29] [OMES] AFAIC (UUID: 38b0c9ea-a521-475a-a602-66a739112bfa) - Sense suggeriment de pais.
-[OMES] Alewijnse (UUID: 2978c572-8a94-43a4-b36a-ec98b929001d) - Sense suggeriment de pais.
-[09:24:29] [OMES] Alewijnse (UUID: 2978c572-8a94-43a4-b36a-ec98b929001d) - Sense suggeriment de pais.
-[OMES] Alfabetització d'adults (UUID: 21d3f576-c372-4c70-a6b4-66e0d40284d4) - Sense suggeriment de pais.
-[09:24:30] [OMES] Alfabetització d'adults (UUID: 21d3f576-c372-4c70-a6b4-66e0d40284d4) - Sense suggeriment de pais.
-[OMES] Alianza de las Civilizaciones (UUID: cc236634-d218-431e-9892-67848f007250) - Sense suggeriment de pais.
-[09:24:30] [OMES] Alianza de las Civilizaciones (UUID: cc236634-d218-431e-9892-67848f007250) - Sense suggeriment de pais.
-[OMES] AFAMAC (UUID: 73c95c1f-061a-476f-82a6-0c0c5582506c) - Sense suggeriment de pais.
-[09:24:31] [OMES] AFAMAC (UUID: 73c95c1f-061a-476f-82a6-0c0c5582506c) - Sense suggeriment de pais.
-[OMES] All Saints Catholic Highschool (UUID: de2cec65-5206-48db-b24c-fb4a7176d166) - Sense suggeriment de pais.
-[09:24:33] [OMES] All Saints Catholic Highschool (UUID: de2cec65-5206-48db-b24c-fb4a7176d166) - Sense suggeriment de pais.
-[OMES] Allibert Manutención (UUID: ac78853a-22f8-4cee-ae9d-eec5a63ed0ba) - Sense suggeriment de pais.
-[09:24:35] [OMES] Allibert Manutención (UUID: ac78853a-22f8-4cee-ae9d-eec5a63ed0ba) - Sense suggeriment de pais.
-[OMES] AIAM. Escola Holística - Suggeriment: Espanya (Font: local-ai:no online evidence found, Confiança: 20% - baixa).
-[09:24:36] [OMES] AIAM. Escola Holística - Suggeriment: Espanya (Font: local-ai:no online evidence found, Confiança: 20% - baixa).
+[12:59:25] [OMES] ? (UUID: 717e4b7d-277a-4d1b-a349-4451044ad613) - Sense suggeriment de pais.
 Petició d'aturar el procés rebuda.
 Petició d'aturar el procés rebuda.
-[09:24:37] Petició d'aturar el procés rebuda.
-[OMES] Altair Engineering GmbH (UUID: e12c802c-6f86-47f4-a336-fe96fd361111) - Sense suggeriment de pais.
-[09:24:41] [OMES] Altair Engineering GmbH (UUID: e12c802c-6f86-47f4-a336-fe96fd361111) - Sense suggeriment de pais.
-[OMES] Am. Astronaut. Soc. (AAS) Space Flight Mech. Comm. (UUID: 8aac1e29-fe62-4766-91f2-fd93219318d3) - Sense suggeriment de pais.
-[09:24:42] [OMES] Am. Astronaut. Soc. (AAS) Space Flight Mech. Comm. (UUID: 8aac1e29-fe62-4766-91f2-fd93219318d3) - Sense suggeriment de pais.
-[OMES] AFIG (UUID: d8726a82-6cd1-4638-b1f2-7997a838917b) - Sense suggeriment de pais.
-[09:24:42] [OMES] AFIG (UUID: d8726a82-6cd1-4638-b1f2-7997a838917b) - Sense suggeriment de pais.
-[OMES] AMACS (UUID: bd6a5f7a-25d3-47af-a63e-900b8c0b2842) - Sense suggeriment de pais.
-[09:24:43] [OMES] AMACS (UUID: bd6a5f7a-25d3-47af-a63e-900b8c0b2842) - Sense suggeriment de pais.
-[OMES] Algoriddim - Suggeriment: Alemanya (Font: local-ai:Germany-based website, Confiança: 90% - font no verificada, cal revisio manual).
-[09:24:43] [OMES] Algoriddim - Suggeriment: Alemanya (Font: local-ai:Germany-based website, Confiança: 90% - font no verificada, cal revisio manual).
-[OMES] Amazon Simulations (UUID: 8f540c41-0f18-40c9-a991-573843d64571) - Sense suggeriment de pais.
-[09:24:47] [OMES] Amazon Simulations (UUID: 8f540c41-0f18-40c9-a991-573843d64571) - Sense suggeriment de pais.
-[OMES] AMBESP (UUID: b4341eeb-8567-40db-a7b3-fee1755a8c14) - Sense suggeriment de pais.
-[09:24:48] [OMES] AMBESP (UUID: b4341eeb-8567-40db-a7b3-fee1755a8c14) - Sense suggeriment de pais.
-[OMES] AMC Mecanocaucho (UUID: 789ca630-7b2e-412a-884f-95bd6ecc4478) - Sense suggeriment de pais.
-[09:24:48] [OMES] AMC Mecanocaucho (UUID: 789ca630-7b2e-412a-884f-95bd6ecc4478) - Sense suggeriment de pais.
-[OMES] Americas Reserche Group (UUID: a4aa9b57-61cb-4e30-956f-05776fd36bfc) - Sense suggeriment de pais.
-[09:24:49] [OMES] Americas Reserche Group (UUID: a4aa9b57-61cb-4e30-956f-05776fd36bfc) - Sense suggeriment de pais.
-[OMES] Altres Institucions (UUID: 4900ea81-59e1-4f85-9d34-9856f677a5dd) - Sense suggeriment de pais.
-[09:24:50] [OMES] Altres Institucions (UUID: 4900ea81-59e1-4f85-9d34-9856f677a5dd) - Sense suggeriment de pais.
-[OMES] AIAA/ Digital Avionics Technical Committee (DATC) (UUID: 7a40d35d-e8a9-4abe-a3ec-c976a2fc40d2) - Sense suggeriment de pais.
-[09:24:54] [OMES] AIAA/ Digital Avionics Technical Committee (DATC) (UUID: 7a40d35d-e8a9-4abe-a3ec-c976a2fc40d2) - Sense suggeriment de pais.
-[OMES] Am. Inst. Aeronaut. Astronaut. (AIAA) Astrodynamics Tech. Comm. (UUID: f372d897-374f-4838-9e7a-95582ca6e820) - Sense suggeriment de pais.
-[09:24:58] [OMES] Am. Inst. Aeronaut. Astronaut. (AIAA) Astrodynamics Tech. Comm. (UUID: f372d897-374f-4838-9e7a-95582ca6e820) - Sense suggeriment de pais.
-[OMES] ALAMOC y CONCRIAD - Suggeriment: Espanya (Font: local-ai:Names sound Spanish, Confiança: 45% - baixa).
-[09:25:00] [OMES] ALAMOC y CONCRIAD - Suggeriment: Espanya (Font: local-ai:Names sound Spanish, Confiança: 45% - baixa).
-[OMES] Aihara Complexity Modeling Project, ERATO, JST - Suggeriment: Japó (Font: local-ai:Erato JST affiliation, Confiança: 90% - font no verificada, cal revisio manual).
-[09:25:00] [OMES] Aihara Complexity Modeling Project, ERATO, JST - Suggeriment: Japó (Font: local-ai:Erato JST affiliation, Confiança: 90% - font no verificada, cal revisio manual).
-[OMES] AMERICAN ELEMENTS THE ADVANCED MATERIALS MANUFACTURER (UUID: 69fb630e-86db-4dc9-b0b8-c0130987680e) - Sense suggeriment de pais.
-[09:25:00] [OMES] AMERICAN ELEMENTS THE ADVANCED MATERIALS MANUFACTURER (UUID: 69fb630e-86db-4dc9-b0b8-c0130987680e) - Sense suggeriment de pais.
-[OMES] Amazon - Science (UUID: 756dc53c-dd7e-437b-a699-56aeaa70062d) - Sense suggeriment de pais.
-[09:25:30] [OMES] Amazon - Science (UUID: 756dc53c-dd7e-437b-a699-56aeaa70062d) - Sense suggeriment de pais.
-Proces finalitzat. Total processades: 191, Aplicades: 4
-[09:25:30] Proces finalitzat. Total processades: 191, Aplicades: 4
-Proces finalitzat. Total processades: 191, Aplicades: 4
+[12:59:26] Petició d'aturar el procés rebuda.
+[OMES] Academic Department of Surgery in Europe - Suggeriment: Unknown (Font: local-ai, Confiança: 30% - baixa).
+[12:59:29] [OMES] Academic Department of Surgery in Europe - Suggeriment: Unknown (Font: local-ai, Confiança: 30% - baixa).
+[OMES] ACEOLE - Suggeriment: Spain (Font: local-ai, Confiança: 35% - baixa).
+[12:59:29] [OMES] ACEOLE - Suggeriment: Spain (Font: local-ai, Confiança: 35% - baixa).
+[OMES] Academic Conferences International - Suggeriment: Unknown (Font: local-ai, Confiança: 30% - baixa).
+[12:59:29] [OMES] Academic Conferences International - Suggeriment: Unknown (Font: local-ai, Confiança: 30% - baixa).
+[OMES] Acadèmia Domingo - Suggeriment: Spain (Font: local-ai, Confiança: 30% - baixa).
+[12:59:32] [OMES] Acadèmia Domingo - Suggeriment: Spain (Font: local-ai, Confiança: 30% - baixa).
+[OMES] Academia de Investigación Básica - Suggeriment: Spain (Font: local-ai, Confiança: 25% - baixa).
+[12:59:33] [OMES] Academia de Investigación Básica - Suggeriment: Spain (Font: local-ai, Confiança: 25% - baixa).
+[OMES] Acadèmia Prat - Suggeriment: Unknown (Font: local-ai, Confiança: 30% - baixa).
+[12:59:35] [OMES] Acadèmia Prat - Suggeriment: Unknown (Font: local-ai, Confiança: 30% - baixa).
+[OMES] Acadèmia Te-Sis - Suggeriment: España (Font: local-ai, Confiança: 30% - baixa).
+[12:59:36] [OMES] Acadèmia Te-Sis - Suggeriment: España (Font: local-ai, Confiança: 30% - baixa).
+[APLICAT] Acciona Infraestructuras -> España (Font: local-ai, Confiança: 95%)
+[12:59:38] [APLICAT] Acciona Infraestructuras -> España (Font: local-ai, Confiança: 95%)
+[APLICAT] Acceleware, Inc. -> United States (Font: local-ai, Confiança: 90%)
+[12:59:41] [APLICAT] Acceleware, Inc. -> United States (Font: local-ai, Confiança: 90%)
+[OMES] Acción Integrada Franco-Española (7-B) - Suggeriment: España (Font: local-ai, Confiança: 30% - baixa).
+[12:59:45] [OMES] Acción Integrada Franco-Española (7-B) - Suggeriment: España (Font: local-ai, Confiança: 30% - baixa).
+[OMES] Acción Integrada Franco-Española - Suggeriment: Spain (Font: local-ai, Confiança: 20% - baixa).
+[12:59:45] [OMES] Acción Integrada Franco-Española - Suggeriment: Spain (Font: local-ai, Confiança: 20% - baixa).
+[OMES] AccessibleEU – European Accessibility Resource Centre - Suggeriment: European Union (Font: local-ai, Confiança: 60% - baixa).
+[12:59:50] [OMES] AccessibleEU – European Accessibility Resource Centre - Suggeriment: European Union (Font: local-ai, Confiança: 60% - baixa).
+[APLICAT] AccSys Technology, Inc. -> United States (Font: local-ai, Confiança: 90%)
+[12:59:53] [APLICAT] AccSys Technology, Inc. -> United States (Font: local-ai, Confiança: 90%)
+[OMES] Acción Integrada Hispano-Británica - Suggeriment: Spain (Font: local-ai, Confiança: 30% - baixa).
+[12:59:54] [OMES] Acción Integrada Hispano-Británica - Suggeriment: Spain (Font: local-ai, Confiança: 30% - baixa).
+[OMES] Acción Integrada Franco-Española 23/32TQ y 30TQ - Suggeriment: Spain (Font: local-ai, Confiança: 40% - baixa).
+[12:59:54] [OMES] Acción Integrada Franco-Española 23/32TQ y 30TQ - Suggeriment: Spain (Font: local-ai, Confiança: 40% - baixa).
+[OMES] Acción Integrada Hispano-Británica 1996-97 - Suggeriment: Spain (Font: local-ai, Confiança: 30% - baixa).
+[12:59:55] [OMES] Acción Integrada Hispano-Británica 1996-97 - Suggeriment: Spain (Font: local-ai, Confiança: 30% - baixa).
+Proces finalitzat. Total processades: 69, Aplicades: 6
+[12:59:55] Proces finalitzat. Total processades: 69, Aplicades: 6
+Proces finalitzat. Total processades: 69, Aplicades: 6

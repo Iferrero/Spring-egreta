@@ -1,12 +1,11 @@
 package com.example.demo.curation.model;
 
 /**
- * The 5 types of automated batch reconciliation and validation jobs for external organizations.
+ * The types of automated batch reconciliation and validation jobs for external organizations.
  */
 public enum ReconciliationType {
-    COUNTRY("auto-apply-country", "logs/auto-apply-country.log"),
-    TYPE("auto-apply-type", "logs/auto-apply-type.log"),
-    FUNDING("auto-apply-funding", "logs/auto-apply-funding.log"),
+    /** Country, type and funding in one pass (it replaced the three separate jobs). */
+    METADATA("auto-apply-metadata", "logs/auto-apply-metadata.log"),
     NAME("auto-apply-name", "logs/auto-apply-name.log"),
     VALIDATE("auto-validate", "logs/auto-validate.log");
 

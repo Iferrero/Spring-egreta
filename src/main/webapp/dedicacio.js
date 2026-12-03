@@ -120,6 +120,82 @@ function aplicarFiltreAcademic(filtre) {
     updateRoleChart(filtered);
 }
 
+// ---- Criteris de repartiment d'instituts propis ----
+// Personal: PDI + TSR acreditat; compta 1 si la dedicació és completa i 0,5 si és parcial.
+// Es compta només el personal adscrit a l'institut l'any final del període (any en curs - 2).
+// Tesis: 1 punt per tesi dividit pel nombre de persones directores; l'institut suma només la part
+// de les directores que hi estaven adscrites en el període (càlcul fet al backend, camp "punts").
+const CLAUS_PREDOCTORAL = ['predoc', 'formacio', 'fpi', 'fpu', 'fi-joan', 'novell', 'estudiant de doctorat', 'doctorand'];
+
+function esComputableRepartiment(row) {
+    const emp = normalizeTextAcademic(row && (row.empleo_departamento || row.empleo));
+    if (emp.includes('tsr') && emp.includes('acredit')) return true;
+    if (esTecnicSuportNoAcreditat(row)) return false;
+    if (CLAUS_PREDOCTORAL.some(k => emp.includes(k))) return false;
+    return esAcademic(row);
+}
+
+function pesDedicacio(dedicacion) {
+    if (dedicacion === 'Parcial') return 0.5;
+    return 1; // Completa, o sense dedicació informada (personal contractat per l'institut)
+}
+
+function dataIso(valor) {
+    if (!valor || valor === '-') return null;
+    return String(valor).slice(0, 10);
+}
+
+function estaActiuAny(row, any) {
+    const inici = dataIso(row.inicio_instituto);
+    const fi = dataIso(row.fin_instituto);
+    if (inici && inici > `${any}-12-31`) return false;
+    if (fi && fi < `${any}-01-01`) return false;
+    return true;
+}
+
+function getAnyFinalSlider() {
+    const slider = document.getElementById('sliderAnios');
+    if (!slider || !slider.noUiSlider) return new Date().getFullYear() - 2;
+    return parseInt(slider.noUiSlider.get()[1], 10);
+}
+
+function calcularPuntsPersonal(row, any) {
+    if (!esComputableRepartiment(row) || !estaActiuAny(row, any)) return null;
+    return pesDedicacio(row.dedicacion);
+}
+
+function formatPunts(v) {
+    const n = Number(v);
+    if (!Number.isFinite(n)) return '--';
+    return n.toLocaleString('ca-ES', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+}
+
+function actualizarKPIPunts(valor, etiqueta, detall) {
+    const valEl = document.getElementById('kpiPuntsValue');
+    const labEl = document.getElementById('kpiPuntsLabel');
+    const box = document.getElementById('kpiPuntsBox');
+    if (valEl) valEl.textContent = (valor === null || valor === undefined) ? '--' : formatPunts(valor);
+    if (labEl) labEl.textContent = etiqueta || 'Punts';
+    if (box) box.title = detall || '';
+}
+
+function actualizarKPIPuntsPersonal() {
+    if (activeTab !== 'personal') return; // no trepitgem els punts d'una altra pestanya
+    const any = getAnyFinalSlider();
+    const rows = (personalDataCompleta || []).filter(r => r.punts !== null && r.punts !== undefined);
+    if (!rows.length) {
+        actualizarKPIPunts(personalDataCompleta.length ? 0 : null, `Punts personal ${any}`, '');
+        return;
+    }
+    const total = rows.reduce((s, r) => s + r.punts, 0);
+    const completa = rows.filter(r => r.dedicacion === 'Completa').length;
+    const parcial = rows.filter(r => r.dedicacion === 'Parcial').length;
+    const sense = rows.length - completa - parcial;
+    actualizarKPIPunts(total, `Punts personal ${any}`,
+        `PDI + TSR acreditat adscrits l'any ${any}: ${completa} a dedicació completa (x1), ` +
+        `${parcial} a dedicació parcial (x0,5), ${sense} sense dedicació informada (x1)`);
+}
+
 function greenColorScaleGenerator(values) {
     const numericValues = values.map(v => Number(v)).filter(v => Number.isFinite(v));
     if (!numericValues.length) return () => 'hsl(142, 45%, 95%)';
@@ -199,9 +275,9 @@ function inicializarSliderDemo() {
     const currentYear = new Date().getFullYear();
     const minYear = 2015;
     const maxYear = currentYear;
-    // Valores iniciales del slider: por defecto 2021..2025 (ajustamos si excede maxYear)
-    const defaultFrom = 2021;
-    const defaultTo = 2025;
+    // Període del repartiment: any en curs-4 .. any en curs-2 (dades ja tancades)
+    const defaultFrom = currentYear - 4;
+    const defaultTo = currentYear - 2;
     const startFrom = Math.max(minYear, Math.min(defaultFrom, maxYear));
     const startTo = Math.max(minYear, Math.min(defaultTo, maxYear));
 
@@ -265,6 +341,14 @@ function renderDemoTable(rows) {
         { title: 'Càrrec', field: 'empleo_departamento', sorter: 'string' },
         { title: 'Dedicació', field: 'dedicacion', sorter: 'string' },
         {
+            title: `Punts ${getAnyFinalSlider()}`, field: 'punts', sorter: 'number', hozAlign: 'center', width: 110,
+            headerTooltip: "Repartiment: PDI + TSR acreditat adscrit l'any final del període. Completa = 1, parcial = 0,5. Buit = no computa.",
+            formatter: (cell) => {
+                const v = cell.getValue();
+                return (v === null || v === undefined) ? '<span class="text-slate-300">–</span>' : formatPunts(v);
+            }
+        },
+        {
             title: 'Inici', field: 'inicio_instituto', sorter: 'date', sorterParams: { format: 'yyyy-MM-dd' },
             accessorDownload: (value) => formatDateCatalan(value),
             formatter: (cell) => formatDateCatalan(cell.getValue())
@@ -289,7 +373,9 @@ function renderDemoTable(rows) {
         demoTable.setColumns(cols);
     }
 
-    personalDataCompleta = rows || [];
+    const anyPersonal = getAnyFinalSlider();
+    personalDataCompleta = (rows || []).map(r => ({ ...r, punts: calcularPuntsPersonal(r, anyPersonal) }));
+    actualizarKPIPuntsPersonal();
     // Apply current academic filter
     const toShow = filtrarRowsAcademic(personalDataCompleta, filtreAcademic);
     demoTable.setData(toShow);
@@ -443,7 +529,10 @@ function exportarExcelTesis() {
             'Autor/a': autors,
             'Director/a': directors,
             'Any': t.any || '',
-            'Data defensa': fecha
+            'Data defensa': fecha,
+            'Directors (total)': t.nDirectors ?? '',
+            "Directors de l'institut": t.nDirectorsInstitut ?? '',
+            'Punts': t.punts ?? ''
         };
     });
 
@@ -456,7 +545,8 @@ function exportarExcelTesis() {
         if (dataAny.length > 0) {
             const rowsAny = dataAny.map(r => ({
                 'Any': r.any,
-                'Tesis dirigides': r.tesis
+                'Tesis dirigides': r.tesis,
+                'Punts': r.punts ?? ''
             }));
             const wsAny = XLSX.utils.json_to_sheet(rowsAny);
             XLSX.utils.book_append_sheet(wb, wsAny, 'Per Any');
@@ -468,7 +558,8 @@ function exportarExcelTesis() {
         if (dataDir.length > 0) {
             const rowsDir = dataDir.map(r => ({
                 'Director/a': r.nom,
-                'Tesis dirigides': r.tesis
+                'Tesis dirigides': r.tesis,
+                'Punts': r.punts ?? ''
             }));
             const wsDir = XLSX.utils.json_to_sheet(rowsDir);
             XLSX.utils.book_append_sheet(wb, wsDir, 'Per Director');
@@ -715,6 +806,19 @@ async function actualizarKPIPersonasGlobal() {
     }
 }
 
+// Clau de les dades de personal carregades (institut + filtre + període).
+// Serveix per saber si en tornar a la pestanya Personal cal tornar a carregar.
+let personalClau = null;
+let demoPeticio = 0;
+
+function clauPersonalActual() {
+    const org = document.getElementById('orgSelect')?.value || '';
+    const filtre = document.getElementById('filtrePersonalSelect')?.value || 'periode';
+    const slider = document.getElementById('sliderAnios');
+    const rang = (slider && slider.noUiSlider) ? slider.noUiSlider.get().join('-') : '';
+    return `${org}|${filtre}|${rang}`;
+}
+
 async function cargarDemoData() {
     const select = document.getElementById('orgSelect');
     const filtrePersonalSelect = document.getElementById('filtrePersonalSelect');
@@ -723,9 +827,12 @@ async function cargarDemoData() {
     const [desdeRaw, hastaRaw] = document.getElementById('sliderAnios').noUiSlider.get();
     const desde = parseInt(desdeRaw, 10);
     const hasta = parseInt(hastaRaw, 10);
+    const clau = clauPersonalActual();
+    const peticio = ++demoPeticio;
 
     // Si no se selecciona org, limpiamos la tabla y gráficos
     if (!orgVal) {
+        personalClau = clau;
         const rows = [];
         renderDemoTable(rows);
         actualizarKPI(rows);
@@ -746,6 +853,7 @@ async function cargarDemoData() {
         const res = await fetch(`${associationsUrl}?orgUuid=${encodeURIComponent(uuid)}&startDate=${encodeURIComponent(startDate)}&endDate=${encodeURIComponent(endDate)}&filtrePersonal=${encodeURIComponent(filtrePersonal)}`);
         if (!res.ok) throw new Error('endpoint no disponible');
         const data = await res.json();
+        if (peticio !== demoPeticio) return; // s'ha demanat un altre institut mentrestant
 
         // El endpoint devuelve: nombre, empleo_departamento, dedicacion, inicio_instituto, fin_instituto
         function formatNombre(fullName) {
@@ -768,13 +876,16 @@ async function cargarDemoData() {
             };
         });
 
+        personalClau = clau;
         renderDemoTable(rows);
         const rowsFiltrades = filtrarRowsAcademic(rows, filtreAcademic);
         actualizarKPI(rowsFiltrades);
         updateDedicationChart(rowsFiltrades);
         updateRoleChart(rowsFiltrades);
     } catch (e) {
+        if (peticio !== demoPeticio) return;
         // Fallback: tabla vacía para evitar filas sin correspondencia de columnas
+        personalClau = null;
         const rows = [];
         renderDemoTable(rows);
         actualizarKPI(rows);
@@ -804,8 +915,16 @@ function switchTab(tab) {
     activeBtn.classList.add('bg-white', 'text-indigo-700');
 
     if (tab === 'personal') {
-        actualizarKPI(filtrarRowsAcademic(personalDataCompleta, filtreAcademic));
+        if (personalClau !== clauPersonalActual()) {
+            // L'institut, el filtre o el període han canviat des de l'última càrrega
+            actualizarKPIPunts(null, 'Punts personal', '');
+            cargarDemoData();
+        } else {
+            actualizarKPI(filtrarRowsAcademic(personalDataCompleta, filtreAcademic));
+            actualizarKPIPuntsPersonal();
+        }
     } else if (tab === 'ajuts') {
+        actualizarKPIPunts(null, 'Punts', '');
         cargarAjutsData();
     } else if (tab === 'tesis') {
         cargarTesisData();
@@ -1173,7 +1292,10 @@ function renderTesisTable(data) {
             placeholder: 'No hi ha tesis en el període seleccionat.',
             columns: [
                 { title: 'Any', field: 'any', sorter: 'number', hozAlign: 'center', headerHozAlign: 'center', width: 120 },
-                { title: 'Tesis dirigides', field: 'tesis', sorter: 'number', hozAlign: 'center', headerHozAlign: 'center' }
+                { title: 'Tesis dirigides', field: 'tesis', sorter: 'number', hozAlign: 'center', headerHozAlign: 'center' },
+                { title: 'Punts', field: 'punts', sorter: 'number', hozAlign: 'center', headerHozAlign: 'center',
+                  headerTooltip: "Cada tesi val 1 dividit pel nombre de directors; només compta la part dels directors de l'institut",
+                  formatter: (cell) => formatPunts(cell.getValue()), bottomCalc: 'sum', bottomCalcFormatter: (cell) => formatPunts(cell.getValue()) }
             ],
             initialSort: [{ column: 'any', dir: 'asc' }],
         });
@@ -1207,7 +1329,9 @@ function renderDirectorsTable(data) {
             placeholder: 'No hi ha directors en el període seleccionat.',
             columns: [
                 { title: 'Director/a', field: 'nom', sorter: 'string' },
-                { title: 'Tesis dirigides', field: 'tesis', sorter: 'number', hozAlign: 'center', headerHozAlign: 'center', width: 150 }
+                { title: 'Tesis dirigides', field: 'tesis', sorter: 'number', hozAlign: 'center', headerHozAlign: 'center', width: 130 },
+                { title: 'Punts', field: 'punts', sorter: 'number', hozAlign: 'center', headerHozAlign: 'center', width: 90,
+                  formatter: (cell) => formatPunts(cell.getValue()) }
             ],
             initialSort: [{ column: 'nom', dir: 'asc' }],
         });
@@ -1235,8 +1359,11 @@ function buildLlistaHtml(data) {
             data_str = mes ? `${dia}${mes} ${t.any}` : String(t.any);
         }
         const meta = [autors, directors, data_str].filter(Boolean).join(', ');
+        const punts = (t.punts !== undefined && t.punts !== null)
+            ? `<span class="ml-2 inline-flex px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold" title="${t.nDirectorsInstitut ?? '?'} de ${t.nDirectors ?? '?'} directors de l'institut">${formatPunts(t.punts)} punts</span>`
+            : '';
         html += `<div class="py-3">
-            <p class="text-sm font-medium text-slate-800">${titol}</p>
+            <p class="text-sm font-medium text-slate-800">${titol}${punts}</p>
             <p class="text-xs text-slate-500 mt-0.5">${meta}</p>
         </div>`;
     });
@@ -1266,7 +1393,10 @@ function renderLlistaTesis(data) {
     applyLlistaFilter(null, null);
 }
 
+let tesisPeticio = 0;
+
 async function cargarTesisData() {
+    const peticio = ++tesisPeticio;
     const select = document.getElementById('orgSelect');
     const orgVal = select.value;
     const filtrePersonalSelect = document.getElementById('filtrePersonalSelect');
@@ -1284,6 +1414,7 @@ async function cargarTesisData() {
         selectedDirectorUuid = null;
         document.getElementById('tesis-llista-container').innerHTML = '';
         actualizarKPI([]);
+        actualizarKPIPunts(null, 'Punts tesis', '');
         return;
     }
 
@@ -1313,6 +1444,7 @@ async function cargarTesisData() {
         const [dataPerAny, dataDirectors, dataLlista] = await Promise.all([
             resPerAny.json(), resDirectors.json(), resLlista.json()
         ]);
+        if (peticio !== tesisPeticio) return; // s'ha demanat un altre institut mentrestant
 
         if (loadingEl) loadingEl.classList.add('hidden');
         if (wrapperEl) wrapperEl.classList.remove('hidden');
@@ -1321,14 +1453,20 @@ async function cargarTesisData() {
         renderTesisTable(dataPerAny || []);
         renderDirectorsTable(dataDirectors || []);
         renderLlistaTesis(dataLlista || []);
+        const puntsTesis = (dataPerAny || []).reduce((s, r) => s + (Number(r.punts) || 0), 0);
+        const totalTesis = (dataPerAny || []).reduce((s, r) => s + (Number(r.tesis) || 0), 0);
+        actualizarKPIPunts(puntsTesis, `Punts tesis ${desde}-${hasta}`,
+            `${totalTesis} tesis amb algun director de l'institut; cada tesi es divideix pel nombre de directors`);
         await actualizarKPIPersonasGlobal();
     } catch (e) {
+        if (peticio !== tesisPeticio) return;
         if (loadingEl) loadingEl.classList.add('hidden');
         if (wrapperEl) wrapperEl.classList.remove('hidden');
         if (llistaWrapper) llistaWrapper.classList.remove('hidden');
         if (tesisTable) tesisTable.setData([]);
         if (directorsTable) directorsTable.setData([]);
         document.getElementById('tesis-llista-container').innerHTML = '<p class="text-sm text-slate-400 py-4">Error carregant dades.</p>';
+        actualizarKPIPunts(null, 'Punts tesis', '');
         await actualizarKPIPersonasGlobal();
         console.error('Error carregant tesis', e);
     }
@@ -1466,8 +1604,9 @@ window.addEventListener('DOMContentLoaded', async () => {
         filtrePersonalSelect.addEventListener('change', () => {
             clearTimeout(debounceTimer);
             debounceTimer = setTimeout(() => {
+                // A Ajuts el filtre de personal no s'aplica; en tornar a Personal es recarregarà sol
                 if (activeTab === 'tesis') cargarTesisData();
-                else cargarDemoData();
+                else if (activeTab === 'personal') cargarDemoData();
             }, 300);
         });
     }

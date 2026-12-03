@@ -421,6 +421,7 @@
 
             minSimSelect.addEventListener('change', () => { currentPage = 0; fetchProposals(); });
             limitSelect.addEventListener('change', () => { currentPage = 0; fetchProposals(); });
+            document.getElementById('autoApplyEnv').addEventListener('change', () => { currentPage = 0; fetchProposals(); });
             const onlyWithoutRorCheckbox = document.getElementById('filterOnlyWithoutRor');
             if (onlyWithoutRorCheckbox) {
                 onlyWithoutRorCheckbox.addEventListener('change', () => { currentPage = 0; fetchProposals(); });
@@ -474,6 +475,8 @@
                     onlyWithoutCountry: onlyWithoutCountry
                 });
                 if (search) params.append('search', search);
+                // The table shows the chosen environment's data (Test: kraken_test), where the actions write
+                params.append('env', document.getElementById('autoApplyEnv').value);
 
                 const res = await extOrgFetch(`/stats/name-proposals?${params.toString()}`);
                 const data = await res.json();
@@ -644,7 +647,7 @@
                 // Si hi ha un procés anterior, deixem triar entre continuar-lo o començar de zero.
                 let resume = false;
                 try {
-                    const infoRes = await extOrgFetch(`/stats/auto-apply-name/resume-info`);
+                    const infoRes = await extOrgFetch(`/stats/auto-apply-name/resume-info?env=${encodeURIComponent(env)}`);
                     const info = infoRes.ok ? await infoRes.json() : null;
                     if (info && info.available) {
                         resume = confirm(

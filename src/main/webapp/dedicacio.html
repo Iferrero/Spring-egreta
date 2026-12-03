@@ -23,6 +23,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jqueryui/1.13.2/jquery-ui.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/pivottable/2.23.0/pivot.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
     <script src="egreta-modal.js" defer></script>
 <style>
     .tabulator-row.tabulator-selected-row { background-color: #e0e7ff !important; cursor: pointer; }
@@ -78,9 +79,27 @@
                         <div class="text-xs text-slate-400">Total</div>
                         <div id="kpiTotalValue" class="text-lg font-bold text-indigo-600">--</div>
                     </div>
+                    <div id="kpiPuntsBox" class="bg-white p-3 rounded-xl shadow-sm cursor-help">
+                        <div id="kpiPuntsLabel" class="text-xs text-slate-400 whitespace-nowrap">Punts</div>
+                        <div id="kpiPuntsValue" class="text-lg font-bold text-emerald-600">--</div>
+                    </div>
                 </div>
             </div>
         </section>
+
+        <!-- Excel de repartiment de pressupost dels instituts propis -->
+        <div class="flex flex-wrap items-center justify-end gap-2 -mt-3 mb-4">
+            <label for="anyRepartiment" class="text-xs font-bold text-slate-500 uppercase">Any repartiment</label>
+            <input id="anyRepartiment" type="number" min="2019" step="1"
+                class="w-24 border border-slate-300 rounded-lg px-2 py-1.5 text-sm bg-white"
+                title="Personal: any-2. Ingressos i tesis: any-4 a any-2.">
+            <button id="btnExcelRepartiment" type="button" onclick="exportarExcelRepartiment()"
+                class="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg hover:bg-emerald-100 transition shadow-sm active:scale-95 disabled:opacity-50"
+                title="Descarrega el quadre de repartiment de tots els instituts propis amb les dades d'EGRETA">
+                <i class="fa-solid fa-file-excel"></i>
+                <span>Excel repartiment instituts</span>
+            </button>
+        </div>
 
         <!-- Tabs -->
         <div class="mt-4 border-b border-slate-200">
@@ -221,5 +240,12 @@
     </div>
 
     <script src="dedicacio.js"></script>
+    <script src="repartiment-excel.js"></script>
+    <script>
+        (function () {
+            const el = document.getElementById('anyRepartiment');
+            if (el && !el.value) el.value = new Date().getFullYear();
+        })();
+    </script>
 </body>
 </html>

@@ -2314,6 +2314,60 @@ public class StudentThesisController {
         return uuids;
     }
 
+    /**
+     * Criteri de repartiment d'instituts: una tesi val 1 punt, que es divideix pel nombre de
+     * persones directores (no tutores, internes o externes). L'institut només suma la part de les
+     * directores que hi estaven adscrites en el període avaluat.
+     * Afegeix els camps nDirectors, nDirectorsInstitut i punts a cada tesi (abans de cap $unwind).
+     */
+    private List<Document> buildThesisPointsStages(List<String> instituteDirectorUuids) {
+        Document roleText = new Document("$toLower", new Document("$ifNull", Arrays.asList(
+            "$$s.role.term.ca_ES",
+            new Document("$ifNull", Arrays.asList(
+                "$$s.role.term.es_ES",
+                new Document("$ifNull", Arrays.asList("$$s.role.term.en_GB", ""))
+            ))
+        )));
+        Document nonTutorSupervisors = new Document("$filter", new Document()
+            .append("input", new Document("$ifNull", Arrays.asList("$supervisors", List.of())))
+            .append("as", "s")
+            .append("cond", new Document("$not", List.of(
+                new Document("$regexMatch", new Document("input", roleText).append("regex", "tutor"))))));
+        Document supervisorId = new Document("$ifNull", Arrays.asList(
+            "$$s.person.uuid",
+            new Document("$ifNull", Arrays.asList(
+                "$$s.externalPerson.uuid",
+                new Document("$concat", Arrays.asList(
+                    new Document("$ifNull", Arrays.asList("$$s.name.lastName", "")), ", ",
+                    new Document("$ifNull", Arrays.asList("$$s.name.firstName", ""))))
+            ))
+        ));
+        Document directorIds = new Document("$setUnion", Arrays.asList(
+            new Document("$map", new Document("input", nonTutorSupervisors).append("as", "s").append("in", supervisorId)),
+            List.of()));
+
+        Document nInstitut = instituteDirectorUuids == null
+            ? new Document("$size", "$_dirIds")
+            : new Document("$size", new Document("$setIntersection", Arrays.asList("$_dirIds", instituteDirectorUuids)));
+
+        List<Document> stages = new ArrayList<>();
+        stages.add(new Document("$addFields", new Document("_dirIds", directorIds)));
+        stages.add(new Document("$addFields", new Document()
+            .append("nDirectors", new Document("$size", "$_dirIds"))
+            .append("nDirectorsInstitut", nInstitut)));
+        stages.add(new Document("$addFields", new Document("punts", new Document("$cond", Arrays.asList(
+            new Document("$gt", Arrays.asList("$nDirectors", 0)),
+            new Document("$divide", Arrays.asList("$nDirectorsInstitut", "$nDirectors")),
+            0)))));
+        stages.add(new Document("$project", new Document("_dirIds", 0)));
+        return stages;
+    }
+
+    private static double roundPoints(Object value) {
+        double v = value instanceof Number n ? n.doubleValue() : 0d;
+        return Math.round(v * 100d) / 100d;
+    }
+
     @GetMapping("/stats/per-year-institute")
     public List<Map<String, Object>> tesisPerAnyInstitut(
             @RequestParam String orgUuid,
@@ -2338,8 +2392,9 @@ public class StudentThesisController {
             matchConditions.add(new Document("awardDate.year", yearRange));
         }
 
+        List<String> personUuids = null;
         if (orgUuid != null && !orgUuid.isBlank() && !"all".equalsIgnoreCase(orgUuid)) {
-            List<String> personUuids = getDirectorUuidsForOrg(orgUuid, desde, hasta, filtrePersonal);
+            personUuids = getDirectorUuidsForOrg(orgUuid, desde, hasta, filtrePersonal);
             if (personUuids == null || personUuids.isEmpty()) {
                 return List.of();
             }
@@ -2354,10 +2409,12 @@ public class StudentThesisController {
         }
 
         pipeline.add(new Document("$match", new Document("$and", matchConditions)));
+        pipeline.addAll(buildThesisPointsStages(personUuids));
 
-        // Group by year and count theses
+        // Group by year: theses count and distribution points
         pipeline.add(new Document("$group", new Document("_id", "$awardDate.year")
-            .append("tesis", new Document("$sum", 1))));
+            .append("tesis", new Document("$sum", 1))
+            .append("punts", new Document("$sum", "$punts"))));
 
         pipeline.add(new Document("$sort", new Document("_id", 1)));
 
@@ -2370,6 +2427,7 @@ public class StudentThesisController {
             Map<String, Object> row = new LinkedHashMap<>();
             row.put("any", d.get("_id"));
             row.put("tesis", d.getInteger("tesis", 0));
+            row.put("punts", roundPoints(d.get("punts")));
             result.add(row);
         }
         return result;
@@ -2419,6 +2477,8 @@ public class StudentThesisController {
         }
 
         pipeline.add(new Document("$match", new Document("$and", matchConditions)));
+        // nDirectors s'ha de calcular abans de filtrar per institut (inclou directors externs)
+        pipeline.addAll(buildThesisPointsStages(personUuids));
 
         // Unwind supervisors to group by each one
         pipeline.add(new Document("$unwind", "$supervisors"));
@@ -2459,12 +2519,17 @@ public class StudentThesisController {
             .append("supervisorUuid", "$supervisorUuid")
             .append("thesisUuid", "$uuid"))
             .append("lastName", new Document("$first", "$supervisors.name.lastName"))
-            .append("firstName", new Document("$first", "$supervisors.name.firstName"))));
+            .append("firstName", new Document("$first", "$supervisors.name.firstName"))
+            .append("nDirectors", new Document("$first", "$nDirectors"))));
 
         pipeline.add(new Document("$group", new Document("_id", "$_id.supervisorUuid")
             .append("lastName", new Document("$first", "$lastName"))
             .append("firstName", new Document("$first", "$firstName"))
-            .append("tesis", new Document("$sum", 1))));
+            .append("tesis", new Document("$sum", 1))
+            .append("punts", new Document("$sum", new Document("$cond", Arrays.asList(
+                new Document("$gt", Arrays.asList("$nDirectors", 0)),
+                new Document("$divide", Arrays.asList(1, "$nDirectors")),
+                0))))));
 
         pipeline.add(new Document("$sort", new Document("lastName", 1).append("firstName", 1)));
 
@@ -2484,6 +2549,7 @@ public class StudentThesisController {
             row.put("uuid", uuid);
             row.put("nom", nom);
             row.put("tesis", d.getInteger("tesis", 0));
+            row.put("punts", roundPoints(d.get("punts")));
             result.add(row);
         }
         return result;
@@ -2510,8 +2576,9 @@ public class StudentThesisController {
             new Document("type.term.en_GB", new Document("$regex", "doctoral thesis|phd thesis").append("$options", "i"))
         )));
 
+        List<String> personUuids = null;
         if (orgUuid != null && !orgUuid.isBlank() && !"all".equalsIgnoreCase(orgUuid)) {
-            List<String> personUuids = getDirectorUuidsForOrg(orgUuid, desde, hasta, filtrePersonal);
+            personUuids = getDirectorUuidsForOrg(orgUuid, desde, hasta, filtrePersonal);
             if (personUuids == null || personUuids.isEmpty()) {
                 return List.of();
             }
@@ -2533,6 +2600,7 @@ public class StudentThesisController {
         }
 
         pipeline.add(new Document("$match", new Document("$and", matchConditions)));
+        pipeline.addAll(buildThesisPointsStages(personUuids));
 
         pipeline.add(new Document("$unwind", "$supervisors"));
 
@@ -2569,10 +2637,16 @@ public class StudentThesisController {
             .append("any", new Document("$first", "$awardDate.year"))
             .append("mes", new Document("$first", "$awardDate.month"))
             .append("dia", new Document("$first", "$awardDate.day"))
+            .append("punts", new Document("$first", "$punts"))
+            .append("nDirectors", new Document("$first", "$nDirectors"))
+            .append("nDirectorsInstitut", new Document("$first", "$nDirectorsInstitut"))
         ));
 
         pipeline.add(new Document("$project", new Document()
             .append("_id", 0)
+            .append("punts", 1)
+            .append("nDirectors", 1)
+            .append("nDirectorsInstitut", 1)
             .append("titol", 1)
             .append("contributors", 1)
             .append("supervisors", 1)
@@ -2663,6 +2737,9 @@ public class StudentThesisController {
             row.put("any", d.get("any"));
             row.put("mes", d.get("mes"));
             row.put("dia", d.get("dia"));
+            row.put("punts", roundPoints(d.get("punts")));
+            row.put("nDirectors", d.get("nDirectors"));
+            row.put("nDirectorsInstitut", d.get("nDirectorsInstitut"));
             result.add(row);
         }
         return result;

@@ -40,8 +40,13 @@ public class ReconciliationJobRegistry {
         private final File logFile;
 
         public JobState(ReconciliationType type) {
+            this(type, null);
+        }
+
+        /** {@code baseDir} null: the log path is relative to the working directory, as configured in the type. */
+        public JobState(ReconciliationType type, File baseDir) {
             this.type = type;
-            this.logFile = new File(type.getLogFilePath());
+            this.logFile = baseDir == null ? new File(type.getLogFilePath()) : new File(baseDir, type.getLogFilePath());
         }
 
         public Object getLock() {
@@ -60,8 +65,13 @@ public class ReconciliationJobRegistry {
     private final Map<ReconciliationType, JobState> states = new EnumMap<>(ReconciliationType.class);
 
     public ReconciliationJobRegistry() {
+        this(null);
+    }
+
+    /** Writes the job logs under {@code baseDir} (tests use a temporary folder so they never touch the real logs). */
+    public ReconciliationJobRegistry(File baseDir) {
         for (ReconciliationType type : ReconciliationType.values()) {
-            states.put(type, new JobState(type));
+            states.put(type, new JobState(type, baseDir));
         }
     }
 
@@ -112,7 +122,8 @@ public class ReconciliationJobRegistry {
             } else {
                 writeToLogFile(s, header, false);
             }
-            appendLogLine(s, header.trim());
+            // The header is already in the file: only keep it in memory, for the page (it used to be written twice).
+            s.logs.add(header.trim());
             return true;
         }
     }

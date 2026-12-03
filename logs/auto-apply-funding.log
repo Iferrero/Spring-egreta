@@ -1,213 +1,205 @@
-=== INICI DE PROCES AUTO-APLICAR FINANÇAMENT (PROD, Confiança >= 80%) === 2026-11-25T08:34:20.399911100
-S'han trobat 64225 organitzacions sense finançament. Processant en paral·lel (Confiança >= 80%)...
-[08:34:23] S'han trobat 64225 organitzacions sense finançament. Processant en paral·lel (Confiança >= 80%)...
-[OMES] "Agia Sofia" Children's Hospital - Suggeriment: Publica (Font: ror-healthcare-public:https://ror.org/059dpw236-ambiguous, Confiança: 71% - baixa).
-[08:34:35] [OMES] "Agia Sofia" Children's Hospital - Suggeriment: Publica (Font: ror-healthcare-public:https://ror.org/059dpw236-ambiguous, Confiança: 71% - baixa).
-[OMES] "European Society of Endocrinology" (ESE) (UUID: 06fa912f-8f95-4ace-b76a-a6d91974f031) - Sense suggeriment de finançament.
-[08:34:39] [OMES] "European Society of Endocrinology" (ESE) (UUID: 06fa912f-8f95-4ace-b76a-a6d91974f031) - Sense suggeriment de finançament.
-[OMES] "Child Learning" and "Families, early learning and literacy" (UUID: 2bae3c5e-41c2-494a-b936-de7201e3e110) - Sense suggeriment de finançament.
-[08:34:41] [OMES] "Child Learning" and "Families, early learning and literacy" (UUID: 2bae3c5e-41c2-494a-b936-de7201e3e110) - Sense suggeriment de finançament.
-[OMES] "Iusimpresa" Membre del "comitè assessor" (UUID: 17d77eb8-341e-4f65-9b66-413c257f7203) - Sense suggeriment de finançament.
-[08:34:42] [OMES] "Iusimpresa" Membre del "comitè assessor" (UUID: 17d77eb8-341e-4f65-9b66-413c257f7203) - Sense suggeriment de finançament.
-[OMES] #istmo. Red de Patrimonio Cultural en los Países Centroamericanos (UUID: 19c7418e-eff1-4ca1-9cb7-d7b51b644b6e) - Sense suggeriment de finançament.
-[08:34:44] [OMES] #istmo. Red de Patrimonio Cultural en los Países Centroamericanos (UUID: 19c7418e-eff1-4ca1-9cb7-d7b51b644b6e) - Sense suggeriment de finançament.
-[OMES] "1Centre d'Història Conteporània de Catalunya" i "Societat Catalana d'Estudis Històrics" (UUID: 00b162cd-75bd-43d2-80f1-7c38a4511821) - Sense suggeriment de finançament.
-[08:34:47] [OMES] "1Centre d'Història Conteporània de Catalunya" i "Societat Catalana d'Estudis Històrics" (UUID: 00b162cd-75bd-43d2-80f1-7c38a4511821) - Sense suggeriment de finançament.
-[OMES] "El Caso", semanario de sucesos. Una crónica de los procesos de movili (UUID: ba42fc77-6d89-4b35-ad22-cd727a73bcbf) - Sense suggeriment de finançament.
-[08:34:51] [OMES] "El Caso", semanario de sucesos. Una crónica de los procesos de movili (UUID: ba42fc77-6d89-4b35-ad22-cd727a73bcbf) - Sense suggeriment de finançament.
-[ERROR] "Nuovos. Chiara" Hospital - Error: Unresolved compilation problem: 
-	lookupExecutor cannot be resolved to a variable
-
-[08:34:52] [ERROR] "Nuovos. Chiara" Hospital - Error: Unresolved compilation problem: 
-	lookupExecutor cannot be resolved to a variable
-
-[OMES] "Amics de l'Ofici de viure" (UUID: 657a3632-7d67-4803-90ab-2d22a148c8e3) - Sense suggeriment de finançament.
-[08:34:54] [OMES] "Amics de l'Ofici de viure" (UUID: 657a3632-7d67-4803-90ab-2d22a148c8e3) - Sense suggeriment de finançament.
-[OMES] "Centre d'Estudis trobadorescos" (UUID: 7e2e8b5c-bd29-421a-98d2-55682336f840) - Sense suggeriment de finançament.
-[08:35:01] [OMES] "Centre d'Estudis trobadorescos" (UUID: 7e2e8b5c-bd29-421a-98d2-55682336f840) - Sense suggeriment de finançament.
-[OMES] "Juristes sans Frontières" (UUID: 8632ca55-e45e-4ad4-9224-9253ecef96e4) - Sense suggeriment de finançament.
-[08:35:03] [OMES] "Juristes sans Frontières" (UUID: 8632ca55-e45e-4ad4-9224-9253ecef96e4) - Sense suggeriment de finançament.
-[OMES] 'Agência de Notícias dos Direitos da Infância (ANDI) i l'Instituto C&A. (UUID: 134714af-2a05-4cdc-b42c-39570509e63d) - Sense suggeriment de finançament.
-[08:35:04] [OMES] 'Agência de Notícias dos Direitos da Infância (ANDI) i l'Instituto C&A. (UUID: 134714af-2a05-4cdc-b42c-39570509e63d) - Sense suggeriment de finançament.
-[OMES] 'Ciutat de l'Alguer, Assessorat de Cultura' (UUID: ca36f0c3-ec82-49f3-aa56-4d6c0708c96b) - Sense suggeriment de finançament.
-[08:35:04] [OMES] 'Ciutat de l'Alguer, Assessorat de Cultura' (UUID: ca36f0c3-ec82-49f3-aa56-4d6c0708c96b) - Sense suggeriment de finançament.
-[OMES] "Pedagogia de l'Espectacle" (Fundació Torre del Palau) (UUID: 8743a0c9-011b-4bdf-b2c9-44416f9dd3d8) - Sense suggeriment de finançament.
-[08:35:05] [OMES] "Pedagogia de l'Espectacle" (Fundació Torre del Palau) (UUID: 8743a0c9-011b-4bdf-b2c9-44416f9dd3d8) - Sense suggeriment de finançament.
-[OMES] "LES PRINCESSES FRANÇAISES EN ESPAGNE" (UUID: 1410fe02-68b7-4bda-8102-03d7943734dc) - Sense suggeriment de finançament.
-[08:35:07] [OMES] "LES PRINCESSES FRANÇAISES EN ESPAGNE" (UUID: 1410fe02-68b7-4bda-8102-03d7943734dc) - Sense suggeriment de finançament.
-[OMES] 'Commissariat a l'Energie Atomique (CEA)' (UUID: 578ad243-53d9-4e08-99ec-ae4ded63c1b1) - Sense suggeriment de finançament.
-[08:35:08] [OMES] 'Commissariat a l'Energie Atomique (CEA)' (UUID: 578ad243-53d9-4e08-99ec-ae4ded63c1b1) - Sense suggeriment de finançament.
-[OMES] 'European People's Party' (UUID: 4031584c-d7ed-4402-8bbb-3fa9bb5049ad) - Sense suggeriment de finançament.
-[08:35:09] [OMES] 'European People's Party' (UUID: 4031584c-d7ed-4402-8bbb-3fa9bb5049ad) - Sense suggeriment de finançament.
-[OMES] "Full informatiu" (Col·legi Oficial de Pscicòlegs de Catalunya) (UUID: 5a2e9740-8bf7-4f4a-89da-ab0a777d5928) - Sense suggeriment de finançament.
-[08:35:10] [OMES] "Full informatiu" (Col·legi Oficial de Pscicòlegs de Catalunya) (UUID: 5a2e9740-8bf7-4f4a-89da-ab0a777d5928) - Sense suggeriment de finançament.
-[OMES] "Societat d'Estudis literaris" (UUID: 8e86798d-6d84-4dc5-9d90-4bb9907fe8d0) - Sense suggeriment de finançament.
-[08:35:10] [OMES] "Societat d'Estudis literaris" (UUID: 8e86798d-6d84-4dc5-9d90-4bb9907fe8d0) - Sense suggeriment de finançament.
-[OMES] "Centro de Estudi Agricoli Mutigliano". (UUID: 746b71cc-18d5-458a-b360-06d2cd03c107) - Sense suggeriment de finançament.
-[08:35:12] [OMES] "Centro de Estudi Agricoli Mutigliano". (UUID: 746b71cc-18d5-458a-b360-06d2cd03c107) - Sense suggeriment de finançament.
-[ERROR] 'Fundació d'Investigació Santa Creu i Sant Pau' - Error: Unresolved compilation problem: 
-	lookupExecutor cannot be resolved to a variable
-
-[08:35:16] [ERROR] 'Fundació d'Investigació Santa Creu i Sant Pau' - Error: Unresolved compilation problem: 
-	lookupExecutor cannot be resolved to a variable
-
-[ERROR] 'Princeps d'Espanya' Univ. Hospital - Error: Unresolved compilation problem: 
-	lookupExecutor cannot be resolved to a variable
-
-[08:35:17] [ERROR] 'Princeps d'Espanya' Univ. Hospital - Error: Unresolved compilation problem: 
-	lookupExecutor cannot be resolved to a variable
-
-[ERROR] 'Transdisciplinary Concepts and Methods' (TCM) - Error: Unresolved compilation problem: 
-	lookupExecutor cannot be resolved to a variable
-
-[08:35:19] [ERROR] 'Transdisciplinary Concepts and Methods' (TCM) - Error: Unresolved compilation problem: 
-	lookupExecutor cannot be resolved to a variable
-
-[OMES] 'Fed. Pharmaceut. Manufacturers' Assoc. of JAPAN (FPMAJ)' (UUID: 2362b705-9bb4-453b-8d0f-3bf2af201eac) - Sense suggeriment de finançament.
-[08:35:19] [OMES] 'Fed. Pharmaceut. Manufacturers' Assoc. of JAPAN (FPMAJ)' (UUID: 2362b705-9bb4-453b-8d0f-3bf2af201eac) - Sense suggeriment de finançament.
-[OMES] (1995-1996) Programa d'Estudis Catalans Gaspar de Portolà (UUID: 10cb5899-dd0a-4911-8553-91581f857f88) - Sense suggeriment de finançament.
-[08:35:22] [OMES] (1995-1996) Programa d'Estudis Catalans Gaspar de Portolà (UUID: 10cb5899-dd0a-4911-8553-91581f857f88) - Sense suggeriment de finançament.
-[OMES] (AFPC) (UUID: 171b4e7b-93a6-401d-9e0d-236897faa5b7) - Sense suggeriment de finançament.
-[08:35:24] [OMES] (AFPC) (UUID: 171b4e7b-93a6-401d-9e0d-236897faa5b7) - Sense suggeriment de finançament.
-[OMES] (IEEE NPSS) (UUID: ac533277-0c23-4fdd-a48e-840da5342a9b) - Sense suggeriment de finançament.
-[08:35:28] [OMES] (IEEE NPSS) (UUID: ac533277-0c23-4fdd-a48e-840da5342a9b) - Sense suggeriment de finançament.
+=== INICI DE PROCES AUTO-APLICAR FINANÇAMENT (PROD, Confiança >= 80%) === 2026-12-01T12:59:33.329980400
+S'han trobat 24677 organitzacions sense finançament. Processant en paral·lel (Confiança >= 80%)...
+[12:59:35] S'han trobat 24677 organitzacions sense finançament. Processant en paral·lel (Confiança >= 80%)...
+[OMES] "Amics de l'Ofici de viure" - Suggeriment: Privada (Font: local-ai, Confiança: 30% - baixa).
+[12:59:42] [OMES] "Amics de l'Ofici de viure" - Suggeriment: Privada (Font: local-ai, Confiança: 30% - baixa).
+[OMES] "Child Learning" and "Families, early learning and literacy" - Suggeriment: Privada (Font: local-ai, Confiança: 30% - baixa).
+[12:59:42] [OMES] "Child Learning" and "Families, early learning and literacy" - Suggeriment: Privada (Font: local-ai, Confiança: 30% - baixa).
+[OMES] "Iusimpresa" Membre del "comitè assessor" - Suggeriment: Privada (Font: local-ai, Confiança: 30% - baixa).
+[12:59:47] [OMES] "Iusimpresa" Membre del "comitè assessor" - Suggeriment: Privada (Font: local-ai, Confiança: 30% - baixa).
+[OMES] #istmo. Red de Patrimonio Cultural en los Países Centroamericanos - Suggeriment: Privada (Font: local-ai, Confiança: 30% - baixa).
+[12:59:52] [OMES] #istmo. Red de Patrimonio Cultural en los Países Centroamericanos - Suggeriment: Privada (Font: local-ai, Confiança: 30% - baixa).
+[APLICAT] "European Society of Endocrinology" (ESE) -> Privada (Font: wikidata-company:Q5413208, Confiança: 85%)
+[12:59:58] [APLICAT] "European Society of Endocrinology" (ESE) -> Privada (Font: wikidata-company:Q5413208, Confiança: 85%)
+[OMES] (AFPC) - Suggeriment: Unknown (Font: local-ai, Confiança: 20% - baixa).
+[12:59:59] [OMES] (AFPC) - Suggeriment: Unknown (Font: local-ai, Confiança: 20% - baixa).
+[APLICAT] (IEEE NPSS) -> Privada (Font: local-ai, Confiança: 95%)
+[13:00:00] [APLICAT] (IEEE NPSS) -> Privada (Font: local-ai, Confiança: 95%)
+[OMES] "Centre d'Estudis trobadorescos" - Suggeriment: Publica (Font: local-ai, Confiança: 30% - baixa).
+[13:00:04] [OMES] "Centre d'Estudis trobadorescos" - Suggeriment: Publica (Font: local-ai, Confiança: 30% - baixa).
+[APLICAT] "Full informatiu" (Col·legi Oficial de Pscicòlegs de Catalunya) -> Privada (Font: local-ai, Confiança: 80%)
+[13:00:09] [APLICAT] "Full informatiu" (Col·legi Oficial de Pscicòlegs de Catalunya) -> Privada (Font: local-ai, Confiança: 80%)
+[OMES] "El Caso", semanario de sucesos. Una crónica de los procesos de movili - Suggeriment: Privada (Font: local-ai, Confiança: 33% - baixa).
+[13:00:16] [OMES] "El Caso", semanario de sucesos. Una crónica de los procesos de movili - Suggeriment: Privada (Font: local-ai, Confiança: 33% - baixa).
+[OMES] "Juristes sans Frontières" - Suggeriment: Privada (Font: local-ai, Confiança: 60% - baixa).
+[13:00:16] [OMES] "Juristes sans Frontières" - Suggeriment: Privada (Font: local-ai, Confiança: 60% - baixa).
+[OMES] "Centro de Estudi Agricoli Mutigliano". - Suggeriment: Privada (Font: local-ai, Confiança: 30% - baixa).
+[13:00:18] [OMES] "Centro de Estudi Agricoli Mutigliano". - Suggeriment: Privada (Font: local-ai, Confiança: 30% - baixa).
+[OMES] "1Centre d'Història Conteporània de Catalunya" i "Societat Catalana d'Estudis Històrics" - Suggeriment: Publica (Font: local-ai, Confiança: 45% - baixa).
+[13:00:20] [OMES] "1Centre d'Història Conteporània de Catalunya" i "Societat Catalana d'Estudis Històrics" - Suggeriment: Publica (Font: local-ai, Confiança: 45% - baixa).
+[OMES] "LES PRINCESSES FRANÇAISES EN ESPAGNE" - Suggeriment: Privada (Font: local-ai, Confiança: 40% - baixa).
+[13:00:23] [OMES] "LES PRINCESSES FRANÇAISES EN ESPAGNE" - Suggeriment: Privada (Font: local-ai, Confiança: 40% - baixa).
+[OMES] 'Agência de Notícias dos Direitos da Infância (ANDI) i l'Instituto C&A. - Suggeriment: Privada (Font: local-ai, Confiança: 60% - baixa).
+[13:00:26] [OMES] 'Agência de Notícias dos Direitos da Infância (ANDI) i l'Instituto C&A. - Suggeriment: Privada (Font: local-ai, Confiança: 60% - baixa).
+[OMES] 'Transdisciplinary Concepts and Methods' (TCM) - Suggeriment: Privada (Font: local-ai, Confiança: 30% - baixa).
+[13:00:31] [OMES] 'Transdisciplinary Concepts and Methods' (TCM) - Suggeriment: Privada (Font: local-ai, Confiança: 30% - baixa).
+[OMES] "Societat d'Estudis literaris" - Suggeriment: Privada (Font: local-ai, Confiança: 45% - baixa).
+[13:00:31] [OMES] "Societat d'Estudis literaris" - Suggeriment: Privada (Font: local-ai, Confiança: 45% - baixa).
+[OMES] "Pedagogia de l'Espectacle" (Fundació Torre del Palau) - Suggeriment: Privada (Font: local-ai, Confiança: 30% - baixa).
+[13:00:32] [OMES] "Pedagogia de l'Espectacle" (Fundació Torre del Palau) - Suggeriment: Privada (Font: local-ai, Confiança: 30% - baixa).
+[OMES] (1995-1996) Programa d'Estudis Catalans Gaspar de Portolà - Suggeriment: Unknown (Font: local-ai, Confiança: 25% - baixa).
+[13:00:36] [OMES] (1995-1996) Programa d'Estudis Catalans Gaspar de Portolà - Suggeriment: Unknown (Font: local-ai, Confiança: 25% - baixa).
 [OMES] - (UUID: 4089b55d-3539-4a5b-9342-fc265b8b2b09) - Sense suggeriment de finançament.
-[08:35:28] [OMES] - (UUID: 4089b55d-3539-4a5b-9342-fc265b8b2b09) - Sense suggeriment de finançament.
-[OMES] - (UUID: 8a47616a-c929-48d4-bd1a-0909a3d1a720) - Sense suggeriment de finançament.
-[08:35:28] [OMES] - (UUID: 8a47616a-c929-48d4-bd1a-0909a3d1a720) - Sense suggeriment de finançament.
-[ERROR] (Nutreco Group) - Error: Unresolved compilation problem: 
-	lookupExecutor cannot be resolved to a variable
-
-[08:35:30] [ERROR] (Nutreco Group) - Error: Unresolved compilation problem: 
-	lookupExecutor cannot be resolved to a variable
-
-[OMES] - (UUID: dd737089-7332-47ae-aa1f-0b97efe33895) - Sense suggeriment de finançament.
-[08:35:32] [OMES] - (UUID: dd737089-7332-47ae-aa1f-0b97efe33895) - Sense suggeriment de finançament.
-[OMES] (Compte propi) (UUID: 41176f79-f0c9-4485-8f91-386c4512253b) - Sense suggeriment de finançament.
-[08:35:33] [OMES] (Compte propi) (UUID: 41176f79-f0c9-4485-8f91-386c4512253b) - Sense suggeriment de finançament.
-[OMES] - (UUID: 95bccb01-0b99-43a8-952a-594497e248fd) - Sense suggeriment de finançament.
-[08:35:34] [OMES] - (UUID: 95bccb01-0b99-43a8-952a-594497e248fd) - Sense suggeriment de finançament.
-[OMES] - (UUID: 4846468b-6b8e-4ad3-be84-30201ae776b9) - Sense suggeriment de finançament.
-[08:35:36] [OMES] - (UUID: 4846468b-6b8e-4ad3-be84-30201ae776b9) - Sense suggeriment de finançament.
-[OMES] - (UUID: d40b7ba1-4b28-4c89-b21d-40765f3f9bb4) - Sense suggeriment de finançament.
-[08:35:37] [OMES] - (UUID: d40b7ba1-4b28-4c89-b21d-40765f3f9bb4) - Sense suggeriment de finançament.
+[13:00:37] [OMES] - (UUID: 4089b55d-3539-4a5b-9342-fc265b8b2b09) - Sense suggeriment de finançament.
 [OMES] - (UUID: 5b5cf6a2-b81d-41e1-9bac-d27e617b7c9f) - Sense suggeriment de finançament.
-[08:35:37] [OMES] - (UUID: 5b5cf6a2-b81d-41e1-9bac-d27e617b7c9f) - Sense suggeriment de finançament.
-[OMES] -- (UUID: e7019dca-ef11-4da0-939d-85d919b1b53b) - Sense suggeriment de finançament.
-[08:35:39] [OMES] -- (UUID: e7019dca-ef11-4da0-939d-85d919b1b53b) - Sense suggeriment de finançament.
-[OMES] - (UUID: bcb83abe-cb83-49a2-a67d-99abaf8f523c) - Sense suggeriment de finançament.
-[08:35:40] [OMES] - (UUID: bcb83abe-cb83-49a2-a67d-99abaf8f523c) - Sense suggeriment de finançament.
-[OMES] --- (UUID: f77f9f2b-ce92-42ff-a362-f68ad094983a) - Sense suggeriment de finançament.
-[08:35:42] [OMES] --- (UUID: f77f9f2b-ce92-42ff-a362-f68ad094983a) - Sense suggeriment de finançament.
-[OMES] --- (UUID: ae32e3fd-957e-4817-83e1-37ac31657bfe) - Sense suggeriment de finançament.
-[08:35:44] [OMES] --- (UUID: ae32e3fd-957e-4817-83e1-37ac31657bfe) - Sense suggeriment de finançament.
-[OMES] --- (UUID: 2c15190f-0d44-429b-a8ed-961f5d523c6a) - Sense suggeriment de finançament.
-[08:35:45] [OMES] --- (UUID: 2c15190f-0d44-429b-a8ed-961f5d523c6a) - Sense suggeriment de finançament.
-[OMES] --- (UUID: 41487ac8-5140-42f7-8d4b-f81aaf58c3e2) - Sense suggeriment de finançament.
-[08:35:45] [OMES] --- (UUID: 41487ac8-5140-42f7-8d4b-f81aaf58c3e2) - Sense suggeriment de finançament.
-[OMES] - (UUID: 932281e1-6774-41cb-a237-93f28485ad16) - Sense suggeriment de finançament.
-[08:35:46] [OMES] - (UUID: 932281e1-6774-41cb-a237-93f28485ad16) - Sense suggeriment de finançament.
+[13:00:41] [OMES] - (UUID: 5b5cf6a2-b81d-41e1-9bac-d27e617b7c9f) - Sense suggeriment de finançament.
+[OMES] (Compte propi) - Suggeriment: Privada (Font: local-ai, Confiança: 30% - baixa).
+[13:00:43] [OMES] (Compte propi) - Suggeriment: Privada (Font: local-ai, Confiança: 30% - baixa).
 [OMES] - (UUID: 0d274955-71f8-4528-ae01-a53f6bae198b) - Sense suggeriment de finançament.
-[08:35:46] [OMES] - (UUID: 0d274955-71f8-4528-ae01-a53f6bae198b) - Sense suggeriment de finançament.
-[OMES] ---- (UUID: a6dfa6ea-ef82-4df7-a536-6c30cb05294c) - Sense suggeriment de finançament.
-[08:35:48] [OMES] ---- (UUID: a6dfa6ea-ef82-4df7-a536-6c30cb05294c) - Sense suggeriment de finançament.
+[13:00:44] [OMES] - (UUID: 0d274955-71f8-4528-ae01-a53f6bae198b) - Sense suggeriment de finançament.
+[OMES] - (UUID: d40b7ba1-4b28-4c89-b21d-40765f3f9bb4) - Sense suggeriment de finançament.
+[13:00:46] [OMES] - (UUID: d40b7ba1-4b28-4c89-b21d-40765f3f9bb4) - Sense suggeriment de finançament.
+[OMES] - (UUID: dd737089-7332-47ae-aa1f-0b97efe33895) - Sense suggeriment de finançament.
+[13:00:49] [OMES] - (UUID: dd737089-7332-47ae-aa1f-0b97efe33895) - Sense suggeriment de finançament.
+[OMES] - (UUID: 8a47616a-c929-48d4-bd1a-0909a3d1a720) - Sense suggeriment de finançament.
+[13:00:51] [OMES] - (UUID: 8a47616a-c929-48d4-bd1a-0909a3d1a720) - Sense suggeriment de finançament.
+[OMES] - (UUID: 4846468b-6b8e-4ad3-be84-30201ae776b9) - Sense suggeriment de finançament.
+[13:00:54] [OMES] - (UUID: 4846468b-6b8e-4ad3-be84-30201ae776b9) - Sense suggeriment de finançament.
+[OMES] - (UUID: 932281e1-6774-41cb-a237-93f28485ad16) - Sense suggeriment de finançament.
+[13:00:56] [OMES] - (UUID: 932281e1-6774-41cb-a237-93f28485ad16) - Sense suggeriment de finançament.
+[OMES] -- (UUID: e7019dca-ef11-4da0-939d-85d919b1b53b) - Sense suggeriment de finançament.
+[13:00:59] [OMES] -- (UUID: e7019dca-ef11-4da0-939d-85d919b1b53b) - Sense suggeriment de finançament.
 [OMES] --- (UUID: a525ef5b-2e03-49c3-9a24-b59de50321f9) - Sense suggeriment de finançament.
-[08:35:49] [OMES] --- (UUID: a525ef5b-2e03-49c3-9a24-b59de50321f9) - Sense suggeriment de finançament.
+[13:01:00] [OMES] --- (UUID: a525ef5b-2e03-49c3-9a24-b59de50321f9) - Sense suggeriment de finançament.
+[OMES] 02479d3c-68a9-4f58-8bf6-b25866683676 - Suggeriment: Publica (Font: local-ai, Confiança: 20% - baixa).
+[13:01:00] [OMES] 02479d3c-68a9-4f58-8bf6-b25866683676 - Suggeriment: Publica (Font: local-ai, Confiança: 20% - baixa).
+[OMES] 08906 L'Hospitalet de Llobregat - Suggeriment: Publica (Font: local-ai, Confiança: 40% - baixa).
+[13:01:00] [OMES] 08906 L'Hospitalet de Llobregat - Suggeriment: Publica (Font: local-ai, Confiança: 40% - baixa).
+[OMES] - (UUID: bcb83abe-cb83-49a2-a67d-99abaf8f523c) - Sense suggeriment de finançament.
+[13:01:01] [OMES] - (UUID: bcb83abe-cb83-49a2-a67d-99abaf8f523c) - Sense suggeriment de finançament.
+[OMES] 12 - Suggeriment: Privada (Font: local-ai, Confiança: 10% - baixa).
+[13:01:02] [OMES] 12 - Suggeriment: Privada (Font: local-ai, Confiança: 10% - baixa).
+[OMES] - (UUID: 95bccb01-0b99-43a8-952a-594497e248fd) - Sense suggeriment de finançament.
+[13:01:04] [OMES] - (UUID: 95bccb01-0b99-43a8-952a-594497e248fd) - Sense suggeriment de finançament.
+[OMES] --- (UUID: 41487ac8-5140-42f7-8d4b-f81aaf58c3e2) - Sense suggeriment de finançament.
+[13:01:04] [OMES] --- (UUID: 41487ac8-5140-42f7-8d4b-f81aaf58c3e2) - Sense suggeriment de finançament.
+[OMES] 10th European Symposim on biochemical Engineering Science and 6th International forum on Industrial Bioprocesses in collaboration with ACS - Suggeriment: Privada (Font: local-ai, Confiança: 40% - baixa).
+[13:01:04] [OMES] 10th European Symposim on biochemical Engineering Science and 6th International forum on Industrial Bioprocesses in collaboration with ACS - Suggeriment: Privada (Font: local-ai, Confiança: 40% - baixa).
+[OMES] --- (UUID: f77f9f2b-ce92-42ff-a362-f68ad094983a) - Sense suggeriment de finançament.
+[13:01:07] [OMES] --- (UUID: f77f9f2b-ce92-42ff-a362-f68ad094983a) - Sense suggeriment de finançament.
+[OMES] --- (UUID: 2c15190f-0d44-429b-a8ed-961f5d523c6a) - Sense suggeriment de finançament.
+[13:01:11] [OMES] --- (UUID: 2c15190f-0d44-429b-a8ed-961f5d523c6a) - Sense suggeriment de finançament.
 [OMES] --- (UUID: 682a5508-4c03-4dc7-8287-9f01d80d4868) - Sense suggeriment de finançament.
-[08:35:52] [OMES] --- (UUID: 682a5508-4c03-4dc7-8287-9f01d80d4868) - Sense suggeriment de finançament.
+[13:01:14] [OMES] --- (UUID: 682a5508-4c03-4dc7-8287-9f01d80d4868) - Sense suggeriment de finançament.
+[OMES] ---- (UUID: a6dfa6ea-ef82-4df7-a536-6c30cb05294c) - Sense suggeriment de finançament.
+[13:01:16] [OMES] ---- (UUID: a6dfa6ea-ef82-4df7-a536-6c30cb05294c) - Sense suggeriment de finançament.
 [OMES] --- (UUID: 8ee2e2f7-ff78-491b-a4a2-2b1cf76fae2d) - Sense suggeriment de finançament.
-[08:35:54] [OMES] --- (UUID: 8ee2e2f7-ff78-491b-a4a2-2b1cf76fae2d) - Sense suggeriment de finançament.
+[13:01:17] [OMES] --- (UUID: 8ee2e2f7-ff78-491b-a4a2-2b1cf76fae2d) - Sense suggeriment de finançament.
 [OMES] ----- (UUID: 6c947657-71c9-44f1-926a-b403cf5d5f66) - Sense suggeriment de finançament.
-[08:35:58] [OMES] ----- (UUID: 6c947657-71c9-44f1-926a-b403cf5d5f66) - Sense suggeriment de finançament.
-[ERROR] 08906 L'Hospitalet de Llobregat - Error: Unresolved compilation problem: 
-	lookupExecutor cannot be resolved to a variable
-
-[08:35:59] [ERROR] 08906 L'Hospitalet de Llobregat - Error: Unresolved compilation problem: 
-	lookupExecutor cannot be resolved to a variable
-
-[OMES] 12th International Conference on Retinal Proteins (UUID: d336fddf-1893-4bad-b69d-b6643978ae8c) - Sense suggeriment de finançament.
-[08:36:06] [OMES] 12th International Conference on Retinal Proteins (UUID: d336fddf-1893-4bad-b69d-b6643978ae8c) - Sense suggeriment de finançament.
-[OMES] . (UUID: b944d039-3d03-482b-801d-1cf7d93c946f) - Sense suggeriment de finançament.
-[08:36:06] [OMES] . (UUID: b944d039-3d03-482b-801d-1cf7d93c946f) - Sense suggeriment de finançament.
+[13:01:19] [OMES] ----- (UUID: 6c947657-71c9-44f1-926a-b403cf5d5f66) - Sense suggeriment de finançament.
 [OMES] . (UUID: 96dd5394-e9d2-495f-8127-ddced31b9fcb) - Sense suggeriment de finançament.
-[08:36:06] [OMES] . (UUID: 96dd5394-e9d2-495f-8127-ddced31b9fcb) - Sense suggeriment de finançament.
-[OMES] . Conferencia de Decanos y directores de magisterio y educación. Unive (UUID: 9b343361-e19c-4a64-ac4b-c3eb85dceaa4) - Sense suggeriment de finançament.
-[08:36:09] [OMES] . Conferencia de Decanos y directores de magisterio y educación. Unive (UUID: 9b343361-e19c-4a64-ac4b-c3eb85dceaa4) - Sense suggeriment de finançament.
-[ERROR] 12 - Error: Unresolved compilation problem: 
-	lookupExecutor cannot be resolved to a variable
-
-[08:36:10] [ERROR] 12 - Error: Unresolved compilation problem: 
-	lookupExecutor cannot be resolved to a variable
-
-[ERROR] 1st Department of Internal Medicine - Error: Unresolved compilation problem: 
-	lookupExecutor cannot be resolved to a variable
-
-[08:36:11] [ERROR] 1st Department of Internal Medicine - Error: Unresolved compilation problem: 
-	lookupExecutor cannot be resolved to a variable
-
-[ERROR] 1st Medical Department – Haematology - Error: Unresolved compilation problem: 
-	lookupExecutor cannot be resolved to a variable
-
-[08:36:16] [ERROR] 1st Medical Department – Haematology - Error: Unresolved compilation problem: 
-	lookupExecutor cannot be resolved to a variable
-
-[ERROR] 2 - C/o Dipartimento di Fisica - Error: Unresolved compilation problem: 
-	lookupExecutor cannot be resolved to a variable
-
-[08:36:18] [ERROR] 2 - C/o Dipartimento di Fisica - Error: Unresolved compilation problem: 
-	lookupExecutor cannot be resolved to a variable
-
-[OMES] 1st Ibero-american Congress on Chemistry, Biochemistry and Chemical Engineering. 7th  Ibero-american Congress on Chemistry and Chemical Engineering. (UUID: 45b539dc-66f0-4abc-bd11-0e343ca028d6) - Sense suggeriment de finançament.
-[08:36:19] [OMES] 1st Ibero-american Congress on Chemistry, Biochemistry and Chemical Engineering. 7th  Ibero-american Congress on Chemistry and Chemical Engineering. (UUID: 45b539dc-66f0-4abc-bd11-0e343ca028d6) - Sense suggeriment de finançament.
-[OMES] 1st Water and Environment International Conference (UUID: 34fd8fbd-a450-431a-9ef4-fe02d9150f20) - Sense suggeriment de finançament.
-[08:36:19] [OMES] 1st Water and Environment International Conference (UUID: 34fd8fbd-a450-431a-9ef4-fe02d9150f20) - Sense suggeriment de finançament.
-[ERROR] 2425 SE Oak Tree Court - Error: Unresolved compilation problem: 
-	lookupExecutor cannot be resolved to a variable
-
-[08:36:20] [ERROR] 2425 SE Oak Tree Court - Error: Unresolved compilation problem: 
-	lookupExecutor cannot be resolved to a variable
-
-[ERROR] 2nd Department of Internal Medicine - Error: Unresolved compilation problem: 
-	lookupExecutor cannot be resolved to a variable
-
-[08:36:25] [ERROR] 2nd Department of Internal Medicine - Error: Unresolved compilation problem: 
-	lookupExecutor cannot be resolved to a variable
-
-[ERROR] 2nd Department of Medicine with Cardiology and Intensive Care Medicine - Error: Unresolved compilation problem: 
-	lookupExecutor cannot be resolved to a variable
-
-[08:36:29] [ERROR] 2nd Department of Medicine with Cardiology and Intensive Care Medicine - Error: Unresolved compilation problem: 
-	lookupExecutor cannot be resolved to a variable
-
-[OMES] 2nd IEEE Conference on Advances in Magnetics (UUID: 46e508f3-9fb4-412e-b6a3-fc0bb243c1c0) - Sense suggeriment de finançament.
-[08:36:32] [OMES] 2nd IEEE Conference on Advances in Magnetics (UUID: 46e508f3-9fb4-412e-b6a3-fc0bb243c1c0) - Sense suggeriment de finançament.
-[OMES] 2nd International Conference on Community Psychology. (UUID: bf8dbfd0-46b6-41a7-9e86-f347c69606a7) - Sense suggeriment de finançament.
-[08:36:34] [OMES] 2nd International Conference on Community Psychology. (UUID: bf8dbfd0-46b6-41a7-9e86-f347c69606a7) - Sense suggeriment de finançament.
-[OMES] 3 Ciencias (UUID: fc3561b4-3873-4ffb-9e88-b3df1c67df2b) - Sense suggeriment de finançament.
-[08:36:36] [OMES] 3 Ciencias (UUID: fc3561b4-3873-4ffb-9e88-b3df1c67df2b) - Sense suggeriment de finançament.
-[OMES] 14 th European Congress on Biotechnology. (UUID: e43d79c9-64ef-439e-8a58-207d624601ed) - Sense suggeriment de finançament.
-[08:36:37] [OMES] 14 th European Congress on Biotechnology. (UUID: e43d79c9-64ef-439e-8a58-207d624601ed) - Sense suggeriment de finançament.
-[OMES] 31st International Symposium on Remote Sensing of Environment (UUID: fd873be0-283f-4bd9-8a69-8f938eb4ac20) - Sense suggeriment de finançament.
-[08:36:39] [OMES] 31st International Symposium on Remote Sensing of Environment (UUID: fd873be0-283f-4bd9-8a69-8f938eb4ac20) - Sense suggeriment de finançament.
-[OMES] 32.	BFW Unternehmen für Buildung-DGB Bundesvorstand Berlin (UUID: 2c01bb5d-f748-4f3c-a83e-b3dd65a23282) - Sense suggeriment de finançament.
-[08:36:41] [OMES] 32.	BFW Unternehmen für Buildung-DGB Bundesvorstand Berlin (UUID: 2c01bb5d-f748-4f3c-a83e-b3dd65a23282) - Sense suggeriment de finançament.
-[OMES] 33th Meeting de la ESVP (UUID: ced9355a-8f81-4436-9be4-1c6f4ed03c2d) - Sense suggeriment de finançament.
-[08:36:43] [OMES] 33th Meeting de la ESVP (UUID: ced9355a-8f81-4436-9be4-1c6f4ed03c2d) - Sense suggeriment de finançament.
-[OMES] 11th EADI General Conference - Suggeriment: Publica (Font: local-ai:European conference often publicly funded, Confiança: 30% - baixa).
-[08:36:43] [OMES] 11th EADI General Conference - Suggeriment: Publica (Font: local-ai:European conference often publicly funded, Confiança: 30% - baixa).
-[OMES] 36º Feria Internacional del Libro Infantil y Juvenil (FILIJ) (UUID: 24f20f68-8dad-48ea-9726-cc7f08d17cbb) - Sense suggeriment de finançament.
-[08:36:48] [OMES] 36º Feria Internacional del Libro Infantil y Juvenil (FILIJ) (UUID: 24f20f68-8dad-48ea-9726-cc7f08d17cbb) - Sense suggeriment de finançament.
-[OMES] 10th European Symposim on biochemical Engineering Science and 6th International forum on Industrial Bioprocesses in collaboration with ACS (UUID: 7c37c8a0-0201-40bc-9473-482dc53a8f34) - Sense suggeriment de finançament.
-[08:36:48] [OMES] 10th European Symposim on biochemical Engineering Science and 6th International forum on Industrial Bioprocesses in collaboration with ACS (UUID: 7c37c8a0-0201-40bc-9473-482dc53a8f34) - Sense suggeriment de finançament.
-[OMES] 16th Euromicro Conference on Parallel, Distributed and Network-Based Processing (PDP'08) (UUID: 7544e3da-0dd2-4c2e-a58a-f0b5481b3d8b) - Sense suggeriment de finançament.
-[08:36:49] [OMES] 16th Euromicro Conference on Parallel, Distributed and Network-Based Processing (PDP'08) (UUID: 7544e3da-0dd2-4c2e-a58a-f0b5481b3d8b) - Sense suggeriment de finançament.
-[ERROR] 3B Meteo - Error: Unresolved compilation problem: 
-	lookupExecutor cannot be resolved to a variable
-
-[08:36:53] [ERROR] 3B Meteo - Error: Unresolved compilation problem: 
-	lookupExecutor cannot be resolved to a variable
-
-[OMES] 21 Festival Internacional de Cinema de Muntanya i Aventura (UUID: 0b144519-cf6f-4c8e-b713-1e3a6548798f) - Sense suggeriment de finançament.
-[08:36:54] [OMES] 21 Festival Internacional de Cinema de Muntanya i Aventura (UUID: 0b144519-cf6f-4c8e-b713-1e3a6548798f) - Sense suggeriment de finançament.
-[OMES] 02479d3c-68a9-4f58-8bf6-b25866683676 (UUID: 08497a27-9d0f-4656-b37d-c2f099417945) - Sense suggeriment de finançament.
-[08:36:55] [OMES] 02479d3c-68a9-4f58-8bf6-b25866683676 (UUID: 08497a27-9d0f-4656-b37d-c2f099417945) - Sense suggeriment de finançament.
+[13:01:19] [OMES] . (UUID: 96dd5394-e9d2-495f-8127-ddced31b9fcb) - Sense suggeriment de finançament.
+[OMES] --- (UUID: ae32e3fd-957e-4817-83e1-37ac31657bfe) - Sense suggeriment de finançament.
+[13:01:19] [OMES] --- (UUID: ae32e3fd-957e-4817-83e1-37ac31657bfe) - Sense suggeriment de finançament.
+[OMES] . (UUID: b944d039-3d03-482b-801d-1cf7d93c946f) - Sense suggeriment de finançament.
+[13:01:23] [OMES] . (UUID: b944d039-3d03-482b-801d-1cf7d93c946f) - Sense suggeriment de finançament.
+[OMES] . Conferencia de Decanos y directores de magisterio y educación. Unive - Suggeriment: Privada (Font: local-ai, Confiança: 60% - baixa).
+[13:01:25] [OMES] . Conferencia de Decanos y directores de magisterio y educación. Unive - Suggeriment: Privada (Font: local-ai, Confiança: 60% - baixa).
+[OMES] 12th International Conference on Retinal Proteins - Suggeriment: Publica (Font: local-ai, Confiança: 40% - baixa).
+[13:01:36] [OMES] 12th International Conference on Retinal Proteins - Suggeriment: Publica (Font: local-ai, Confiança: 40% - baixa).
+[OMES] 11th EADI General Conference - Suggeriment: Privada (Font: local-ai, Confiança: 20% - baixa).
+[13:01:38] [OMES] 11th EADI General Conference - Suggeriment: Privada (Font: local-ai, Confiança: 20% - baixa).
+[OMES] 16ena Reunió Anual de la SCRITC - Suggeriment: Privada (Font: local-ai, Confiança: 30% - baixa).
+[13:01:48] [OMES] 16ena Reunió Anual de la SCRITC - Suggeriment: Privada (Font: local-ai, Confiança: 30% - baixa).
+[OMES] 1st Department of Internal Medicine - Suggeriment: Publica (Font: local-ai, Confiança: 50% - baixa).
+[13:01:50] [OMES] 1st Department of Internal Medicine - Suggeriment: Publica (Font: local-ai, Confiança: 50% - baixa).
+[OMES] 14 th European Congress on Biotechnology. - Suggeriment: Privada (Font: local-ai, Confiança: 30% - baixa).
+[13:01:53] [OMES] 14 th European Congress on Biotechnology. - Suggeriment: Privada (Font: local-ai, Confiança: 30% - baixa).
+[OMES] 16th Euromicro Conference on Parallel, Distributed and Network-Based Processing (PDP'08) - Suggeriment: Publica (Font: local-ai, Confiança: 35% - baixa).
+[13:01:57] [OMES] 16th Euromicro Conference on Parallel, Distributed and Network-Based Processing (PDP'08) - Suggeriment: Publica (Font: local-ai, Confiança: 35% - baixa).
+[OMES] 1st Ibero-american Congress on Chemistry, Biochemistry and Chemical Engineering. 7th  Ibero-american Congress on Chemistry and Chemical Engineering. - Suggeriment: Publica (Font: local-ai, Confiança: 30% - baixa).
+[13:02:01] [OMES] 1st Ibero-american Congress on Chemistry, Biochemistry and Chemical Engineering. 7th  Ibero-american Congress on Chemistry and Chemical Engineering. - Suggeriment: Publica (Font: local-ai, Confiança: 30% - baixa).
+[OMES] 18 Festival Internacional de Cinema de Muntanya i Aventura - Suggeriment: Publica (Font: local-ai, Confiança: 40% - baixa).
+[13:02:03] [OMES] 18 Festival Internacional de Cinema de Muntanya i Aventura - Suggeriment: Publica (Font: local-ai, Confiança: 40% - baixa).
+[OMES] 1st Medical Department – Haematology - Suggeriment: Unknown (Font: local-ai, Confiança: 20% - baixa).
+[13:02:04] [OMES] 1st Medical Department – Haematology - Suggeriment: Unknown (Font: local-ai, Confiança: 20% - baixa).
+[OMES] 33th Meeting de la ESVP - Suggeriment: Privada (Font: local-ai, Confiança: 30% - baixa).
+[13:02:05] [OMES] 33th Meeting de la ESVP - Suggeriment: Privada (Font: local-ai, Confiança: 30% - baixa).
+[APLICAT] 2 - C/o Dipartimento di Fisica -> Publica (Font: local-ai, Confiança: 80%)
+[13:02:05] [APLICAT] 2 - C/o Dipartimento di Fisica -> Publica (Font: local-ai, Confiança: 80%)
+[OMES] 1st Water and Environment International Conference - Suggeriment: Privada (Font: local-ai, Confiança: 30% - baixa).
+[13:02:10] [OMES] 1st Water and Environment International Conference - Suggeriment: Privada (Font: local-ai, Confiança: 30% - baixa).
+[OMES] 2nd Department of Internal Medicine - Suggeriment: Publica (Font: local-ai, Confiança: 40% - baixa).
+[13:02:15] [OMES] 2nd Department of Internal Medicine - Suggeriment: Publica (Font: local-ai, Confiança: 40% - baixa).
+[OMES] 2n Symposium sobre l¿Ensenyament de les Ciències Naturals - Suggeriment: Privada (Font: local-ai, Confiança: 40% - baixa).
+[13:02:16] [OMES] 2n Symposium sobre l¿Ensenyament de les Ciències Naturals - Suggeriment: Privada (Font: local-ai, Confiança: 40% - baixa).
+[OMES] 2425 SE Oak Tree Court - Suggeriment: Privada (Font: local-ai, Confiança: 40% - baixa).
+[13:02:18] [OMES] 2425 SE Oak Tree Court - Suggeriment: Privada (Font: local-ai, Confiança: 40% - baixa).
+[OMES] 3D Plus - Suggeriment: Privada (Font: local-ai, Confiança: 30% - baixa).
+[13:02:19] [OMES] 3D Plus - Suggeriment: Privada (Font: local-ai, Confiança: 30% - baixa).
+[OMES] 3dMD - Suggeriment: Privada (Font: local-ai, Confiança: 40% - baixa).
+[13:02:20] [OMES] 3dMD - Suggeriment: Privada (Font: local-ai, Confiança: 40% - baixa).
+[OMES] 21 Festival Internacional de Cinema de Muntanya i Aventura - Suggeriment: Privada (Font: local-ai, Confiança: 40% - baixa).
+[13:02:21] [OMES] 21 Festival Internacional de Cinema de Muntanya i Aventura - Suggeriment: Privada (Font: local-ai, Confiança: 40% - baixa).
+[APLICAT] 3DS EXALEAD -> Privada (Font: local-ai, Confiança: 85%)
+[13:02:22] [APLICAT] 3DS EXALEAD -> Privada (Font: local-ai, Confiança: 85%)
+[OMES] 3er, Meeting PRAXIS - Suggeriment: Privada (Font: local-ai, Confiança: 30% - baixa).
+[13:02:23] [OMES] 3er, Meeting PRAXIS - Suggeriment: Privada (Font: local-ai, Confiança: 30% - baixa).
+[OMES] 2nd Department of Medicine with Cardiology and Intensive Care Medicine - Suggeriment: Publica (Font: local-ai, Confiança: 30% - baixa).
+[13:02:23] [OMES] 2nd Department of Medicine with Cardiology and Intensive Care Medicine - Suggeriment: Publica (Font: local-ai, Confiança: 30% - baixa).
+[OMES] 3er. Congreso Internacional de Autocontrol y Seguridad Alimentaria - Suggeriment: Privada (Font: local-ai, Confiança: 40% - baixa).
+[13:02:23] [OMES] 3er. Congreso Internacional de Autocontrol y Seguridad Alimentaria - Suggeriment: Privada (Font: local-ai, Confiança: 40% - baixa).
+[OMES] 2nd IEEE Conference on Advances in Magnetics - Suggeriment: Privada (Font: local-ai, Confiança: 40% - baixa).
+[13:02:23] [OMES] 2nd IEEE Conference on Advances in Magnetics - Suggeriment: Privada (Font: local-ai, Confiança: 40% - baixa).
+[OMES] 3r i 4t Congreso Internacional Multidisciplinar de Investigación
+Educativa (CIMIE) - Suggeriment: Privada (Font: local-ai, Confiança: 40% - baixa).
+[13:02:24] [OMES] 3r i 4t Congreso Internacional Multidisciplinar de Investigación
+Educativa (CIMIE) - Suggeriment: Privada (Font: local-ai, Confiança: 40% - baixa).
+[OMES] 3rd Pan European Days of ENVIRONMENTAL EDUCATION TOWARD SUSTAINABILITY - Suggeriment: Privada (Font: local-ai, Confiança: 20% - baixa).
+[13:02:27] [OMES] 3rd Pan European Days of ENVIRONMENTAL EDUCATION TOWARD SUSTAINABILITY - Suggeriment: Privada (Font: local-ai, Confiança: 20% - baixa).
+[OMES] 43 Congreso de Filósofos Jóvenes - Suggeriment: Publica (Font: local-ai, Confiança: 40% - baixa).
+[13:02:28] [OMES] 43 Congreso de Filósofos Jóvenes - Suggeriment: Publica (Font: local-ai, Confiança: 40% - baixa).
+[OMES] 2nd International Conference on Community Psychology. - Suggeriment: Unknown (Font: local-ai, Confiança: 30% - baixa).
+[13:02:29] [OMES] 2nd International Conference on Community Psychology. - Suggeriment: Unknown (Font: local-ai, Confiança: 30% - baixa).
+[OMES] 4D Technology - Suggeriment: Privada (Font: local-ai, Confiança: 30% - baixa).
+[13:02:32] [OMES] 4D Technology - Suggeriment: Privada (Font: local-ai, Confiança: 30% - baixa).
+[OMES] 3 Ciencias - Suggeriment: Privada (Font: local-ai, Confiança: 30% - baixa).
+[13:02:33] [OMES] 3 Ciencias - Suggeriment: Privada (Font: local-ai, Confiança: 30% - baixa).
+[OMES] 31st International Conference on Legal Knowledge and Information Systems of theFoundation for Legal Knowledge Based Systems (JURIX) - Suggeriment: Privada (Font: local-ai, Confiança: 30% - baixa).
+[13:02:35] [OMES] 31st International Conference on Legal Knowledge and Information Systems of theFoundation for Legal Knowledge Based Systems (JURIX) - Suggeriment: Privada (Font: local-ai, Confiança: 30% - baixa).
+[OMES] 4th International Congress on Autoimmunity - Suggeriment: Privada (Font: local-ai, Confiança: 30% - baixa).
+[13:02:37] [OMES] 4th International Congress on Autoimmunity - Suggeriment: Privada (Font: local-ai, Confiança: 30% - baixa).
+[OMES] 32.	BFW Unternehmen für Buildung-DGB Bundesvorstand Berlin - Suggeriment: Privada (Font: local-ai, Confiança: 30% - baixa).
+[13:02:38] [OMES] 32.	BFW Unternehmen für Buildung-DGB Bundesvorstand Berlin - Suggeriment: Privada (Font: local-ai, Confiança: 30% - baixa).
+[OMES] 31st International Symposium on Remote Sensing of Environment - Suggeriment: Publica (Font: local-ai, Confiança: 20% - baixa).
+[13:02:41] [OMES] 31st International Symposium on Remote Sensing of Environment - Suggeriment: Publica (Font: local-ai, Confiança: 20% - baixa).
+[OMES] 35 escola d'estiu Rosa Sensat - Suggeriment: Privada (Font: local-ai, Confiança: 30% - baixa).
+[13:02:41] [OMES] 35 escola d'estiu Rosa Sensat - Suggeriment: Privada (Font: local-ai, Confiança: 30% - baixa).
+Petició d'aturar el procés rebuda.
+Petició d'aturar el procés rebuda.
+[13:02:44] Petició d'aturar el procés rebuda.
+[OMES] 37 escola d'estiu Rosa Sensat - Suggeriment: Privada (Font: local-ai, Confiança: 40% - baixa).
+[13:02:49] [OMES] 37 escola d'estiu Rosa Sensat - Suggeriment: Privada (Font: local-ai, Confiança: 40% - baixa).
+[OMES] 36º Feria Internacional del Libro Infantil y Juvenil (FILIJ) - Suggeriment: Publica (Font: local-ai, Confiança: 45% - baixa).
+[13:02:52] [OMES] 36º Feria Internacional del Libro Infantil y Juvenil (FILIJ) - Suggeriment: Publica (Font: local-ai, Confiança: 45% - baixa).
+[OMES] 3B Meteo - Suggeriment: Privada (Font: local-ai, Confiança: 30% - baixa).
+[13:02:53] [OMES] 3B Meteo - Suggeriment: Privada (Font: local-ai, Confiança: 30% - baixa).
+[OMES] 3rd Joint Congress of the Portuguese and Spanish Microscopy Societies - Suggeriment: Privada (Font: local-ai, Confiança: 35% - baixa).
+[13:02:54] [OMES] 3rd Joint Congress of the Portuguese and Spanish Microscopy Societies - Suggeriment: Privada (Font: local-ai, Confiança: 35% - baixa).
+[OMES] 37 Cursos Manuel de Falla del Festival Internacional de Música y Danza - Suggeriment: Privada (Font: local-ai, Confiança: 35% - baixa).
+[13:02:54] [OMES] 37 Cursos Manuel de Falla del Festival Internacional de Música y Danza - Suggeriment: Privada (Font: local-ai, Confiança: 35% - baixa).
+[APLICAT] 48ª Congreso de la Sociedad Española de Geriatría y Gerontología -> Privada (Font: local-ai, Confiança: 90%)
+[13:02:57] [APLICAT] 48ª Congreso de la Sociedad Española de Geriatría y Gerontología -> Privada (Font: local-ai, Confiança: 90%)
+[OMES] 44screens - Suggeriment: Privada (Font: local-ai, Confiança: 30% - baixa).
+[13:03:07] [OMES] 44screens - Suggeriment: Privada (Font: local-ai, Confiança: 30% - baixa).
+[APLICAT] 41 Festival Internacional de Cine de San Sebastián -> Publica (Font: local-ai, Confiança: 80%)
+[13:03:09] [APLICAT] 41 Festival Internacional de Cine de San Sebastián -> Publica (Font: local-ai, Confiança: 80%)
+[OMES] 43 Festival Internacional de Cine de San Sebastián - Suggeriment: Publica (Font: local-ai, Confiança: 70% - baixa).
+[13:03:10] [OMES] 43 Festival Internacional de Cine de San Sebastián - Suggeriment: Publica (Font: local-ai, Confiança: 70% - baixa).
+[OMES] 4S. Society for the Social Study of Science - Suggeriment: Privada (Font: local-ai, Confiança: 30% - baixa).
+[13:03:18] [OMES] 4S. Society for the Social Study of Science - Suggeriment: Privada (Font: local-ai, Confiança: 30% - baixa).
+[OMES] 4th Department of Surgery - Suggeriment: Publica (Font: local-ai, Confiança: 40% - baixa).
+[13:03:21] [OMES] 4th Department of Surgery - Suggeriment: Publica (Font: local-ai, Confiança: 40% - baixa).
+[OMES] 4th International Life Cycle Assessment Conference in Latin-America - Suggeriment: Privada (Font: local-ai, Confiança: 30% - baixa).
+[13:03:27] [OMES] 4th International Life Cycle Assessment Conference in Latin-America - Suggeriment: Privada (Font: local-ai, Confiança: 30% - baixa).
+[APLICAT] 510 an initiative of the Netherlands Red Cross -> Privada (Font: local-ai, Confiança: 80%)
+[13:03:29] [APLICAT] 510 an initiative of the Netherlands Red Cross -> Privada (Font: local-ai, Confiança: 80%)
+[OMES] 5. Mitteldeutscher Archäologentag - Suggeriment: Publica (Font: local-ai, Confiança: 40% - baixa).
+[13:03:30] [OMES] 5. Mitteldeutscher Archäologentag - Suggeriment: Publica (Font: local-ai, Confiança: 40% - baixa).
+[OMES] 52ª Edición de la Feria Agraria de San Miguel (Lleida) - Suggeriment: Privada (Font: local-ai, Confiança: 40% - baixa).
+[13:03:39] [OMES] 52ª Edición de la Feria Agraria de San Miguel (Lleida) - Suggeriment: Privada (Font: local-ai, Confiança: 40% - baixa).
+[OMES] 5th Department of Pulmonary Medicine - Suggeriment: Unknown (Font: local-ai, Confiança: 20% - baixa).
+[13:03:46] [OMES] 5th Department of Pulmonary Medicine - Suggeriment: Unknown (Font: local-ai, Confiança: 20% - baixa).
+Proces finalitzat. Total processades: 97, Aplicades: 8
+[13:03:46] Proces finalitzat. Total processades: 97, Aplicades: 8
+Proces finalitzat. Total processades: 97, Aplicades: 8

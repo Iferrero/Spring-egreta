@@ -14,9 +14,13 @@ public class ReconciliationJobRegistryTest {
 
     private ReconciliationJobRegistry registry;
 
+    /** The registry writes its logs here, never into the real logs/ folder. */
+    @org.junit.jupiter.api.io.TempDir
+    java.io.File logDir;
+
     @BeforeEach
     public void setup() {
-        registry = new ReconciliationJobRegistry();
+        registry = new ReconciliationJobRegistry(logDir);
     }
 
     @Test
@@ -66,9 +70,21 @@ public class ReconciliationJobRegistryTest {
     }
 
     @Test
+    public void theRunHeaderIsWrittenOnceToTheLogFile() throws Exception {
+        ReconciliationType type = ReconciliationType.METADATA;
+        registry.startRun(type, "test", 0.95, "AUTO-APPLY METADATA");
+        registry.logMessage(type, "first line");
+
+        String content = java.nio.file.Files.readString(registry.getLogFile(type).toPath());
+        assertEquals(1, content.split("=== INICI DE AUTO-APPLY METADATA", -1).length - 1, content);
+        assertTrue(registry.getProgress(type).toMap().get("logs").toString().contains("=== INICI DE AUTO-APPLY METADATA"),
+            "the header is still shown on the page");
+    }
+
+    @Test
     public void testProgressToMapContract() {
-        ReconciliationType type = ReconciliationType.COUNTRY;
-        registry.startRun(type, "test", 0.95, "AUTO-APPLY COUNTRY");
+        ReconciliationType type = ReconciliationType.METADATA;
+        registry.startRun(type, "test", 0.95, "AUTO-APPLY METADATA");
         registry.setTotal(type, 10);
         registry.incrementProcessed(type);
         registry.incrementApplied(type);

@@ -126,6 +126,16 @@
                             <option value="0.70">70%</option>
                         </select>
                     </div>
+                    <!-- Scope selector: the field of the open tab, or the three at once -->
+                    <div class="flex items-center gap-2">
+                        <label for="autoApplyScope"
+                            class="text-xs font-bold text-slate-500 uppercase tracking-wider">Camps:</label>
+                        <select id="autoApplyScope"
+                            class="px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-indigo-400 text-xs text-slate-700 font-semibold cursor-pointer">
+                            <option value="current" id="autoApplyScopeCurrent">Només país</option>
+                            <option value="all">Tots (país, tipus i finançament)</option>
+                        </select>
+                    </div>
                     <div class="flex gap-3 shrink-0">
                         <button id="btnStartAutoApply"
                             class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-sm font-semibold shadow-sm flex items-center gap-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
@@ -136,7 +146,7 @@
                             disabled>
                             <i class="fa-solid fa-stop"></i> Aturar procés
                         </button>
-                        <a id="btnDownloadAutoLog" href="/external-organizations/stats/auto-apply-country/download-log"
+                        <a id="btnDownloadAutoLog" href="/external-organizations/stats/auto-apply-metadata/download-log"
                             class="px-4 py-2 border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 rounded-xl text-sm font-semibold shadow-sm flex items-center gap-2 transition-colors hidden"
                             download>
                             <i class="fa-solid fa-download"></i> Descarregar Log
@@ -153,7 +163,7 @@
                 </div>
                 <div class="flex justify-between text-xs text-slate-500 mb-4 font-semibold">
                     <span id="autoApplyProgressText">Processant: 0 / 0</span>
-                    <span id="autoApplyAppliedText">Aplicats: 0</span>
+                    <span id="autoApplyAppliedText">Camps aplicats: 0</span>
                 </div>
 
                 <div class="relative">
@@ -1225,13 +1235,9 @@
                     updateAutoApplyTexts();
                     checkAutoApplyStatus();
 
-                    // Check status for the newly selected KPI to see if we need to poll
-                    const metric = getActiveMetric();
-                    apiFetch(`/external-organizations/stats/auto-apply-${metric}/status`)
-                        .then(res => {
-                            if (metric !== getActiveMetric()) return null;
-                            return res.json();
-                        })
+                    // A single job serves every tab: keep polling if it is running
+                    apiFetch(`/external-organizations/stats/auto-apply-metadata/status`)
+                        .then(res => res.json())
                         .then(data => {
                             if (!data) return;
                             if (data.running) {
@@ -1247,7 +1253,7 @@
 
             // Fetch counts individually and update the UI as each one loads
             kpiList.forEach(kpi => {
-                apiFetch(kpi.countEndpoint)
+                apiFetch(kpi.countEndpoint + '?env=' + encodeURIComponent(currentEnv()))
                     .then(async (res) => {
                         if (res.ok) {
                             const data = await res.json();
@@ -1552,7 +1558,7 @@
         }
 
         async function applySuggestedValue(kind, uuid, suggested, buttonEl) {
-            const payload = { uuid: String(uuid || '').trim() };
+            const payload = { uuid: String(uuid || '').trim(), env: currentEnv() };
             let endpoint = '';
 
             if (kind === 'type') {
@@ -1740,6 +1746,7 @@
                 sortDirection: currentSortDirection
             });
             if (search) params.set('buscar', search);
+            params.set('env', currentEnv());
 
             const body = document.getElementById('tableBody');
             body.innerHTML = '<tr><td colspan="8" class="px-6 py-10 text-center text-slate-400 italic">Carregant...</td></tr>';
@@ -1938,7 +1945,23 @@
             return 'country';
         }
 
+        const FIELD_LABELS = { country: 'País', type: 'Tipus', funding: 'Finançament' };
+
+        /** Environment chosen on the page: KPIs, table and every "Aplicar" use it (Test: egretat + kraken_test). */
+        function currentEnv() {
+            const select = document.getElementById('autoApplyEnv');
+            return select && select.value ? select.value : 'prod';
+        }
+
+        /** Fields the next run will fill: the open tab's, or the three. */
+        function getRequestedFields() {
+            const scope = document.getElementById('autoApplyScope');
+            return scope && scope.value === 'all' ? 'country,type,funding' : getActiveMetric();
+        }
+
         function updateAutoApplyTexts() {
+            const scopeCurrent = document.getElementById('autoApplyScopeCurrent');
+            if (scopeCurrent) scopeCurrent.textContent = 'Només ' + FIELD_LABELS[getActiveMetric()].toLowerCase();
             const titleEl = document.getElementById('autoApplyTitle');
             const descEl = document.getElementById('autoApplyDescription') || document.getElementById('autoApplySubtitle');
             const btnDownload = document.getElementById('btnDownloadAutoLog');
@@ -1965,13 +1988,12 @@
             }
 
             if (btnDownload) {
-                btnDownload.href = window.apiUrl('/external-organizations/stats/auto-apply-' + metric + '/download-log');
+                btnDownload.href = window.apiUrl('/external-organizations/stats/auto-apply-metadata/download-log');
             }
         }
 
         function checkAutoApplyStatus() {
-            const metric = getActiveMetric();
-            apiFetch(`/external-organizations/stats/auto-apply-${metric}/status`)
+            apiFetch(`/external-organizations/stats/auto-apply-metadata/status`)
                 .then(res => {
                     if (!res.ok) throw new Error();
                     return res.json();
@@ -2001,6 +2023,7 @@
                         btnStart.disabled = true;
                         btnStop.disabled = false;
                         document.getElementById('autoApplyEnv').disabled = true;
+                        document.getElementById('autoApplyScope').disabled = true;
                         const minConf = document.getElementById('autoApplyMinConfidence');
                         if (minConf) minConf.disabled = true;
                         if (data.confidenceThreshold != null) {
@@ -2013,6 +2036,7 @@
                         btnStart.disabled = false;
                         btnStop.disabled = true;
                         document.getElementById('autoApplyEnv').disabled = false;
+                        document.getElementById('autoApplyScope').disabled = false;
                         const minConf = document.getElementById('autoApplyMinConfidence');
                         if (minConf) minConf.disabled = false;
                         if (autoApplyInterval) {
@@ -2029,8 +2053,13 @@
                     const pct = total > 0 ? Math.round((processed / total) * 100) : 0;
 
                     bar.style.width = pct + '%';
-                    progressTxt.textContent = `Processant: ${processed} / ${total} (${pct}%)`;
-                    appliedTxt.textContent = `Aplicats: ${applied}`;
+                    // The job may be filling other fields than the open tab's: say which
+                    const runFields = Array.isArray(data.fields) ? data.fields : [];
+                    const runLabel = runFields.map(f => FIELD_LABELS[f] || f).join(', ');
+                    progressTxt.textContent = `Processant${runLabel ? ' (' + runLabel + ')' : ''}: ${processed} / ${total} organitzacions (${pct}%)`;
+                    const byField = data.appliedByField || {};
+                    const detail = Object.keys(byField).map(f => `${FIELD_LABELS[f] || f} ${byField[f]}`).join(' · ');
+                    appliedTxt.textContent = `Camps aplicats: ${applied}${detail ? ' (' + detail + ')' : ''}`;
 
                     if (data.logs) {
                         const wasScrolledToBottom = consoleEl.scrollHeight - consoleEl.clientHeight <= consoleEl.scrollTop + 30;
@@ -2044,9 +2073,9 @@
         }
 
         document.getElementById('btnStartAutoApply').addEventListener('click', () => {
-            const metric = getActiveMetric();
+            const fields = getRequestedFields();
             // Si hi ha un procés anterior, deixem triar entre continuar-lo o començar de zero.
-            apiFetch(`/external-organizations/stats/auto-apply-${metric}/resume-info`)
+            apiFetch(`/external-organizations/stats/auto-apply-metadata/resume-info?fields=${fields}&env=${document.getElementById('autoApplyEnv').value}`)
                 .then(res => res.ok ? res.json() : { available: false })
                 .catch(() => ({ available: false }))
                 .then(info => {
@@ -2065,9 +2094,9 @@
         function startAutoApply(resume) {
             const env = document.getElementById('autoApplyEnv').value;
             const confidence = document.getElementById('autoApplyMinConfidence').value;
-            const metric = getActiveMetric();
+            const fields = getRequestedFields();
             const resumeParam = `&resume=${resume ? 'true' : 'false'}`;
-            apiFetch(`/external-organizations/stats/auto-apply-${metric}/start?env=${env}&confidence=${confidence}${resumeParam}`, { method: 'POST' })
+            apiFetch(`/external-organizations/stats/auto-apply-metadata/start?env=${env}&confidence=${confidence}&fields=${fields}${resumeParam}`, { method: 'POST' })
                 .then(res => {
                     if (!res.ok) throw new Error();
                     return res.json();
@@ -2081,6 +2110,7 @@
                         document.getElementById('btnStartAutoApply').disabled = true;
                         document.getElementById('btnStopAutoApply').disabled = false;
                         document.getElementById('autoApplyEnv').disabled = true;
+                        document.getElementById('autoApplyScope').disabled = true;
                         const minConf = document.getElementById('autoApplyMinConfidence');
                         if (minConf) minConf.disabled = true;
                         if (autoApplyInterval) clearInterval(autoApplyInterval);
@@ -2089,15 +2119,14 @@
                     } else if (data.reason === 'previous-run-still-stopping') {
                         showToast('El procés anterior encara està acabant les organitzacions en curs. Torna-ho a provar d\'aquí a uns segons.', 'error');
                     } else {
-                        showToast('No s\'ha pogut iniciar el procés: ' + (data.reason || 'error'), 'error');
+                        showToast('No s\'ha pogut iniciar el procés: ' + (data.detail || data.reason || 'error'), 'error');
                     }
                 })
                 .catch(() => showToast('Error connectant amb el servidor.', 'error'));
         }
 
         document.getElementById('btnStopAutoApply').addEventListener('click', () => {
-            const metric = getActiveMetric();
-            apiFetch(`/external-organizations/stats/auto-apply-${metric}/stop`, { method: 'POST' })
+            apiFetch(`/external-organizations/stats/auto-apply-metadata/stop`, { method: 'POST' })
                 .then(res => {
                     if (!res.ok) throw new Error();
                     return res.json();
@@ -2118,7 +2147,7 @@
         // Check status on load
         updateAutoApplyTexts();
         checkAutoApplyStatus();
-        apiFetch(`/external-organizations/stats/auto-apply-${getActiveMetric()}/status`)
+        apiFetch(`/external-organizations/stats/auto-apply-metadata/status`)
             .then(res => res.json())
             .then(data => {
                 if (data.running) {

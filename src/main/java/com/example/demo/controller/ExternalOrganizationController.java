@@ -206,40 +206,6 @@ public class ExternalOrganizationController {
     @Value("${app.egreta.external-org.timeout-ms:12000}")
     private int egretaExternalOrgTimeoutMs;
 
-    // State variables for auto-apply country process
-    private final Object autoApplyLock = new Object();
-    private boolean autoApplyRunning = false;
-    private boolean autoApplyActive = false;
-    private int autoApplyTotal = 0;
-    private int autoApplyProcessed = 0;
-    private int autoApplyApplied = 0;
-    private double autoApplyConfidenceThreshold = 0.90;
-    private final List<String> autoApplyLogs = new java.util.Vector<>();
-    private final String autoApplyLogFilePath = "logs/auto-apply-country.log";
-
-    // State variables for auto-apply type process
-    private final Object autoApplyTypeLock = new Object();
-    private boolean autoApplyTypeRunning = false;
-    /** Cert des que s'inicia el procés fins que l'última tasca en paral·lel ha acabat (també després d'aturar-lo). */
-    private boolean autoApplyTypeActive = false;
-    private int autoApplyTypeTotal = 0;
-    private int autoApplyTypeProcessed = 0;
-    private int autoApplyTypeApplied = 0;
-    private double autoApplyTypeConfidenceThreshold = 0.90;
-    private final List<String> autoApplyTypeLogs = new java.util.Vector<>();
-    private final String autoApplyTypeLogFilePath = "logs/auto-apply-type.log";
-
-    // State variables for auto-apply funding process
-    private final Object autoApplyFundingLock = new Object();
-    private boolean autoApplyFundingRunning = false;
-    private boolean autoApplyFundingActive = false;
-    private int autoApplyFundingTotal = 0;
-    private int autoApplyFundingProcessed = 0;
-    private int autoApplyFundingApplied = 0;
-    private double autoApplyFundingConfidenceThreshold = 0.90;
-    private final List<String> autoApplyFundingLogs = new java.util.Vector<>();
-    private final String autoApplyFundingLogFilePath = "logs/auto-apply-funding.log";
-
     // State variables for auto-apply name process
     private final Object autoApplyNameLock = new Object();
     private boolean autoApplyNameRunning = false;
@@ -435,9 +401,7 @@ public class ExternalOrganizationController {
     private void startAutoApplyWatchdog() {
         autoApplyWatchdog.scheduleAtFixedRate(() -> {
             try {
-                checkStall("country", autoApplyRunning, autoApplyProcessed, this::logMessage);
-                checkStall("type", autoApplyTypeRunning, autoApplyTypeProcessed, this::logTypeMessage);
-                checkStall("funding", autoApplyFundingRunning, autoApplyFundingProcessed, this::logFundingMessage);
+                checkStall("metadata", metaRunning, metaProcessed.get(), this::logMeta);
                 checkStall("name", autoApplyNameRunning, autoApplyNameProcessed, this::logNameMessage);
                 checkStall("validate", autoValidateRunning, autoValidateProcessed, this::logValidateMessage);
             } catch (Throwable t) {
@@ -499,9 +463,7 @@ public class ExternalOrganizationController {
         // Si l'aplicació s'atura o es reinicia (p. ex. DevTools en recompilar) amb un procés en marxa,
         // el procés mor sense cap missatge. Ho deixem escrit al log perquè es pugui continuar després.
         String msg = "[INTERROMPUT] L'aplicació s'ha aturat o reiniciat amb el procés en marxa. Es pot continuar des d'on s'ha quedat.";
-        try { if (autoApplyRunning) logMessage(msg); } catch (Exception ignored) {}
-        try { if (autoApplyTypeRunning) logTypeMessage(msg); } catch (Exception ignored) {}
-        try { if (autoApplyFundingRunning) logFundingMessage(msg); } catch (Exception ignored) {}
+        try { if (metaRunning) logMeta(msg); } catch (Exception ignored) {}
         try { if (autoApplyNameRunning) logNameMessage(msg); } catch (Exception ignored) {}
         asyncExecutor.shutdown();
         aiExecutor.shutdown();
@@ -822,10 +784,11 @@ public class ExternalOrganizationController {
     // GET /external-organizations/stats/no-country/count
     // -------------------------------------------------------------------------
     @GetMapping("/stats/no-country/count")
-    public Map<String, Long> statsNoCountryCount() {
+    public Map<String, Long> statsNoCountryCount(@RequestParam(defaultValue = "prod") String env) {
+        MongoTemplate db = mongoForEnv(env); // Test -> kraken_test, Producció -> kraken
         Criteria noCountry = missingCountryCriteria();
-        long count = mongoTemplate.count(new Query(noCountry), ExternalOrganization.class);
-        long total = repository.count();
+        long count = db.count(new Query(noCountry), ExternalOrganization.class);
+        long total = db.count(new Query(), ExternalOrganization.class);
         return Map.of("withoutCountry", count, "total", total);
     }
 
@@ -840,7 +803,10 @@ public class ExternalOrganizationController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
             @RequestParam(required = false) String sortBy,
-            @RequestParam(defaultValue = "asc") String sortDirection) {
+            @RequestParam(defaultValue = "asc") String sortDirection,
+            @RequestParam(defaultValue = "prod") String env) {
+
+        MongoTemplate db = mongoForEnv(env); // Test -> kraken_test, Producció -> kraken
 
         Criteria base = missingCountryCriteria();
         Query query = new Query(base);
@@ -857,9 +823,9 @@ public class ExternalOrganizationController {
 
         Sort sort = buildSort(sortBy, sortDirection);
         PageRequest pageable = PageRequest.of(page, size, sort);
-        long total = mongoTemplate.count(Query.of(query).limit(-1).skip(-1), ExternalOrganization.class);
+        long total = db.count(Query.of(query).limit(-1).skip(-1), ExternalOrganization.class);
         query.with(pageable);
-        List<ExternalOrganization> items = mongoTemplate.find(query, ExternalOrganization.class);
+        List<ExternalOrganization> items = db.find(query, ExternalOrganization.class);
         return new PageImpl<>(items, pageable, total);
     }
 
@@ -867,10 +833,11 @@ public class ExternalOrganizationController {
     // GET /external-organizations/stats/no-type/count
     // -------------------------------------------------------------------------
     @GetMapping("/stats/no-type/count")
-    public Map<String, Long> statsNoTypeCount() {
+    public Map<String, Long> statsNoTypeCount(@RequestParam(defaultValue = "prod") String env) {
+        MongoTemplate db = mongoForEnv(env); // Test -> kraken_test, Producció -> kraken
         Criteria noType = missingTypeCriteria();
-        long count = mongoTemplate.count(new Query(noType), ExternalOrganization.class);
-        long total = repository.count();
+        long count = db.count(new Query(noType), ExternalOrganization.class);
+        long total = db.count(new Query(), ExternalOrganization.class);
         return Map.of("withoutType", count, "total", total);
     }
 
@@ -883,7 +850,10 @@ public class ExternalOrganizationController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
             @RequestParam(required = false) String sortBy,
-            @RequestParam(defaultValue = "asc") String sortDirection) {
+            @RequestParam(defaultValue = "asc") String sortDirection,
+            @RequestParam(defaultValue = "prod") String env) {
+
+        MongoTemplate db = mongoForEnv(env); // Test -> kraken_test, Producció -> kraken
 
         Criteria base = missingTypeCriteria();
         Query query = new Query(base);
@@ -900,9 +870,9 @@ public class ExternalOrganizationController {
 
         Sort sort = buildSort(sortBy, sortDirection);
         PageRequest pageable = PageRequest.of(page, size, sort);
-        long total = mongoTemplate.count(Query.of(query).limit(-1).skip(-1), ExternalOrganization.class);
+        long total = db.count(Query.of(query).limit(-1).skip(-1), ExternalOrganization.class);
         query.with(pageable);
-        List<ExternalOrganization> items = mongoTemplate.find(query, ExternalOrganization.class);
+        List<ExternalOrganization> items = db.find(query, ExternalOrganization.class);
         return new PageImpl<>(items, pageable, total);
     }
 
@@ -910,10 +880,11 @@ public class ExternalOrganizationController {
     // GET /external-organizations/stats/no-funding/count
     // -------------------------------------------------------------------------
     @GetMapping("/stats/no-funding/count")
-    public Map<String, Long> statsNoFundingCount() {
+    public Map<String, Long> statsNoFundingCount(@RequestParam(defaultValue = "prod") String env) {
+        MongoTemplate db = mongoForEnv(env); // Test -> kraken_test, Producció -> kraken
         Criteria noFunding = missingFundingCriteria();
-        long count = mongoTemplate.count(new Query(noFunding), ExternalOrganization.class);
-        long total = repository.count();
+        long count = db.count(new Query(noFunding), ExternalOrganization.class);
+        long total = db.count(new Query(), ExternalOrganization.class);
         return Map.of("withoutFunding", count, "total", total);
     }
 
@@ -926,7 +897,10 @@ public class ExternalOrganizationController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
             @RequestParam(required = false) String sortBy,
-            @RequestParam(defaultValue = "asc") String sortDirection) {
+            @RequestParam(defaultValue = "asc") String sortDirection,
+            @RequestParam(defaultValue = "prod") String env) {
+
+        MongoTemplate db = mongoForEnv(env); // Test -> kraken_test, Producció -> kraken
 
         Criteria base = missingFundingCriteria();
         Query query = new Query(base);
@@ -943,9 +917,9 @@ public class ExternalOrganizationController {
 
         Sort sort = buildSort(sortBy, sortDirection);
         PageRequest pageable = PageRequest.of(page, size, sort);
-        long total = mongoTemplate.count(Query.of(query).limit(-1).skip(-1), ExternalOrganization.class);
+        long total = db.count(Query.of(query).limit(-1).skip(-1), ExternalOrganization.class);
         query.with(pageable);
-        List<ExternalOrganization> items = mongoTemplate.find(query, ExternalOrganization.class);
+        List<ExternalOrganization> items = db.find(query, ExternalOrganization.class);
         return new PageImpl<>(items, pageable, total);
     }
 
@@ -1675,6 +1649,10 @@ public class ExternalOrganizationController {
 
     @PostMapping("/stats/apply-suggested-type")
     public Map<String, Object> applySuggestedType(@RequestBody Map<String, String> payload) {
+        // Entorn del selector de la pàgina: Egreta (egretat/egreta) i Mongo (kraken_test/kraken) del mateix entorn.
+        String env = payload == null ? "" : Objects.toString(payload.get("env"), "").trim();
+        String targetEnv = env.isBlank() ? null : env;
+        MongoTemplate db = mongoForEnv(env);
         String uuid = payload == null ? "" : Objects.toString(payload.get("uuid"), "").trim();
         String suggestedTypeUri = payload == null ? "" : Objects.toString(payload.get("suggestedTypeUri"), "").trim();
         String suggestedType = payload == null ? "" : Objects.toString(payload.get("suggestedType"), "").trim();
@@ -1687,7 +1665,7 @@ public class ExternalOrganizationController {
         }
 
         Query q = new Query(Criteria.where("uuid").is(uuid));
-        ExternalOrganization org = mongoTemplate.findOne(q, ExternalOrganization.class);
+        ExternalOrganization org = db.findOne(q, ExternalOrganization.class);
         if (org == null) {
             return Map.of("updated", false, "reason", "organization-not-found", "uuid", uuid);
         }
@@ -1697,7 +1675,7 @@ public class ExternalOrganizationController {
             return Map.of("updated", false, "reason", "type-not-resolved", "uuid", uuid);
         }
 
-        Map<String, Object> egretaSync = syncExternalOrganizationTypeToEgreta(org, updatedType);
+        Map<String, Object> egretaSync = syncExternalOrganizationTypeToEgreta(org, updatedType, targetEnv);
         boolean egretaUpdated = Boolean.TRUE.equals(egretaSync.get("updated"));
         if (!egretaUpdated) {
             return Map.of(
@@ -1709,7 +1687,7 @@ public class ExternalOrganizationController {
         }
 
         org.setType(updatedType);
-        repository.save(org);
+        db.save(org);
         invalidateMetadataCatalogCaches();
 
         Map<String, Object> response = new LinkedHashMap<>();
@@ -1731,7 +1709,8 @@ public class ExternalOrganizationController {
         }
 
         Query q = new Query(Criteria.where("uuid").is(uuid));
-        ExternalOrganization org = mongoTemplate.findOne(q, ExternalOrganization.class);
+        MongoTemplate db = mongoForEnv(targetEnv); // Test -> kraken_test, Producció -> kraken
+        ExternalOrganization org = db.findOne(q, ExternalOrganization.class);
         if (org == null) {
             return Map.of("updated", false, "reason", "organization-not-found", "uuid", uuid);
         }
@@ -1755,7 +1734,7 @@ public class ExternalOrganizationController {
         }
 
         org.setWorkflow(updatedWorkflow);
-        repository.save(org);
+        db.save(org);
 
         return Map.of("updated", true, "uuid", uuid, "workflow", "approved");
     }
@@ -2181,6 +2160,10 @@ public class ExternalOrganizationController {
 
     @PostMapping("/stats/apply-suggested-country")
     public Map<String, Object> applySuggestedCountry(@RequestBody Map<String, String> payload) {
+        // Entorn del selector de la pàgina: Egreta (egretat/egreta) i Mongo (kraken_test/kraken) del mateix entorn.
+        String env = payload == null ? "" : Objects.toString(payload.get("env"), "").trim();
+        String targetEnv = env.isBlank() ? null : env;
+        MongoTemplate db = mongoForEnv(env);
         String uuid = payload == null ? "" : Objects.toString(payload.get("uuid"), "").trim();
         String suggestedCountryUri = payload == null ? "" : Objects.toString(payload.get("suggestedCountryUri"), "").trim();
         String suggestedCountry = payload == null ? "" : Objects.toString(payload.get("suggestedCountry"), "").trim();
@@ -2193,7 +2176,7 @@ public class ExternalOrganizationController {
         }
 
         Query q = new Query(Criteria.where("uuid").is(uuid));
-        ExternalOrganization org = mongoTemplate.findOne(q, ExternalOrganization.class);
+        ExternalOrganization org = db.findOne(q, ExternalOrganization.class);
         if (org == null) {
             return Map.of("updated", false, "reason", "organization-not-found", "uuid", uuid);
         }
@@ -2207,7 +2190,7 @@ public class ExternalOrganizationController {
             return Map.of("updated", false, "reason", "country-not-resolved", "uuid", uuid);
         }
 
-        Map<String, Object> egretaSync = syncExternalOrganizationCountryToEgreta(org, updatedCountry);
+        Map<String, Object> egretaSync = syncExternalOrganizationCountryToEgreta(org, updatedCountry, targetEnv);
         boolean egretaUpdated = Boolean.TRUE.equals(egretaSync.get("updated"));
         if (!egretaUpdated) {
             return Map.of(
@@ -2222,7 +2205,7 @@ public class ExternalOrganizationController {
             org.setAddress(new ExternalOrganization.Address());
         }
         org.getAddress().setCountry(updatedCountry);
-        repository.save(org);
+        db.save(org);
         invalidateMetadataCatalogCaches();
 
         Map<String, Object> response = new LinkedHashMap<>();
@@ -2236,6 +2219,10 @@ public class ExternalOrganizationController {
 
     @PostMapping("/stats/apply-suggested-funding")
     public Map<String, Object> applySuggestedFunding(@RequestBody Map<String, String> payload) {
+        // Entorn del selector de la pàgina: Egreta (egretat/egreta) i Mongo (kraken_test/kraken) del mateix entorn.
+        String env = payload == null ? "" : Objects.toString(payload.get("env"), "").trim();
+        String targetEnv = env.isBlank() ? null : env;
+        MongoTemplate db = mongoForEnv(env);
         String uuid = payload == null ? "" : Objects.toString(payload.get("uuid"), "").trim();
         String suggestedFundingUri = payload == null ? "" : Objects.toString(payload.get("suggestedFundingUri"), "").trim();
         String suggestedFunding = payload == null ? "" : Objects.toString(payload.get("suggestedFunding"), "").trim();
@@ -2256,12 +2243,12 @@ public class ExternalOrganizationController {
         }
 
         Query q = new Query(Criteria.where("uuid").is(uuid));
-        ExternalOrganization org = mongoTemplate.findOne(q, ExternalOrganization.class);
+        ExternalOrganization org = db.findOne(q, ExternalOrganization.class);
         if (org == null) {
             return Map.of("updated", false, "reason", "organization-not-found", "uuid", uuid);
         }
 
-        Map<String, Object> egretaSync = syncExternalOrganizationFundingToEgreta(org, normalizedFunding);
+        Map<String, Object> egretaSync = syncExternalOrganizationFundingToEgreta(org, normalizedFunding, targetEnv);
         boolean egretaUpdated = Boolean.TRUE.equals(egretaSync.get("updated"));
         if (!egretaUpdated) {
             return Map.of(
@@ -2273,7 +2260,7 @@ public class ExternalOrganizationController {
         }
 
         applyFundingToKeywordGroups(org, normalizedFunding);
-        repository.save(org);
+        db.save(org);
 
         Map<String, Object> response = new LinkedHashMap<>();
         response.put("updated", true);
@@ -2682,7 +2669,8 @@ public class ExternalOrganizationController {
         }
 
         Query q = new Query(Criteria.where("uuid").is(uuid));
-        ExternalOrganization org = mongoTemplate.findOne(q, ExternalOrganization.class);
+        MongoTemplate db = mongoForEnv(env); // Test -> kraken_test, Producció -> kraken
+        ExternalOrganization org = db.findOne(q, ExternalOrganization.class);
         if (org == null) {
             return Map.of("updated", false, "reason", "organization-not-found", "uuid", uuid);
         }
@@ -2750,7 +2738,7 @@ public class ExternalOrganizationController {
             org.getAddress().setCountry(updatedCountry);
         }
 
-        repository.save(org);
+        db.save(org);
         if (updatedCountry != null || nameToApply != null) {
             invalidateMetadataCatalogCaches();
         }
@@ -8476,336 +8464,549 @@ public class ExternalOrganizationController {
     }
 
     // =========================================================================
-    // Auto-apply Country suggest & apply feature
+    // Auto-aplicar metadades: país, tipus i finançament en un sol procés.
+    // Cada organització es consulta una sola vegada a les fonts (ROR, Scopus, OpenAlex, IA...) per a tots els camps
+    // demanats que li falten, i cada camp s'aplica per separat si supera la confiança. Substitueix els tres processos
+    // separats (que preguntaven fins a tres cops per la mateixa organització).
     // =========================================================================
 
-    private void startAutoApplyRun(String env, double confidence, boolean resume) {
-        if (!resume) {
-            clearProcessed(autoApplyCountryProcessedFilePath);
+    private final Object metaLock = new Object();
+    /** Cert mentre el procés accepta feina nova (fals en demanar d'aturar-lo). */
+    private volatile boolean metaRunning = false;
+    /** Cert des que s'inicia fins que l'última tasca en paral·lel ha acabat (també després d'aturar-lo). */
+    private boolean metaActive = false;
+    private volatile java.util.Set<MetadataAutoApplyPlanner.Field> metaFields =
+        java.util.EnumSet.allOf(MetadataAutoApplyPlanner.Field.class);
+    private final java.util.concurrent.atomic.AtomicInteger metaProcessed = new java.util.concurrent.atomic.AtomicInteger();
+    private final Map<MetadataAutoApplyPlanner.Field, java.util.concurrent.atomic.AtomicInteger> metaAppliedByField =
+        new java.util.EnumMap<>(MetadataAutoApplyPlanner.Field.class);
+    {
+        for (MetadataAutoApplyPlanner.Field f : MetadataAutoApplyPlanner.Field.values()) {
+            metaAppliedByField.put(f, new java.util.concurrent.atomic.AtomicInteger());
         }
-        synchronized(autoApplyLock) {
-            autoApplyRunning = true;
-            autoApplyTotal = 0;
-            autoApplyProcessed = 0;
-            autoApplyApplied = 0;
-            autoApplyConfidenceThreshold = confidence;
-            autoApplyLogs.clear();
-        }
-        
+    }
+    /** Només s'usa si no hi ha ReconciliationJobRegistry (proves): el registre és qui guarda i escriu el log. */
+    private final List<String> metaFallbackLogs = new java.util.Vector<>();
+
+    private static String processedFilePath(MetadataAutoApplyPlanner.Field f, String env) {
+        return MetadataAutoApplyPlanner.processedFile(f, env);
+    }
+
+    /** Client of the main Mongo server, to reach kraken_test (the default MongoTemplate is bound to kraken). */
+    @Autowired(required = false)
+    @Qualifier("mongoClient")
+    private com.mongodb.client.MongoClient mongoClient;
+
+    private final Map<String, MongoTemplate> mongoByDatabase = new ConcurrentHashMap<>();
+
+    /**
+     * Mongo the job reads and writes for an environment: kraken_test for Test, kraken for Production. The Egreta it
+     * syncs with follows the same environment (egretat / egreta), so both stay consistent.
+     */
+    /**
+     * Null when the environment's database can be used; otherwise the "not started" answer for a job's start
+     * endpoint. Better not to start than to write where it does not belong.
+     */
+    private Map<String, Object> envDatabaseProblem(String env) {
         try {
-            java.io.File file = new java.io.File(autoApplyLogFilePath);
-            java.io.File parent = file.getParentFile();
-            if (parent != null && !parent.exists()) {
-                parent.mkdirs();
+            MongoTemplate db = mongoForEnv(env);
+            if (!db.collectionExists(ExternalOrganization.class)) {
+                return Map.of("started", false, "reason", "no-collection",
+                    "detail", "La base de dades " + db.getDb().getName() + " no té la col·lecció ExternalOrganizations");
             }
-            java.nio.file.Files.writeString(
-                file.toPath(), 
-                (resume ? System.lineSeparator() + "=== CONTINUACIO DE PROCES AUTO-APLICAR PAIS (" : "=== INICI DE PROCES AUTO-APLICAR PAIS (") + (env == null ? "DEFAULT" : env.toUpperCase()) + ", Confiança >= " + Math.round(confidence * 100) + "%) === " + java.time.LocalDateTime.now() + System.lineSeparator(), 
-                java.nio.file.StandardOpenOption.CREATE, 
-                resume ? java.nio.file.StandardOpenOption.APPEND : java.nio.file.StandardOpenOption.TRUNCATE_EXISTING
-            );
+            return null;
         } catch (Exception e) {
-            System.err.println("Error initializing auto-apply log file: " + e.getMessage());
+            return Map.of("started", false, "reason", "no-database", "detail", String.valueOf(e.getMessage()));
         }
     }
 
-    private synchronized void writeLogToFile(String line) {
-        try {
-            java.io.File file = new java.io.File(autoApplyLogFilePath);
-            java.io.File parent = file.getParentFile();
-            if (parent != null && !parent.exists()) {
-                parent.mkdirs();
-            }
-            java.nio.file.Files.writeString(
-                file.toPath(), 
-                line + System.lineSeparator(), 
-                java.nio.file.StandardOpenOption.CREATE, 
-                java.nio.file.StandardOpenOption.APPEND
-            );
-        } catch (Exception e) {
-            System.err.println("Error writing to auto-apply log file: " + e.getMessage());
+    private MongoTemplate mongoForEnv(String env) {
+        String dbName = MetadataAutoApplyPlanner.databaseFor(env);
+        if (dbName.equals(mongoTemplate.getDb().getName())) {
+            return mongoTemplate;
         }
+        if (mongoClient == null) {
+            throw new IllegalStateException("No hi ha client de MongoDB per accedir a " + dbName);
+        }
+        return mongoByDatabase.computeIfAbsent(dbName, d -> new MongoTemplate(mongoClient, d));
     }
 
-    private void logMessage(String message) {
-        if (reconciliationJobRegistry != null) {
-            reconciliationJobRegistry.logMessage(ReconciliationType.COUNTRY, message);
-        }
+    private Criteria missingCriteria(MetadataAutoApplyPlanner.Field f) {
+        return switch (f) {
+            case COUNTRY -> missingCountryCriteria();
+            case TYPE -> missingTypeCriteria();
+            case FUNDING -> missingFundingCriteria();
+        };
+    }
+
+    private static String fieldsLabel(java.util.Set<MetadataAutoApplyPlanner.Field> fields) {
+        return fields.stream().map(MetadataAutoApplyPlanner.Field::label).collect(Collectors.joining(", "));
+    }
+
+    private void logMeta(String message) {
         String formatted = "[" + java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm:ss")) + "] " + message;
-        autoApplyLogs.add(formatted);
-        writeLogToFile(formatted);
+        if (reconciliationJobRegistry != null) {
+            // El registre guarda la línia en memòria i l'escriu al fitxer (una sola vegada).
+            reconciliationJobRegistry.logMessage(ReconciliationType.METADATA, formatted);
+        } else {
+            metaFallbackLogs.add(formatted);
+        }
     }
 
-    private void executeAutoApplyCountry(String env, double confidenceThreshold, boolean resume) {
+    private static MetadataAutoApplyPlanner.Suggestion toSuggestion(String label, double confidence, String reason) {
+        return (label == null || label.isBlank()) ? null : new MetadataAutoApplyPlanner.Suggestion(label, confidence, reason);
+    }
+
+    private static Map<MetadataAutoApplyPlanner.Field, MetadataAutoApplyPlanner.Suggestion> toSuggestions(MetadataInferenceResult r) {
+        Map<MetadataAutoApplyPlanner.Field, MetadataAutoApplyPlanner.Suggestion> out =
+            new java.util.EnumMap<>(MetadataAutoApplyPlanner.Field.class);
+        if (r == null) return out;
+        if (r.country() != null) {
+            MetadataAutoApplyPlanner.Suggestion s = toSuggestion(r.country().countryLabel(), r.country().confidence(), r.country().reason());
+            if (s != null) out.put(MetadataAutoApplyPlanner.Field.COUNTRY, s);
+        }
+        if (r.type() != null) {
+            MetadataAutoApplyPlanner.Suggestion s = toSuggestion(r.type().typeLabel(), r.type().confidence(), r.type().reason());
+            if (s != null) out.put(MetadataAutoApplyPlanner.Field.TYPE, s);
+        }
+        if (r.funding() != null) {
+            MetadataAutoApplyPlanner.Suggestion s = toSuggestion(r.funding().fundingLabel(), r.funding().confidence(), r.funding().reason());
+            if (s != null) out.put(MetadataAutoApplyPlanner.Field.FUNDING, s);
+        }
+        return out;
+    }
+
+    private MetadataAutoApplyPlanner.Suggestion scopusCountrySuggestion(String name) {
+        if (scopusAffiliationService == null) return null;
+        try {
+            com.example.demo.service.ScopusAffiliationService.ScopusAffiliationInfo scopusInfo =
+                scopusAffiliationService.findAffiliation(com.example.demo.curation.util.OrgNameCleaner.forLookup(name));
+            if (scopusInfo != null && scopusInfo.country() != null && !scopusInfo.country().isBlank()) {
+                return new MetadataAutoApplyPlanner.Suggestion(scopusInfo.country(), 0.95, "scopus-affiliation-match");
+            }
+        } catch (Exception e) {
+            log.debug("Scopus auto-apply check skipped for '{}': {}", name, e.getMessage());
+        }
+        return null;
+    }
+
+    /** El camp encara està buit? (algú el pot haver omplert a mà mentre el procés, que dura hores, anava fent) */
+    private boolean stillMissing(MongoTemplate db, String uuid, MetadataAutoApplyPlanner.Field f) {
+        return db.exists(
+            new Query(new Criteria().andOperator(Criteria.where("uuid").is(uuid), missingCriteria(f))),
+            ExternalOrganization.class);
+    }
+
+    private void countApplied(MetadataAutoApplyPlanner.Field f) {
+        metaAppliedByField.get(f).incrementAndGet();
+        if (reconciliationJobRegistry != null) {
+            reconciliationJobRegistry.incrementApplied(ReconciliationType.METADATA);
+        }
+    }
+
+    private void applyCountry(MongoTemplate db, ExternalOrganization org, String name, MetadataAutoApplyPlanner.Suggestion s, String env) {
+        String suggestedCountry = s.label();
+        String suggestedCountryUri = resolveCountryUriByLabel(suggestedCountry);
+        ExternalOrganization.UriTerm updatedCountry = resolveCountryUriTermFromPayload(
+            suggestedCountryUri,
+            suggestedCountry,
+            org.getAddress() == null ? null : org.getAddress().getCountry()
+        );
+        if (updatedCountry == null) {
+            logMeta("[ERROR] " + name + " · País - No s'ha pogut resoldre el país suggerit: " + suggestedCountry);
+            return;
+        }
+        Map<String, Object> egretaSync = syncExternalOrganizationCountryToEgreta(org, updatedCountry, env);
+        if (!Boolean.TRUE.equals(egretaSync.get("updated"))) {
+            logMeta("[ERROR] " + name + " · País - Error de sincronitzacio amb Egreta: " + egretaSync.get("reason"));
+            return;
+        }
+        if (org.getAddress() == null) {
+            org.setAddress(new ExternalOrganization.Address());
+        }
+        org.getAddress().setCountry(updatedCountry);
+        db.save(org);
+        countApplied(MetadataAutoApplyPlanner.Field.COUNTRY);
+        logMeta("[APLICAT] " + name + " · País -> " + suggestedCountry + " (Font: " + s.reason() + ", Confiança: " + Math.round(s.confidence() * 100) + "%)");
+    }
+
+    private void applyType(MongoTemplate db, ExternalOrganization org, String name, String nameKey, MetadataAutoApplyPlanner.Suggestion s, String env,
+                           Map<String, ExternalOrganization.UriTerm> typeByName) {
+        String suggestedType = s.label();
+        ExternalOrganization.UriTerm updatedType = resolveTypeUriTermFromPayload(null, suggestedType, org.getType());
+        if (updatedType == null) {
+            logMeta("[ERROR] " + name + " · Tipus - No s'ha pogut resoldre el tipus suggerit: " + suggestedType);
+            return;
+        }
+        Map<String, Object> egretaSync = syncExternalOrganizationTypeToEgreta(org, updatedType, env);
+        if (!Boolean.TRUE.equals(egretaSync.get("updated"))) {
+            logMeta("[ERROR] " + name + " · Tipus - Error de sincronitzacio amb Egreta: " + egretaSync.get("reason"));
+            return;
+        }
+        org.setType(updatedType);
+        db.save(org);
+        if (typeByName != null && !nameKey.isEmpty() && updatedType.getUri() != null && !updatedType.getUri().isBlank()) {
+            typeByName.putIfAbsent(nameKey, updatedType);
+        }
+        countApplied(MetadataAutoApplyPlanner.Field.TYPE);
+        logMeta("[APLICAT] " + name + " · Tipus -> " + suggestedType + " (Font: " + s.reason() + ", Confiança: " + Math.round(s.confidence() * 100) + "%)");
+    }
+
+    /** Tipus ja assignat a una altra organització amb el mateix nom (sense ambigüitat): es reutilitza sense consultar fonts. */
+    private void applyKnownType(MongoTemplate db, ExternalOrganization org, String name, ExternalOrganization.UriTerm knownType, String env) {
+        Map<String, Object> egretaSync = syncExternalOrganizationTypeToEgreta(org, knownType, env);
+        if (!Boolean.TRUE.equals(egretaSync.get("updated"))) {
+            logMeta("[ERROR] " + name + " · Tipus - Error de sincronitzacio amb Egreta: " + egretaSync.get("reason"));
+            return;
+        }
+        org.setType(knownType);
+        db.save(org);
+        countApplied(MetadataAutoApplyPlanner.Field.TYPE);
+        logMeta("[APLICAT] " + name + " · Tipus -> " + knownType.getEffectiveTerm() + " (Font: mateix nom ja classificat, sense consulta a les fonts)");
+    }
+
+    private void applyFunding(MongoTemplate db, ExternalOrganization org, String name, MetadataAutoApplyPlanner.Suggestion s, String env) {
+        String suggestedFunding = s.label();
+        String normalizedFunding = resolveModelFundingLabel(suggestedFunding);
+        if (normalizedFunding.isBlank()) {
+            logMeta("[ERROR] " + name + " · Finançament - No s'ha pogut resoldre el finançament suggerit: " + suggestedFunding);
+            return;
+        }
+        Map<String, Object> egretaSync = syncExternalOrganizationFundingToEgreta(org, normalizedFunding, env);
+        if (!Boolean.TRUE.equals(egretaSync.get("updated"))) {
+            logMeta("[ERROR] " + name + " · Finançament - Error de sincronitzacio amb Egreta: " + egretaSync.get("reason"));
+            return;
+        }
+        applyFundingToKeywordGroups(org, normalizedFunding);
+        db.save(org);
+        countApplied(MetadataAutoApplyPlanner.Field.FUNDING);
+        logMeta("[APLICAT] " + name + " · Finançament -> " + suggestedFunding + " (Font: " + s.reason() + ", Confiança: " + Math.round(s.confidence() * 100) + "%)");
+    }
+
+    private void executeAutoApplyMetadata(String env, double confidenceThreshold, boolean resume,
+                                          java.util.Set<MetadataAutoApplyPlanner.Field> fields) {
         asyncExecutor.submit(() -> {
             try {
-                Query query = new Query(missingCountryCriteria()).with(buildNameSort());
+                MongoTemplate db = mongoForEnv(env);
+                logMeta("Base de dades: " + db.getDb().getName() + " · Egreta: " + ("test".equalsIgnoreCase(env) ? "egretat (test)" : "egreta (producció)"));
+                // Organitzacions a les quals falta algun dels camps demanats, i quins camps falten a cadascuna.
+                Map<MetadataAutoApplyPlanner.Field, java.util.Set<String>> missingUuids =
+                    new java.util.EnumMap<>(MetadataAutoApplyPlanner.Field.class);
+                List<Criteria> anyMissing = new ArrayList<>();
+                for (MetadataAutoApplyPlanner.Field f : fields) {
+                    Query q = new Query(missingCriteria(f));
+                    q.fields().include("uuid");
+                    java.util.Set<String> uuids = new java.util.HashSet<>();
+                    for (ExternalOrganization o : db.find(q, ExternalOrganization.class)) {
+                        if (o.getUuid() != null) uuids.add(o.getUuid());
+                    }
+                    missingUuids.put(f, uuids);
+                    anyMissing.add(missingCriteria(f));
+                    logMeta("Organitzacions sense " + f.label().toLowerCase() + ": " + uuids.size());
+                }
+
+                Query query = new Query(new Criteria().orOperator(anyMissing.toArray(new Criteria[0]))).with(buildNameSort());
                 query.fields().include("uuid").include("name").include("displayName");
-                List<ExternalOrganization> orgs = mongoTemplate.find(query, ExternalOrganization.class);
+                List<ExternalOrganization> orgs = db.find(query, ExternalOrganization.class);
                 orgs.sort(Comparator.comparing(this::extractOrgName, String.CASE_INSENSITIVE_ORDER));
                 java.util.Set<String> seenUuids = new java.util.HashSet<>();
-                orgs.removeIf(o -> o.getUuid() != null && !seenUuids.add(o.getUuid()));
+                orgs.removeIf(o -> o.getUuid() == null || !seenUuids.add(o.getUuid()));
+
+                Map<MetadataAutoApplyPlanner.Field, java.util.Set<String>> processedUuids =
+                    new java.util.EnumMap<>(MetadataAutoApplyPlanner.Field.class);
+                for (MetadataAutoApplyPlanner.Field f : fields) {
+                    processedUuids.put(f, resume ? readProcessedUuids(processedFilePath(f, env)) : java.util.Set.of());
+                }
+
+                // Camps a avaluar per organització (en reprendre, només els que encara no s'havien avaluat).
+                Map<String, java.util.Set<MetadataAutoApplyPlanner.Field>> toEvaluate = new java.util.HashMap<>();
                 int alreadyDone = 0;
+                for (ExternalOrganization o : orgs) {
+                    java.util.Set<MetadataAutoApplyPlanner.Field> missing = java.util.EnumSet.noneOf(MetadataAutoApplyPlanner.Field.class);
+                    java.util.Set<MetadataAutoApplyPlanner.Field> done = java.util.EnumSet.noneOf(MetadataAutoApplyPlanner.Field.class);
+                    for (MetadataAutoApplyPlanner.Field f : fields) {
+                        if (missingUuids.get(f).contains(o.getUuid())) missing.add(f);
+                        if (processedUuids.get(f).contains(o.getUuid())) done.add(f);
+                    }
+                    java.util.Set<MetadataAutoApplyPlanner.Field> eval = MetadataAutoApplyPlanner.fieldsToEvaluate(fields, missing, done);
+                    if (eval.isEmpty()) alreadyDone++;
+                    else toEvaluate.put(o.getUuid(), eval);
+                }
+                int total = orgs.size();
+                orgs.removeIf(o -> !toEvaluate.containsKey(o.getUuid()));
                 if (resume) {
-                    java.util.Set<String> done = readProcessedUuids(autoApplyCountryProcessedFilePath);
-                    int before = orgs.size();
-                    orgs.removeIf(o -> o.getUuid() != null && done.contains(o.getUuid()));
-                    alreadyDone = before - orgs.size();
-                    logMessage("Continuant procés anterior: s'ometen " + alreadyDone + " organitzacions ja processades.");
+                    logMeta("Continuant procés anterior: s'ometen " + alreadyDone + " organitzacions ja processades.");
                 }
-                
-                synchronized(autoApplyLock) {
-                    autoApplyTotal = orgs.size() + alreadyDone;
-                    autoApplyProcessed = alreadyDone;
-                }
+
+                metaProcessed.set(alreadyDone);
                 if (reconciliationJobRegistry != null) {
-                    reconciliationJobRegistry.setTotal(ReconciliationType.COUNTRY, orgs.size() + alreadyDone);
-                    reconciliationJobRegistry.setProcessed(ReconciliationType.COUNTRY, alreadyDone);
+                    reconciliationJobRegistry.setTotal(ReconciliationType.METADATA, total);
+                    reconciliationJobRegistry.setProcessed(ReconciliationType.METADATA, alreadyDone);
                 }
-                
-                logMessage("S'han trobat " + autoApplyTotal + " organitzacions sense pais. Processant en paral·lel (Confiança >= " + Math.round(confidenceThreshold * 100) + "%)...");
-                
+                logMeta("S'han trobat " + total + " organitzacions amb algun camp pendent (" + fieldsLabel(fields)
+                    + "). Processant en paral·lel (Confiança >= " + Math.round(confidenceThreshold * 100) + "%)...");
+
+                // Tipus ja assignats a organitzacions amb el mateix nom (sense ambigüitat): es reutilitzen directament.
+                boolean withType = fields.contains(MetadataAutoApplyPlanner.Field.TYPE);
+                Map<String, ExternalOrganization.UriTerm> typeByName = withType ? new java.util.concurrent.ConcurrentHashMap<>() : null;
+                java.util.Set<String> noSuggestionNames = withType ? java.util.concurrent.ConcurrentHashMap.newKeySet() : null;
+                Map<String, java.util.concurrent.locks.ReentrantLock> nameLocks = new java.util.concurrent.ConcurrentHashMap<>();
+                if (withType) {
+                    try {
+                        Query typedQuery = new Query(new Criteria().norOperator(missingTypeCriteria()));
+                        typedQuery.fields().include("uuid").include("name").include("displayName").include("type");
+                        java.util.Set<String> ambiguous = new java.util.HashSet<>();
+                        for (ExternalOrganization typed : db.find(typedQuery, ExternalOrganization.class)) {
+                            ExternalOrganization.UriTerm t = typed.getType();
+                            String key = normalizeText(extractOrgName(typed));
+                            if (key.isEmpty() || t == null || t.getUri() == null || t.getUri().isBlank()) continue;
+                            ExternalOrganization.UriTerm prev = typeByName.putIfAbsent(key, t);
+                            if (prev != null && !java.util.Objects.equals(prev.getUri(), t.getUri())) ambiguous.add(key);
+                        }
+                        ambiguous.forEach(typeByName::remove);
+                        logMeta("Tipus reutilitzables per nom ja assignats: " + typeByName.size());
+                    } catch (Exception e) {
+                        logMeta("[AVÍS] No s'han pogut precarregar els tipus existents per nom: " + e.getMessage());
+                    }
+                }
+
                 List<CountryAggregate> countryCatalog = getCachedCountryCatalog();
-                List<TypeAggregate>    typeCatalog    = getCachedTypeCatalog();
-                
-                // Concurrencia de 16 peticiones paralelas (óptimo para la LS40)
-                int concurrencyLimit = 16;
-                java.util.concurrent.Semaphore sem = new java.util.concurrent.Semaphore(concurrencyLimit);
-                
+                List<TypeAggregate> typeCatalog = getCachedTypeCatalog();
+                AutoApplyPolicy policy = autoApplyPolicy();
+
+                java.util.concurrent.Semaphore sem = new java.util.concurrent.Semaphore(16);
                 List<CompletableFuture<Void>> futures = new java.util.ArrayList<>();
-                
+
                 for (ExternalOrganization shortOrg : orgs) {
                     String uuid = shortOrg.getUuid();
                     String name = extractOrgName(shortOrg);
-                    
-                    synchronized(autoApplyLock) {
-                        if (!autoApplyRunning) {
-                            break;
-                        }
+                    String nameKey = normalizeText(name);
+                    java.util.Set<MetadataAutoApplyPlanner.Field> eval = toEvaluate.get(uuid);
+
+                    if (!metaRunning) break;
+                    sem.acquire();
+                    if (!metaRunning) {
+                        sem.release();
+                        break;
                     }
-                    
-                    sem.acquire(); // Adquirir antes de enviar la tarea al pool, bloqueando el bucle de envío si no hay hueco
-                    
-                    synchronized(autoApplyLock) {
-                        if (!autoApplyRunning) {
-                            sem.release();
-                            break;
-                        }
-                    }
-                    
+
                     CompletableFuture<Void> future = CompletableFuture.runAsync(() -> {
                         com.example.demo.service.AiRequestGate.takeUnavailableFlag(); // els fils del pool es reutilitzen: començar net
+                        // Les organitzacions amb el mateix nom es fan una a una perquè les següents puguin reutilitzar
+                        // el tipus de la primera.
+                        java.util.concurrent.locks.ReentrantLock nameLock =
+                            (withType && eval.contains(MetadataAutoApplyPlanner.Field.TYPE) && !nameKey.isEmpty())
+                                ? nameLocks.computeIfAbsent(nameKey, k -> new java.util.concurrent.locks.ReentrantLock())
+                                : null;
                         try {
-                            synchronized(autoApplyLock) {
-                                if (!autoApplyRunning) {
-                                    return;
-                                }
-                            }
-                            
-                            ExternalOrganization org = mongoTemplate.findOne(new Query(Criteria.where("uuid").is(uuid)), ExternalOrganization.class);
+                            if (nameLock != null) nameLock.lock();
+                            if (!metaRunning) return;
+
+                            ExternalOrganization org = db.findOne(new Query(Criteria.where("uuid").is(uuid)), ExternalOrganization.class);
                             if (org == null) {
-                                logMessage("[ERROR] Organitzacio no trobada: " + name + " (UUID: " + uuid + ")");
+                                logMeta("[ERROR] Organitzacio no trobada: " + name + " (UUID: " + uuid + ")");
                                 return;
                             }
-                            
-                            InferenceResult countryResult = null;
-                            // 1. ROR
-                            if (rorSuggestEnabled) {
-                                MetadataInferenceResult rorRes = inferMetadataWithRor(uuid, name, countryCatalog, typeCatalog);
-                                if (rorRes != null && rorRes.country() != null && !rorRes.country().countryLabel().isBlank() && rorRes.country().confidence() >= 0.85) {
-                                    countryResult = rorRes.country();
+
+                            java.util.Set<MetadataAutoApplyPlanner.Field> need = java.util.EnumSet.copyOf(eval);
+
+                            // Dreceres del tipus: només treuen el tipus de la llista, el país i el finançament es continuen avaluant.
+                            if (need.contains(MetadataAutoApplyPlanner.Field.TYPE) && !nameKey.isEmpty() && typeByName != null) {
+                                ExternalOrganization.UriTerm knownType = typeByName.get(nameKey);
+                                if (knownType != null) {
+                                    need.remove(MetadataAutoApplyPlanner.Field.TYPE);
+                                    if (stillMissing(db, uuid, MetadataAutoApplyPlanner.Field.TYPE)) {
+                                        applyKnownType(db, org, name, knownType, env);
+                                    }
+                                } else if (noSuggestionNames.contains(nameKey)) {
+                                    need.remove(MetadataAutoApplyPlanner.Field.TYPE);
+                                    logMeta("[OMES] " + name + " (UUID: " + uuid + ") · Tipus - Mateix nom sense suggeriment; no es consulta de nou.");
                                 }
                             }
 
-                            // 2. Scopus (prioritari abans d'OpenAlex i de la IA)
-                            if ((countryResult == null || countryResult.confidence() < confidenceThreshold) && scopusAffiliationService != null) {
+                            Map<MetadataAutoApplyPlanner.Field, MetadataAutoApplyPlanner.Suggestion> found = MetadataAutoApplyPlanner.gather(
+                                need, confidenceThreshold,
+                                () -> rorSuggestEnabled ? toSuggestions(inferMetadataWithRor(uuid, name, countryCatalog, typeCatalog)) : null,
+                                () -> scopusCountrySuggestion(name),
+                                () -> toSuggestions(inferBestMetadata(uuid, name, null, countryCatalog, typeCatalog)));
+                            boolean aiDown = com.example.demo.service.AiRequestGate.wasUnavailableOnCurrentThread();
+
+                            for (MetadataAutoApplyPlanner.Field f : need) {
+                                MetadataAutoApplyPlanner.Suggestion s = found.get(f);
+                                if (s == null) {
+                                    if (!aiDown) {
+                                        if (f == MetadataAutoApplyPlanner.Field.TYPE && noSuggestionNames != null && !nameKey.isEmpty()) {
+                                            noSuggestionNames.add(nameKey);
+                                        }
+                                        logMeta("[OMES] " + name + " (UUID: " + uuid + ") · " + f.label() + " - Sense suggeriment.");
+                                    }
+                                    continue;
+                                }
+                                if (!policy.isEligible(s.reason(), s.confidence(), confidenceThreshold)) {
+                                    logMeta("[OMES] " + name + " · " + f.label() + " - Suggeriment: " + s.label() + " (Font: " + s.reason()
+                                        + ", Confiança: " + Math.round(s.confidence() * 100) + "% - "
+                                        + policy.skipReason(s.reason(), s.confidence(), confidenceThreshold) + ").");
+                                    continue;
+                                }
+                                if (!stillMissing(db, uuid, f)) {
+                                    logMeta("[OMES] " + name + " · " + f.label() + " - Ja té valor (s'ha omplert mentre el procés anava).");
+                                    continue;
+                                }
+                                // Un camp que falla no impedeix aplicar els altres.
                                 try {
-                                    com.example.demo.service.ScopusAffiliationService.ScopusAffiliationInfo scopusInfo =
-                                            scopusAffiliationService.findAffiliation(com.example.demo.curation.util.OrgNameCleaner.forLookup(name));
-                                    if (scopusInfo != null && scopusInfo.country() != null && !scopusInfo.country().isBlank()) {
-                                        if (countryResult == null || countryResult.countryLabel().isBlank() || countryResult.confidence() < confidenceThreshold) {
-                                            countryResult = new InferenceResult(scopusInfo.country(), 0.95, "scopus-affiliation-match");
-                                        } else if (countryResult.countryLabel().equalsIgnoreCase(scopusInfo.country())) {
-                                            countryResult = new InferenceResult(countryResult.countryLabel(), 1.0, countryResult.reason() + "+scopus-confirmed");
-                                        }
+                                    switch (f) {
+                                        case COUNTRY -> applyCountry(db, org, name, s, env);
+                                        case TYPE -> applyType(db, org, name, nameKey, s, env, typeByName);
+                                        case FUNDING -> applyFunding(db, org, name, s, env);
                                     }
-                                } catch (Exception e) {
-                                    log.debug("Scopus auto-apply check skipped for '{}': {}", name, e.getMessage());
+                                } catch (Throwable e) {
+                                    logMeta("[ERROR] " + name + " · " + f.label() + " - " + describeThrowable(e));
                                 }
-                            }
-
-                            // 3. OpenAlex & 4. IA (a través d'inferBestMetadata només si encara cal)
-                            if (countryResult == null || countryResult.confidence() < confidenceThreshold) {
-                                MetadataInferenceResult best = inferBestMetadata(uuid, name, null, countryCatalog, typeCatalog);
-                                if (best != null && best.country() != null && !best.country().countryLabel().isBlank()) {
-                                    if (countryResult == null || best.country().confidence() > countryResult.confidence()) {
-                                        countryResult = best.country();
-                                    }
-                                }
-                            }
-                            
-                            if (countryResult == null || countryResult.countryLabel().isBlank()) {
-                                if (!com.example.demo.service.AiRequestGate.wasUnavailableOnCurrentThread()) logMessage("[OMES] " + name + " (UUID: " + uuid + ") - Sense suggeriment de pais.");
-                                return;
-                            }
-                            
-                            String suggestedCountry = countryResult.countryLabel;
-                            double confidence = countryResult.confidence;
-                            
-                            if (autoApplyPolicy().isEligible(countryResult.reason(), confidence, confidenceThreshold)) {
-                                String suggestedCountryUri = resolveCountryUriByLabel(suggestedCountry);
-                                ExternalOrganization.UriTerm updatedCountry = resolveCountryUriTermFromPayload(
-                                    suggestedCountryUri,
-                                    suggestedCountry,
-                                    org.getAddress() == null ? null : org.getAddress().getCountry()
-                                );
-                                if (updatedCountry == null) {
-                                    logMessage("[ERROR] No s'ha pogut resoldre el pais per a: " + name + " (Pais suggerit: " + suggestedCountry + ")");
-                                } else {
-                                    Map<String, Object> egretaSync = syncExternalOrganizationCountryToEgreta(org, updatedCountry, env);
-                                    boolean egretaUpdated = Boolean.TRUE.equals(egretaSync.get("updated"));
-                                    if (!egretaUpdated) {
-                                        logMessage("[ERROR] " + name + " - Error de sincronitzacio amb Egreta: " + egretaSync.get("reason"));
-                                    } else {
-                                        if (org.getAddress() == null) {
-                                            org.setAddress(new ExternalOrganization.Address());
-                                        }
-                                        org.getAddress().setCountry(updatedCountry);
-                                        repository.save(org);
-                                        
-                                        synchronized(autoApplyLock) {
-                                            autoApplyApplied++;
-                                        }
-                                        if (reconciliationJobRegistry != null) {
-                                            reconciliationJobRegistry.incrementApplied(ReconciliationType.COUNTRY);
-                                        }
-                                        logMessage("[APLICAT] " + name + " -> " + suggestedCountry + " (Font: " + countryResult.reason() + ", Confiança: " + Math.round(confidence * 100) + "%)");
-                                    }
-                                }
-                            } else {
-                                logMessage("[OMES] " + name + " - Suggeriment: " + suggestedCountry + " (Font: " + countryResult.reason() + ", Confiança: " + Math.round(confidence * 100) + "% - " + autoApplyPolicy().skipReason(countryResult.reason(), confidence, confidenceThreshold) + ").");
                             }
                         } catch (Throwable e) {
-                            logMessage("[ERROR] " + name + " - " + describeThrowable(e));
+                            logMeta("[ERROR] " + name + " - " + describeThrowable(e));
                         } finally {
+                            if (nameLock != null && nameLock.isHeldByCurrentThread()) nameLock.unlock();
                             sem.release();
-                            boolean stillRunning;
-                            synchronized(autoApplyLock) {
-                                stillRunning = autoApplyRunning;
-                                autoApplyProcessed++;
-                            }
-                            // Només es marca com a processada si el procés no s'ha aturat abans d'acabar-la.
-                            // Si la IA no ha pogut respondre (429, saturada, sense resposta) no es marca com a processada:
-                            // es tornarà a provar en reprendre el procés.
+                            boolean stillRunning = metaRunning;
+                            metaProcessed.incrementAndGet();
+                            // Si la IA no ha pogut respondre (429, saturada, sense resposta) no es marca cap camp com a
+                            // processat: es tornarà a provar en reprendre. Si no, cada camp avaluat al seu fitxer.
                             boolean aiPending = com.example.demo.service.AiRequestGate.takeUnavailableFlag();
                             if (aiPending) {
-                                logMessage("[PENDENT] " + name + " (UUID: " + uuid + ") - La IA no ha respost (saturada o sense resposta): es tornarà a provar en reprendre.");
-                            } else if (stillRunning && uuid != null) markProcessed(autoApplyCountryProcessedFilePath, uuid);
+                                logMeta("[PENDENT] " + name + " (UUID: " + uuid + ") - La IA no ha respost (saturada o sense resposta): es tornarà a provar en reprendre.");
+                            } else if (stillRunning && uuid != null) {
+                                for (MetadataAutoApplyPlanner.Field f : eval) markProcessed(processedFilePath(f, env), uuid);
+                            }
                             if (reconciliationJobRegistry != null) {
-                                reconciliationJobRegistry.incrementProcessed(ReconciliationType.COUNTRY);
+                                reconciliationJobRegistry.incrementProcessed(ReconciliationType.METADATA);
                             }
                         }
                     }, aiExecutor);
-                    
+
                     futures.add(future);
                 }
-                
+
                 CompletableFuture.allOf(futures.toArray(new CompletableFuture[0])).join();
-                
-                String summary = "Proces finalitzat. Total processades: " + autoApplyProcessed + ", Aplicades: " + autoApplyApplied;
-                logMessage(summary);
+
+                String applied = fields.stream()
+                    .map(f -> f.label() + " " + metaAppliedByField.get(f).get())
+                    .collect(Collectors.joining(", "));
+                String summary = "Proces finalitzat. Organitzacions processades: " + metaProcessed.get() + " de " + total + ". Aplicats: " + applied + ".";
+                logMeta(summary);
                 if (reconciliationJobRegistry != null) {
-                    reconciliationJobRegistry.finishRun(ReconciliationType.COUNTRY, summary);
+                    reconciliationJobRegistry.finishRun(ReconciliationType.METADATA, summary);
                 }
                 invalidateMetadataCatalogCaches();
             } catch (Throwable e) {
-                logMessage("[FATAL ERROR] " + describeThrowable(e));
+                logMeta("[FATAL ERROR] " + describeThrowable(e));
                 if (reconciliationJobRegistry != null) {
-                    reconciliationJobRegistry.failRun(ReconciliationType.COUNTRY, e.getMessage());
+                    reconciliationJobRegistry.failRun(ReconciliationType.METADATA, e.getMessage());
                 }
             } finally {
-                synchronized(autoApplyLock) {
-                    autoApplyRunning = false;
-                    autoApplyActive = false;
+                synchronized (metaLock) {
+                    metaRunning = false;
+                    metaActive = false;
                 }
             }
         });
     }
 
-    @PostMapping("/stats/auto-apply-country/start")
-    public Map<String, Object> startAutoApplyCountry(
+    @PostMapping("/stats/auto-apply-metadata/start")
+    public Map<String, Object> startAutoApplyMetadata(
             @RequestParam(defaultValue = "test") String env,
             @RequestParam(defaultValue = "0.90") double confidence,
-            @RequestParam(defaultValue = "false") boolean resume) {
-        synchronized(autoApplyLock) {
+            @RequestParam(defaultValue = "false") boolean resume,
+            @RequestParam(required = false) String fields) {
+        java.util.Set<MetadataAutoApplyPlanner.Field> requested;
+        try {
+            requested = MetadataAutoApplyPlanner.parseFields(fields);
+        } catch (IllegalArgumentException e) {
+            return Map.of("started", false, "reason", "invalid-fields", "detail", e.getMessage());
+        }
+        Map<String, Object> dbProblem = envDatabaseProblem(env);
+        if (dbProblem != null) return dbProblem;
+        synchronized (metaLock) {
             // No s'inicia un procés nou mentre l'anterior (aturat) encara acaba les organitzacions en curs.
-            if (autoApplyActive) {
-                return Map.of("started", false, "reason", autoApplyRunning ? "already-running" : "previous-run-still-stopping");
+            if (metaActive) {
+                return Map.of("started", false, "reason", metaRunning ? "already-running" : "previous-run-still-stopping");
             }
             if (reconciliationJobRegistry != null
-                    && !reconciliationJobRegistry.startRun(ReconciliationType.COUNTRY, env, confidence, "PROCES NORMALITZACIO DE PAISOS", resume)) {
+                    && !reconciliationJobRegistry.startRun(ReconciliationType.METADATA, env, confidence,
+                        "PROCES AUTO-APLICAR METADADES [" + fieldsLabel(requested) + "] · " + MetadataAutoApplyPlanner.databaseFor(env), resume)) {
                 return Map.of("started", false, "reason", "already-running");
             }
-            autoApplyActive = true;
-            startAutoApplyRun(env, confidence, resume);
-            executeAutoApplyCountry(env, confidence, resume);
-            return Map.of("started", true);
+            if (!resume) {
+                for (MetadataAutoApplyPlanner.Field f : requested) clearProcessed(processedFilePath(f, env));
+            }
+            metaActive = true;
+            metaRunning = true;
+            metaFields = requested;
+            metaProcessed.set(0);
+            metaAppliedByField.values().forEach(c -> c.set(0));
+            metaFallbackLogs.clear();
+            executeAutoApplyMetadata(env, confidence, resume, requested);
+            return Map.of("started", true, "fields", requested.stream().map(MetadataAutoApplyPlanner.Field::key).toList());
         }
     }
 
-    @GetMapping("/stats/auto-apply-country/resume-info")
-    public Map<String, Object> getAutoApplyCountryResumeInfo() {
-        return resumeInfo(readProcessedUuids(autoApplyCountryProcessedFilePath).size());
+    @GetMapping("/stats/auto-apply-metadata/resume-info")
+    public Map<String, Object> getAutoApplyMetadataResumeInfo(
+            @RequestParam(required = false) String fields,
+            @RequestParam(defaultValue = "test") String env) {
+        java.util.Set<String> done = new java.util.HashSet<>();
+        for (MetadataAutoApplyPlanner.Field f : MetadataAutoApplyPlanner.parseFields(fields)) {
+            done.addAll(readProcessedUuids(processedFilePath(f, env)));
+        }
+        return resumeInfo(done.size());
     }
 
-    @PostMapping("/stats/auto-apply-country/stop")
-    public Map<String, Object> stopAutoApplyCountry() {
-        if (reconciliationJobRegistry != null) {
-            boolean stopped = reconciliationJobRegistry.requestStop(ReconciliationType.COUNTRY);
-            if (!stopped) {
+    @PostMapping("/stats/auto-apply-metadata/stop")
+    public Map<String, Object> stopAutoApplyMetadata() {
+        synchronized (metaLock) {
+            if (!metaRunning) {
                 return Map.of("stopped", false, "reason", "not-running");
             }
-            autoApplyRunning = false;
-            logMessage("Petició d'aturar el procés rebuda.");
-            return Map.of("stopped", true);
+            metaRunning = false;
         }
-        synchronized(autoApplyLock) {
-            if (!autoApplyRunning) {
-                return Map.of("stopped", false, "reason", "not-running");
-            }
-            autoApplyRunning = false;
-            logMessage("Petició d'aturar el procés rebuda.");
-            return Map.of("stopped", true);
-        }
-    }
-
-    @GetMapping("/stats/auto-apply-country/status")
-    public Map<String, Object> getAutoApplyCountryStatus() {
         if (reconciliationJobRegistry != null) {
-            return reconciliationJobRegistry.getProgress(ReconciliationType.COUNTRY).toMap();
+            reconciliationJobRegistry.requestStop(ReconciliationType.METADATA);
+        } else {
+            logMeta("Petició d'aturar el procés rebuda.");
         }
-        synchronized(autoApplyLock) {
-            Map<String, Object> status = new java.util.LinkedHashMap<>();
-            status.put("running", autoApplyRunning);
-            status.put("total", autoApplyTotal);
-            status.put("processed", autoApplyProcessed);
-            status.put("applied", autoApplyApplied);
-            status.put("confidenceThreshold", autoApplyConfidenceThreshold);
-            status.put("logs", String.join("\n", autoApplyLogs));
-            return status;
-        }
+        return Map.of("stopped", true);
     }
 
-    @GetMapping("/stats/auto-apply-country/download-log")
-    public org.springframework.http.ResponseEntity<org.springframework.core.io.Resource> downloadAutoApplyLog() {
+    @GetMapping("/stats/auto-apply-metadata/status")
+    public Map<String, Object> getAutoApplyMetadataStatus() {
+        Map<String, Object> status = new java.util.LinkedHashMap<>();
+        if (reconciliationJobRegistry != null) {
+            status.putAll(reconciliationJobRegistry.getProgress(ReconciliationType.METADATA).toMap());
+        } else {
+            status.put("running", metaRunning);
+            status.put("processed", metaProcessed.get());
+            status.put("logs", String.join("\n", metaFallbackLogs));
+        }
+        // Quins camps fa el procés en marxa (la pàgina ho mostra encara que es canviï de pestanya)
+        status.put("fields", metaFields.stream().map(MetadataAutoApplyPlanner.Field::key).toList());
+        Map<String, Integer> appliedByField = new java.util.LinkedHashMap<>();
+        for (MetadataAutoApplyPlanner.Field f : metaFields) appliedByField.put(f.key(), metaAppliedByField.get(f).get());
+        status.put("appliedByField", appliedByField);
+        return status;
+    }
+
+    @GetMapping("/stats/auto-apply-metadata/download-log")
+    public org.springframework.http.ResponseEntity<org.springframework.core.io.Resource> downloadAutoApplyMetadataLog() {
         try {
-            java.io.File file = new java.io.File(autoApplyLogFilePath);
+            java.io.File file = (reconciliationJobRegistry != null)
+                ? reconciliationJobRegistry.getLogFile(ReconciliationType.METADATA)
+                : new java.io.File(ReconciliationType.METADATA.getLogFilePath());
             if (!file.exists()) {
                 return org.springframework.http.ResponseEntity.notFound().build();
             }
             org.springframework.core.io.Resource resource = new org.springframework.core.io.UrlResource(file.toURI());
             return org.springframework.http.ResponseEntity.ok()
-                .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"auto-apply-country.log\"")
+                .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"auto-apply-metadata.log\"")
                 .contentType(org.springframework.http.MediaType.TEXT_PLAIN)
                 .body(resource);
         } catch (Exception e) {
@@ -8813,11 +9014,11 @@ public class ExternalOrganizationController {
         }
     }
 
-    private final String autoApplyTypeProcessedFilePath = "logs/auto-apply-type.processed";
 
-    private final String autoApplyCountryProcessedFilePath = "logs/auto-apply-country.processed";
-    private final String autoApplyFundingProcessedFilePath = "logs/auto-apply-funding.processed";
-    private final String autoApplyNameProcessedFilePath = "logs/auto-apply-name.processed";
+    /** Progress of the name job, per environment (a Test run must not make a production resume skip organizations). */
+    private static String nameProcessedFilePath(String env) {
+        return MetadataAutoApplyPlanner.processedFile("name", env);
+    }
 
     /** UUIDs ja processats en execucions anteriors d'un procés (un per línia). */
     private java.util.Set<String> readProcessedUuids(String path) {
@@ -8858,687 +9059,11 @@ public class ExternalOrganizationController {
         }
     }
 
-    private java.util.Set<String> readTypeProcessedUuids() {
-        return readProcessedUuids(autoApplyTypeProcessedFilePath);
-    }
-
-    private void markTypeProcessed(String uuid) {
-        markProcessed(autoApplyTypeProcessedFilePath, uuid);
-    }
 
     private static Map<String, Object> resumeInfo(int processed) {
         return Map.of("available", processed > 0, "processed", processed);
     }
 
-    private void startAutoApplyTypeRun(String env, double confidence, boolean resume) {
-        synchronized(autoApplyTypeLock) {
-            autoApplyTypeRunning = true;
-            autoApplyTypeTotal = 0;
-            autoApplyTypeProcessed = 0;
-            autoApplyTypeApplied = 0;
-            autoApplyTypeConfidenceThreshold = confidence;
-            autoApplyTypeLogs.clear();
-        }
-
-        try {
-            java.io.File file = new java.io.File(autoApplyTypeLogFilePath);
-            java.io.File parent = file.getParentFile();
-            if (parent != null && !parent.exists()) {
-                parent.mkdirs();
-            }
-            if (!resume) {
-                clearProcessed(autoApplyTypeProcessedFilePath);
-            }
-            java.nio.file.Files.writeString(
-                file.toPath(),
-                (resume ? System.lineSeparator() + "=== CONTINUACIO DE PROCES AUTO-APLICAR TIPUS (" : "=== INICI DE PROCES AUTO-APLICAR TIPUS (")
-                    + (env == null ? "DEFAULT" : env.toUpperCase()) + ", Confiança >= " + Math.round(confidence * 100) + "%) === " + java.time.LocalDateTime.now() + System.lineSeparator(),
-                java.nio.file.StandardOpenOption.CREATE,
-                resume ? java.nio.file.StandardOpenOption.APPEND : java.nio.file.StandardOpenOption.TRUNCATE_EXISTING
-            );
-        } catch (Exception e) {
-            System.err.println("Error initializing auto-apply type log file: " + e.getMessage());
-        }
-    }
-
-    private synchronized void writeTypeLogToFile(String line) {
-        try {
-            java.io.File file = new java.io.File(autoApplyTypeLogFilePath);
-            java.io.File parent = file.getParentFile();
-            if (parent != null && !parent.exists()) {
-                parent.mkdirs();
-            }
-            java.nio.file.Files.writeString(
-                file.toPath(), 
-                line + System.lineSeparator(), 
-                java.nio.file.StandardOpenOption.CREATE, 
-                java.nio.file.StandardOpenOption.APPEND
-            );
-        } catch (Exception e) {
-            System.err.println("Error writing to auto-apply type log file: " + e.getMessage());
-        }
-    }
-
-    private void logTypeMessage(String message) {
-        if (reconciliationJobRegistry != null) {
-            reconciliationJobRegistry.logMessage(ReconciliationType.TYPE, message);
-        }
-        String formatted = "[" + java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm:ss")) + "] " + message;
-        autoApplyTypeLogs.add(formatted);
-        writeTypeLogToFile(formatted);
-    }
-
-    private void executeAutoApplyType(String env, double confidenceThreshold, boolean resume) {
-        asyncExecutor.submit(() -> {
-            try {
-                Query query = new Query(missingTypeCriteria()).with(buildNameSort());
-                query.fields().include("uuid").include("name").include("displayName");
-                List<ExternalOrganization> orgs = mongoTemplate.find(query, ExternalOrganization.class);
-                orgs.sort(Comparator.comparing(this::extractOrgName, String.CASE_INSENSITIVE_ORDER));
-                // Defensiu: cada organització una sola vegada encara que la consulta retorni duplicats.
-                java.util.Set<String> seenUuids = new java.util.HashSet<>();
-                orgs.removeIf(o -> o.getUuid() != null && !seenUuids.add(o.getUuid()));
-                int alreadyDone = 0;
-                if (resume) {
-                    java.util.Set<String> done = readTypeProcessedUuids();
-                    int before = orgs.size();
-                    orgs.removeIf(o -> o.getUuid() != null && done.contains(o.getUuid()));
-                    alreadyDone = before - orgs.size();
-                    logTypeMessage("Continuant procés anterior: s'ometen " + alreadyDone + " organitzacions ja processades.");
-                }
-
-                synchronized(autoApplyTypeLock) {
-                    // En continuar, el progrés parteix del que ja es va fer i no de zero.
-                    autoApplyTypeTotal = orgs.size() + alreadyDone;
-                    autoApplyTypeProcessed = alreadyDone;
-                }
-                if (reconciliationJobRegistry != null) {
-                    reconciliationJobRegistry.setTotal(ReconciliationType.TYPE, orgs.size() + alreadyDone);
-                    reconciliationJobRegistry.setProcessed(ReconciliationType.TYPE, alreadyDone);
-                }
-
-                logTypeMessage("S'han trobat " + orgs.size() + " organitzacions sense tipus pendents. Processant en paral·lel (Confiança >= " + Math.round(confidenceThreshold * 100) + "%)...");
-
-                // Tipus ja assignats a organitzacions amb el mateix nom (sense ambigüitat):
-                // es reutilitzen directament sense consultar ROR ni cap altra font.
-                Map<String, ExternalOrganization.UriTerm> typeByName = new java.util.concurrent.ConcurrentHashMap<>();
-                java.util.Set<String> noSuggestionNames = java.util.concurrent.ConcurrentHashMap.newKeySet();
-                Map<String, java.util.concurrent.locks.ReentrantLock> nameLocks = new java.util.concurrent.ConcurrentHashMap<>();
-                try {
-                    Query typedQuery = new Query(new Criteria().norOperator(missingTypeCriteria()));
-                    typedQuery.fields().include("uuid").include("name").include("displayName").include("type");
-                    java.util.Set<String> ambiguous = new java.util.HashSet<>();
-                    for (ExternalOrganization typed : mongoTemplate.find(typedQuery, ExternalOrganization.class)) {
-                        ExternalOrganization.UriTerm t = typed.getType();
-                        String key = normalizeText(extractOrgName(typed));
-                        if (key.isEmpty() || t == null || t.getUri() == null || t.getUri().isBlank()) continue;
-                        ExternalOrganization.UriTerm prev = typeByName.putIfAbsent(key, t);
-                        if (prev != null && !java.util.Objects.equals(prev.getUri(), t.getUri())) ambiguous.add(key);
-                    }
-                    ambiguous.forEach(typeByName::remove);
-                    logTypeMessage("Tipus reutilitzables per nom ja assignats: " + typeByName.size());
-                } catch (Exception e) {
-                    logTypeMessage("[AVÍS] No s'han pogut precarregar els tipus existents per nom: " + e.getMessage());
-                }
-
-                List<CountryAggregate> countryCatalog = getCachedCountryCatalog();
-                List<TypeAggregate>    typeCatalog    = getCachedTypeCatalog();
-                
-                int concurrencyLimit = 16;
-                java.util.concurrent.Semaphore sem = new java.util.concurrent.Semaphore(concurrencyLimit);
-                
-                List<CompletableFuture<Void>> futures = new java.util.ArrayList<>();
-                
-                for (ExternalOrganization shortOrg : orgs) {
-                    String uuid = shortOrg.getUuid();
-                    String name = extractOrgName(shortOrg);
-                    String nameKey = normalizeText(name);
-
-                    synchronized(autoApplyTypeLock) {
-                        if (!autoApplyTypeRunning) {
-                            break;
-                        }
-                    }
-
-                    sem.acquire();
-
-                    synchronized(autoApplyTypeLock) {
-                        if (!autoApplyTypeRunning) {
-                            sem.release();
-                            break;
-                        }
-                    }
-
-                    CompletableFuture<Void> future = CompletableFuture.runAsync(() -> {
-                        com.example.demo.service.AiRequestGate.takeUnavailableFlag(); // els fils del pool es reutilitzen: començar net
-                        java.util.concurrent.locks.ReentrantLock nameLock = nameKey.isEmpty()
-                            ? null
-                            : nameLocks.computeIfAbsent(nameKey, k -> new java.util.concurrent.locks.ReentrantLock());
-                        try {
-                            // Les organitzacions amb el mateix nom s'han de processar una a una perquè
-                            // les seguents puguin reutilitzar el tipus de la primera.
-                            if (nameLock != null) nameLock.lock();
-                            synchronized(autoApplyTypeLock) {
-                                if (!autoApplyTypeRunning) {
-                                    return;
-                                }
-                            }
-
-                            ExternalOrganization org = mongoTemplate.findOne(new Query(Criteria.where("uuid").is(uuid)), ExternalOrganization.class);
-                            if (org == null) {
-                                logTypeMessage("[ERROR] Organitzacio no trobada: " + name + " (UUID: " + uuid + ")");
-                                return;
-                            }
-
-                            ExternalOrganization.UriTerm knownType = nameKey.isEmpty() ? null : typeByName.get(nameKey);
-                            if (knownType != null) {
-                                Map<String, Object> egretaSync = syncExternalOrganizationTypeToEgreta(org, knownType, env);
-                                if (!Boolean.TRUE.equals(egretaSync.get("updated"))) {
-                                    logTypeMessage("[ERROR] " + name + " - Error de sincronitzacio amb Egreta: " + egretaSync.get("reason"));
-                                } else {
-                                    org.setType(knownType);
-                                    repository.save(org);
-                                    synchronized(autoApplyTypeLock) {
-                                        autoApplyTypeApplied++;
-                                    }
-                                    if (reconciliationJobRegistry != null) {
-                                        reconciliationJobRegistry.incrementApplied(ReconciliationType.TYPE);
-                                    }
-                                    logTypeMessage("[APLICAT] " + name + " -> " + knownType.getEffectiveTerm() + " (Font: mateix nom ja classificat, sense consulta a ROR)");
-                                }
-                                return;
-                            }
-
-                            if (!nameKey.isEmpty() && noSuggestionNames.contains(nameKey)) {
-                                logTypeMessage("[OMES] " + name + " (UUID: " + uuid + ") - Mateix nom sense suggeriment de tipus; no es consulta de nou.");
-                                return;
-                            }
-
-                            TypeInferenceResult typeResult = null;
-                            if (rorSuggestEnabled) {
-                                MetadataInferenceResult rorRes = inferMetadataWithRor(uuid, name, countryCatalog, typeCatalog);
-                                if (rorRes != null && rorRes.type() != null && !rorRes.type().typeLabel().isBlank() && rorRes.type().confidence() >= Math.max(0.85, confidenceThreshold)) {
-                                    typeResult = rorRes.type();
-                                }
-                            }
-                            if (typeResult == null) {
-                                MetadataInferenceResult best = inferBestMetadata(uuid, name, null, countryCatalog, typeCatalog);
-                                typeResult = best.type();
-                            }
-                            
-                            if (typeResult == null || typeResult.typeLabel().isBlank()) {
-                                if (!com.example.demo.service.AiRequestGate.wasUnavailableOnCurrentThread()) {
-                                    if (!nameKey.isEmpty()) noSuggestionNames.add(nameKey);
-                                    logTypeMessage("[OMES] " + name + " (UUID: " + uuid + ") - Sense suggeriment de tipus.");
-                                }
-                                return;
-                            }
-                            
-                            String suggestedType = typeResult.typeLabel;
-                            double confidence = typeResult.confidence;
-                            
-                            if (autoApplyPolicy().isEligible(typeResult.reason(), confidence, confidenceThreshold)) {
-                                ExternalOrganization.UriTerm updatedType = resolveTypeUriTermFromPayload(null, suggestedType, org.getType());
-                                if (updatedType == null) {
-                                    logTypeMessage("[ERROR] No s'ha pogut resoldre el tipus per a: " + name + " (Tipus suggerit: " + suggestedType + ")");
-                                } else {
-                                    Map<String, Object> egretaSync = syncExternalOrganizationTypeToEgreta(org, updatedType, env);
-                                    boolean egretaUpdated = Boolean.TRUE.equals(egretaSync.get("updated"));
-                                    if (!egretaUpdated) {
-                                        logTypeMessage("[ERROR] " + name + " - Error de sincronitzacio amb Egreta: " + egretaSync.get("reason"));
-                                    } else {
-                                        org.setType(updatedType);
-                                        repository.save(org);
-                                        if (!nameKey.isEmpty() && updatedType.getUri() != null && !updatedType.getUri().isBlank()) {
-                                            typeByName.putIfAbsent(nameKey, updatedType);
-                                        }
-
-                                        synchronized(autoApplyTypeLock) {
-                                            autoApplyTypeApplied++;
-                                        }
-                                        if (reconciliationJobRegistry != null) {
-                                            reconciliationJobRegistry.incrementApplied(ReconciliationType.TYPE);
-                                        }
-                                        logTypeMessage("[APLICAT] " + name + " -> " + suggestedType + " (Font: " + typeResult.reason() + ", Confiança: " + Math.round(confidence * 100) + "%)");
-                                    }
-                                }
-                            } else {
-                                logTypeMessage("[OMES] " + name + " - Suggeriment: " + suggestedType + " (Font: " + typeResult.reason() + ", Confiança: " + Math.round(confidence * 100) + "% - " + autoApplyPolicy().skipReason(typeResult.reason(), confidence, confidenceThreshold) + ").");
-                            }
-                        } catch (Throwable e) {
-                            logTypeMessage("[ERROR] " + name + " - " + describeThrowable(e));
-                        } finally {
-                            if (nameLock != null && nameLock.isHeldByCurrentThread()) nameLock.unlock();
-                            sem.release();
-                            boolean stillRunning;
-                            synchronized(autoApplyTypeLock) {
-                                stillRunning = autoApplyTypeRunning;
-                                autoApplyTypeProcessed++;
-                            }
-                            // Només es marca com a processada si el procés no s'ha aturat abans d'acabar-la.
-                            // Si la IA no ha pogut respondre (429, saturada, sense resposta) no es marca com a processada:
-                            // es tornarà a provar en reprendre el procés.
-                            boolean aiPending = com.example.demo.service.AiRequestGate.takeUnavailableFlag();
-                            if (aiPending) {
-                                logTypeMessage("[PENDENT] " + name + " (UUID: " + uuid + ") - La IA no ha respost (saturada o sense resposta): es tornarà a provar en reprendre.");
-                            } else if (stillRunning && uuid != null) markTypeProcessed(uuid);
-                            if (reconciliationJobRegistry != null) {
-                                reconciliationJobRegistry.incrementProcessed(ReconciliationType.TYPE);
-                            }
-                        }
-                    }, aiExecutor);
-                    
-                    futures.add(future);
-                }
-                
-                CompletableFuture.allOf(futures.toArray(new CompletableFuture[0])).join();
-                
-                String summary = "Proces finalitzat. Total processades: " + autoApplyTypeProcessed + ", Aplicades: " + autoApplyTypeApplied;
-                logTypeMessage(summary);
-                if (reconciliationJobRegistry != null) {
-                    reconciliationJobRegistry.finishRun(ReconciliationType.TYPE, summary);
-                }
-                invalidateMetadataCatalogCaches();
-            } catch (Throwable e) {
-                logTypeMessage("[FATAL ERROR] " + describeThrowable(e));
-                if (reconciliationJobRegistry != null) {
-                    reconciliationJobRegistry.failRun(ReconciliationType.TYPE, e.getMessage());
-                }
-            } finally {
-                synchronized(autoApplyTypeLock) {
-                    autoApplyTypeRunning = false;
-                    autoApplyTypeActive = false;
-                }
-            }
-        });
-    }
-
-    @PostMapping("/stats/auto-apply-type/start")
-    public Map<String, Object> startAutoApplyType(
-            @RequestParam(defaultValue = "test") String env,
-            @RequestParam(defaultValue = "0.90") double confidence,
-            @RequestParam(defaultValue = "false") boolean resume) {
-        synchronized(autoApplyTypeLock) {
-            // Un procés aturat continua acabant les organitzacions en curs. Si se n'inicia un de nou
-            // abans que acabi, l'antic es reactivaria (comparteixen l'indicador) i es processarien
-            // les mateixes organitzacions dues vegades.
-            if (autoApplyTypeActive) {
-                return Map.of("started", false, "reason", autoApplyTypeRunning ? "already-running" : "previous-run-still-stopping");
-            }
-            if (reconciliationJobRegistry != null) {
-                boolean started = reconciliationJobRegistry.startRun(ReconciliationType.TYPE, env, confidence, "PROCES NORMALITZACIO DE TIPOLOGIES", resume);
-                if (!started) {
-                    return Map.of("started", false, "reason", "already-running");
-                }
-            }
-            autoApplyTypeActive = true;
-            startAutoApplyTypeRun(env, confidence, resume);
-            executeAutoApplyType(env, confidence, resume);
-            return Map.of("started", true);
-        }
-    }
-
-    /** Indica si hi ha un procés anterior que es pot continuar i quantes organitzacions ja va processar. */
-    @GetMapping("/stats/auto-apply-type/resume-info")
-    public Map<String, Object> getAutoApplyTypeResumeInfo() {
-        return resumeInfo(readTypeProcessedUuids().size());
-    }
-
-    @PostMapping("/stats/auto-apply-type/stop")
-    public Map<String, Object> stopAutoApplyType() {
-        if (reconciliationJobRegistry != null) {
-            boolean stopped = reconciliationJobRegistry.requestStop(ReconciliationType.TYPE);
-            if (!stopped) {
-                return Map.of("stopped", false, "reason", "not-running");
-            }
-            autoApplyTypeRunning = false;
-            logTypeMessage("Petició d'aturar el procés rebuda.");
-            return Map.of("stopped", true);
-        }
-        synchronized(autoApplyTypeLock) {
-            if (!autoApplyTypeRunning) {
-                return Map.of("stopped", false, "reason", "not-running");
-            }
-            autoApplyTypeRunning = false;
-            logTypeMessage("Petició d'aturar el procés rebuda.");
-            return Map.of("stopped", true);
-        }
-    }
-
-    @GetMapping("/stats/auto-apply-type/status")
-    public Map<String, Object> getAutoApplyTypeStatus() {
-        if (reconciliationJobRegistry != null) {
-            return reconciliationJobRegistry.getProgress(ReconciliationType.TYPE).toMap();
-        }
-        synchronized(autoApplyTypeLock) {
-            Map<String, Object> status = new java.util.LinkedHashMap<>();
-            status.put("running", autoApplyTypeRunning);
-            status.put("total", autoApplyTypeTotal);
-            status.put("processed", autoApplyTypeProcessed);
-            status.put("applied", autoApplyTypeApplied);
-            status.put("confidenceThreshold", autoApplyTypeConfidenceThreshold);
-            status.put("logs", String.join("\n", autoApplyTypeLogs));
-            return status;
-        }
-    }
-
-    @GetMapping("/stats/auto-apply-type/download-log")
-    public org.springframework.http.ResponseEntity<org.springframework.core.io.Resource> downloadAutoApplyTypeLog() {
-        try {
-            java.io.File file = new java.io.File(autoApplyTypeLogFilePath);
-            if (!file.exists()) {
-                return org.springframework.http.ResponseEntity.notFound().build();
-            }
-            org.springframework.core.io.Resource resource = new org.springframework.core.io.UrlResource(file.toURI());
-            return org.springframework.http.ResponseEntity.ok()
-                .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"auto-apply-type.log\"")
-                .contentType(org.springframework.http.MediaType.TEXT_PLAIN)
-                .body(resource);
-        } catch (Exception e) {
-            return org.springframework.http.ResponseEntity.internalServerError().build();
-        }
-    }
-
-    private void startAutoApplyFundingRun(String env, double confidence, boolean resume) {
-        if (!resume) {
-            clearProcessed(autoApplyFundingProcessedFilePath);
-        }
-        synchronized(autoApplyFundingLock) {
-            autoApplyFundingRunning = true;
-            autoApplyFundingTotal = 0;
-            autoApplyFundingProcessed = 0;
-            autoApplyFundingApplied = 0;
-            autoApplyFundingConfidenceThreshold = confidence;
-            autoApplyFundingLogs.clear();
-        }
-        
-        try {
-            java.io.File file = new java.io.File(autoApplyFundingLogFilePath);
-            java.io.File parent = file.getParentFile();
-            if (parent != null && !parent.exists()) {
-                parent.mkdirs();
-            }
-            java.nio.file.Files.writeString(
-                file.toPath(), 
-                (resume ? System.lineSeparator() + "=== CONTINUACIO DE PROCES AUTO-APLICAR FINANÇAMENT (" : "=== INICI DE PROCES AUTO-APLICAR FINANÇAMENT (") + (env == null ? "DEFAULT" : env.toUpperCase()) + ", Confiança >= " + Math.round(confidence * 100) + "%) === " + java.time.LocalDateTime.now() + System.lineSeparator(), 
-                java.nio.file.StandardOpenOption.CREATE, 
-                resume ? java.nio.file.StandardOpenOption.APPEND : java.nio.file.StandardOpenOption.TRUNCATE_EXISTING
-            );
-        } catch (Exception e) {
-            System.err.println("Error initializing auto-apply funding log file: " + e.getMessage());
-        }
-    }
-
-    private synchronized void writeFundingLogToFile(String line) {
-        try {
-            java.io.File file = new java.io.File(autoApplyFundingLogFilePath);
-            java.io.File parent = file.getParentFile();
-            if (parent != null && !parent.exists()) {
-                parent.mkdirs();
-            }
-            java.nio.file.Files.writeString(
-                file.toPath(), 
-                line + System.lineSeparator(), 
-                java.nio.file.StandardOpenOption.CREATE, 
-                java.nio.file.StandardOpenOption.APPEND
-            );
-        } catch (Exception e) {
-            System.err.println("Error writing to auto-apply funding log file: " + e.getMessage());
-        }
-    }
-
-    private void logFundingMessage(String message) {
-        if (reconciliationJobRegistry != null) {
-            reconciliationJobRegistry.logMessage(ReconciliationType.FUNDING, message);
-        }
-        String formatted = "[" + java.time.LocalTime.now().format(java.time.format.DateTimeFormatter.ofPattern("HH:mm:ss")) + "] " + message;
-        autoApplyFundingLogs.add(formatted);
-        writeFundingLogToFile(formatted);
-    }
-
-    private void executeAutoApplyFunding(String env, double confidenceThreshold, boolean resume) {
-        asyncExecutor.submit(() -> {
-            try {
-                Query query = new Query(missingFundingCriteria()).with(buildNameSort());
-                query.fields().include("uuid").include("name").include("displayName");
-                List<ExternalOrganization> orgs = mongoTemplate.find(query, ExternalOrganization.class);
-                orgs.sort(Comparator.comparing(this::extractOrgName, String.CASE_INSENSITIVE_ORDER));
-                java.util.Set<String> seenUuids = new java.util.HashSet<>();
-                orgs.removeIf(o -> o.getUuid() != null && !seenUuids.add(o.getUuid()));
-                int alreadyDone = 0;
-                if (resume) {
-                    java.util.Set<String> done = readProcessedUuids(autoApplyFundingProcessedFilePath);
-                    int before = orgs.size();
-                    orgs.removeIf(o -> o.getUuid() != null && done.contains(o.getUuid()));
-                    alreadyDone = before - orgs.size();
-                    logFundingMessage("Continuant procés anterior: s'ometen " + alreadyDone + " organitzacions ja processades.");
-                }
-                
-                synchronized(autoApplyFundingLock) {
-                    autoApplyFundingTotal = orgs.size() + alreadyDone;
-                    autoApplyFundingProcessed = alreadyDone;
-                }
-                if (reconciliationJobRegistry != null) {
-                    reconciliationJobRegistry.setTotal(ReconciliationType.FUNDING, orgs.size() + alreadyDone);
-                    reconciliationJobRegistry.setProcessed(ReconciliationType.FUNDING, alreadyDone);
-                }
-                
-                logFundingMessage("S'han trobat " + autoApplyFundingTotal + " organitzacions sense finançament. Processant en paral·lel (Confiança >= " + Math.round(confidenceThreshold * 100) + "%)...");
-                
-                List<CountryAggregate> countryCatalog = getCachedCountryCatalog();
-                List<TypeAggregate> typeCatalog = getCachedTypeCatalog();
-                
-                int concurrencyLimit = 16;
-                java.util.concurrent.Semaphore sem = new java.util.concurrent.Semaphore(concurrencyLimit);
-                
-                List<CompletableFuture<Void>> futures = new java.util.ArrayList<>();
-                
-                for (ExternalOrganization shortOrg : orgs) {
-                    String uuid = shortOrg.getUuid();
-                    String name = extractOrgName(shortOrg);
-                    
-                    synchronized(autoApplyFundingLock) {
-                        if (!autoApplyFundingRunning) {
-                            break;
-                        }
-                    }
-                    
-                    sem.acquire();
-                    
-                    synchronized(autoApplyFundingLock) {
-                        if (!autoApplyFundingRunning) {
-                            sem.release();
-                            break;
-                        }
-                    }
-                    
-                    CompletableFuture<Void> future = CompletableFuture.runAsync(() -> {
-                        com.example.demo.service.AiRequestGate.takeUnavailableFlag(); // els fils del pool es reutilitzen: començar net
-                        try {
-                            synchronized(autoApplyFundingLock) {
-                                if (!autoApplyFundingRunning) {
-                                    return;
-                                }
-                            }
-                            
-                            ExternalOrganization org = mongoTemplate.findOne(new Query(Criteria.where("uuid").is(uuid)), ExternalOrganization.class);
-                            if (org == null) {
-                                logFundingMessage("[ERROR] Organitzacio no trobada: " + name + " (UUID: " + uuid + ")");
-                                return;
-                            }
-                            
-                            FundingInferenceResult fundingResult = null;
-                            if (rorSuggestEnabled) {
-                                MetadataInferenceResult rorRes = inferMetadataWithRor(uuid, name, countryCatalog, typeCatalog);
-                                if (rorRes != null && rorRes.funding() != null && !rorRes.funding().fundingLabel().isBlank() && rorRes.funding().confidence() >= Math.max(0.85, confidenceThreshold)) {
-                                    fundingResult = rorRes.funding();
-                                }
-                            }
-                            if (fundingResult == null) {
-                                MetadataInferenceResult best = inferBestMetadata(uuid, name, null, countryCatalog, typeCatalog);
-                                fundingResult = best.funding();
-                            }
-                            
-                            if (fundingResult == null || fundingResult.fundingLabel().isBlank()) {
-                                if (!com.example.demo.service.AiRequestGate.wasUnavailableOnCurrentThread()) logFundingMessage("[OMES] " + name + " (UUID: " + uuid + ") - Sense suggeriment de finançament.");
-                                return;
-                            }
-                            
-                            String suggestedFunding = fundingResult.fundingLabel;
-                            double confidence = fundingResult.confidence;
-                            
-                            if (autoApplyPolicy().isEligible(fundingResult.reason(), confidence, confidenceThreshold)) {
-                                String normalizedFunding = resolveModelFundingLabel(suggestedFunding);
-                                if (normalizedFunding.isBlank()) {
-                                    logFundingMessage("[ERROR] No s'ha pogut resoldre el finançament per a: " + name + " (Finançament suggerit: " + suggestedFunding + ")");
-                                } else {
-                                    Map<String, Object> egretaSync = syncExternalOrganizationFundingToEgreta(org, normalizedFunding, env);
-                                    boolean egretaUpdated = Boolean.TRUE.equals(egretaSync.get("updated"));
-                                    if (!egretaUpdated) {
-                                        logFundingMessage("[ERROR] " + name + " - Error de sincronitzacio amb Egreta: " + egretaSync.get("reason"));
-                                    } else {
-                                        applyFundingToKeywordGroups(org, normalizedFunding);
-                                        repository.save(org);
-                                        
-                                        synchronized(autoApplyFundingLock) {
-                                            autoApplyFundingApplied++;
-                                        }
-                                        if (reconciliationJobRegistry != null) {
-                                            reconciliationJobRegistry.incrementApplied(ReconciliationType.FUNDING);
-                                        }
-                                        logFundingMessage("[APLICAT] " + name + " -> " + suggestedFunding + " (Font: " + fundingResult.reason() + ", Confiança: " + Math.round(confidence * 100) + "%)");
-                                    }
-                                }
-                            } else {
-                                logFundingMessage("[OMES] " + name + " - Suggeriment: " + suggestedFunding + " (Font: " + fundingResult.reason() + ", Confiança: " + Math.round(confidence * 100) + "% - " + autoApplyPolicy().skipReason(fundingResult.reason(), confidence, confidenceThreshold) + ").");
-                            }
-                        } catch (Throwable e) {
-                            logFundingMessage("[ERROR] " + name + " - " + describeThrowable(e));
-                        } finally {
-                            sem.release();
-                            boolean stillRunning;
-                            synchronized(autoApplyFundingLock) {
-                                stillRunning = autoApplyFundingRunning;
-                                autoApplyFundingProcessed++;
-                            }
-                            // Només es marca com a processada si el procés no s'ha aturat abans d'acabar-la.
-                            // Si la IA no ha pogut respondre (429, saturada, sense resposta) no es marca com a processada:
-                            // es tornarà a provar en reprendre el procés.
-                            boolean aiPending = com.example.demo.service.AiRequestGate.takeUnavailableFlag();
-                            if (aiPending) {
-                                logFundingMessage("[PENDENT] " + name + " (UUID: " + uuid + ") - La IA no ha respost (saturada o sense resposta): es tornarà a provar en reprendre.");
-                            } else if (stillRunning && uuid != null) markProcessed(autoApplyFundingProcessedFilePath, uuid);
-                            if (reconciliationJobRegistry != null) {
-                                reconciliationJobRegistry.incrementProcessed(ReconciliationType.FUNDING);
-                            }
-                        }
-                    }, aiExecutor);
-                    
-                    futures.add(future);
-                }
-                
-                CompletableFuture.allOf(futures.toArray(new CompletableFuture[0])).join();
-                
-                String summary = "Proces finalitzat. Total processades: " + autoApplyFundingProcessed + ", Aplicades: " + autoApplyFundingApplied;
-                logFundingMessage(summary);
-                if (reconciliationJobRegistry != null) {
-                    reconciliationJobRegistry.finishRun(ReconciliationType.FUNDING, summary);
-                }
-            } catch (Throwable e) {
-                logFundingMessage("[FATAL ERROR] " + describeThrowable(e));
-                if (reconciliationJobRegistry != null) {
-                    reconciliationJobRegistry.failRun(ReconciliationType.FUNDING, e.getMessage());
-                }
-            } finally {
-                synchronized(autoApplyFundingLock) {
-                    autoApplyFundingRunning = false;
-                    autoApplyFundingActive = false;
-                }
-            }
-        });
-    }
-
-    @PostMapping("/stats/auto-apply-funding/start")
-    public Map<String, Object> startAutoApplyFunding(
-            @RequestParam(defaultValue = "test") String env,
-            @RequestParam(defaultValue = "0.90") double confidence,
-            @RequestParam(defaultValue = "false") boolean resume) {
-        synchronized(autoApplyFundingLock) {
-            if (autoApplyFundingActive) {
-                return Map.of("started", false, "reason", autoApplyFundingRunning ? "already-running" : "previous-run-still-stopping");
-            }
-            if (reconciliationJobRegistry != null
-                    && !reconciliationJobRegistry.startRun(ReconciliationType.FUNDING, env, confidence, "PROCES NORMALITZACIO DE FINANÇAMENT", resume)) {
-                return Map.of("started", false, "reason", "already-running");
-            }
-            autoApplyFundingActive = true;
-            startAutoApplyFundingRun(env, confidence, resume);
-            executeAutoApplyFunding(env, confidence, resume);
-            return Map.of("started", true);
-        }
-    }
-
-    @GetMapping("/stats/auto-apply-funding/resume-info")
-    public Map<String, Object> getAutoApplyFundingResumeInfo() {
-        return resumeInfo(readProcessedUuids(autoApplyFundingProcessedFilePath).size());
-    }
-
-    @PostMapping("/stats/auto-apply-funding/stop")
-    public Map<String, Object> stopAutoApplyFunding() {
-        if (reconciliationJobRegistry != null) {
-            boolean stopped = reconciliationJobRegistry.requestStop(ReconciliationType.FUNDING);
-            if (!stopped) {
-                return Map.of("stopped", false, "reason", "not-running");
-            }
-            autoApplyFundingRunning = false;
-            logFundingMessage("Petició d'aturar el procés rebuda.");
-            return Map.of("stopped", true);
-        }
-        synchronized(autoApplyFundingLock) {
-            if (!autoApplyFundingRunning) {
-                return Map.of("stopped", false, "reason", "not-running");
-            }
-            autoApplyFundingRunning = false;
-            logFundingMessage("Petició d'aturar el procés rebuda.");
-            return Map.of("stopped", true);
-        }
-    }
-
-    @GetMapping("/stats/auto-apply-funding/status")
-    public Map<String, Object> getAutoApplyFundingStatus() {
-        if (reconciliationJobRegistry != null) {
-            return reconciliationJobRegistry.getProgress(ReconciliationType.FUNDING).toMap();
-        }
-        synchronized(autoApplyFundingLock) {
-            Map<String, Object> status = new java.util.LinkedHashMap<>();
-            status.put("running", autoApplyFundingRunning);
-            status.put("total", autoApplyFundingTotal);
-            status.put("processed", autoApplyFundingProcessed);
-            status.put("applied", autoApplyFundingApplied);
-            status.put("confidenceThreshold", autoApplyFundingConfidenceThreshold);
-            status.put("logs", String.join("\n", autoApplyFundingLogs));
-            return status;
-        }
-    }
-
-    @GetMapping("/stats/auto-apply-funding/download-log")
-    public org.springframework.http.ResponseEntity<org.springframework.core.io.Resource> downloadAutoApplyFundingLog() {
-        try {
-            java.io.File file = (reconciliationJobRegistry != null)
-                ? reconciliationJobRegistry.getLogFile(ReconciliationType.FUNDING)
-                : new java.io.File(autoApplyFundingLogFilePath);
-            if (!file.exists()) {
-                return org.springframework.http.ResponseEntity.notFound().build();
-            }
-            org.springframework.core.io.Resource resource = new org.springframework.core.io.UrlResource(file.toURI());
-            return org.springframework.http.ResponseEntity.ok()
-                .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"auto-apply-funding.log\"")
-                .contentType(org.springframework.http.MediaType.TEXT_PLAIN)
-                .body(resource);
-        } catch (Exception e) {
-            return org.springframework.http.ResponseEntity.internalServerError().build();
-        }
-    }
 
     @GetMapping("/stats/name-proposals")
     public Map<String, Object> getNameProposals(
@@ -9549,7 +9074,9 @@ public class ExternalOrganizationController {
             @RequestParam(required = false) String search,
             @RequestParam(defaultValue = "300") int limit,
             @RequestParam(defaultValue = "true") boolean onlyWithoutRor,
-            @RequestParam(defaultValue = "false") boolean onlyWithoutCountry) {
+            @RequestParam(defaultValue = "false") boolean onlyWithoutCountry,
+            @RequestParam(defaultValue = "prod") String env) {
+        MongoTemplate db = mongoForEnv(env); // Test -> kraken_test, Producció -> kraken
         
         List<Criteria> andCriteria = new ArrayList<>();
         if (onlyWithoutRor) {
@@ -9580,7 +9107,7 @@ public class ExternalOrganizationController {
             query.limit(limit);
         }
         
-        List<ExternalOrganization> orgList = mongoTemplate.find(query, ExternalOrganization.class);
+        List<ExternalOrganization> orgList = db.find(query, ExternalOrganization.class);
         
         List<RorNameProposal> proposals = new java.util.concurrent.CopyOnWriteArrayList<>();
         int concurrencyLimit = 16;
@@ -9679,7 +9206,7 @@ public class ExternalOrganizationController {
 
     private void startAutoApplyNameRun(String env, double similarity, boolean resume) {
         if (!resume) {
-            clearProcessed(autoApplyNameProcessedFilePath);
+            clearProcessed(nameProcessedFilePath(env));
         }
         synchronized(autoApplyNameLock) {
             autoApplyNameRunning = true;
@@ -9754,13 +9281,14 @@ public class ExternalOrganizationController {
                 }
                 query.with(buildNameSort());
                 query.fields().include("uuid").include("name").include("displayName").include("address").include("identifiers");
-                List<ExternalOrganization> orgs = mongoTemplate.find(query, ExternalOrganization.class);
+                MongoTemplate db = mongoForEnv(env); // Test -> kraken_test, Producció -> kraken
+                List<ExternalOrganization> orgs = db.find(query, ExternalOrganization.class);
                 orgs.sort(Comparator.comparing(this::extractOrgName, String.CASE_INSENSITIVE_ORDER));
                 java.util.Set<String> seenUuids = new java.util.HashSet<>();
                 orgs.removeIf(o -> o.getUuid() != null && !seenUuids.add(o.getUuid()));
                 int alreadyDone = 0;
                 if (resume) {
-                    java.util.Set<String> done = readProcessedUuids(autoApplyNameProcessedFilePath);
+                    java.util.Set<String> done = readProcessedUuids(nameProcessedFilePath(env));
                     int before = orgs.size();
                     orgs.removeIf(o -> o.getUuid() != null && done.contains(o.getUuid()));
                     alreadyDone = before - orgs.size();
@@ -9816,7 +9344,7 @@ public class ExternalOrganizationController {
                                 }
                             }
                             
-                            ExternalOrganization org = mongoTemplate.findOne(new Query(Criteria.where("uuid").is(uuid)), ExternalOrganization.class);
+                            ExternalOrganization org = db.findOne(new Query(Criteria.where("uuid").is(uuid)), ExternalOrganization.class);
                             if (org == null) {
                                 logNameMessage("[ERROR] Organitzacio no trobada: " + name + " (UUID: " + uuid + ")");
                                 return;
@@ -9860,7 +9388,7 @@ public class ExternalOrganizationController {
                                         }
                                         org.getAddress().setCountry(updatedCountry);
                                     }
-                                    repository.save(org);
+                                    db.save(org);
                                     if (updatedCountry != null || nameToApply != null) {
                                         invalidateMetadataCatalogCaches();
                                     }
@@ -9886,7 +9414,7 @@ public class ExternalOrganizationController {
                                 autoApplyNameProcessed++;
                             }
                             // Només es marca com a processada si el procés no s'ha aturat abans d'acabar-la.
-                            if (stillRunning && uuid != null) markProcessed(autoApplyNameProcessedFilePath, uuid);
+                            if (stillRunning && uuid != null) markProcessed(nameProcessedFilePath(env), uuid);
                             if (reconciliationJobRegistry != null) {
                                 reconciliationJobRegistry.incrementProcessed(ReconciliationType.NAME);
                             }
@@ -9925,6 +9453,8 @@ public class ExternalOrganizationController {
             @RequestParam(defaultValue = "false") boolean onlyWithoutCountry,
             @RequestParam(defaultValue = "false") boolean applyName,
             @RequestParam(defaultValue = "false") boolean resume) {
+        Map<String, Object> dbProblem = envDatabaseProblem(env);
+        if (dbProblem != null) return dbProblem;
         synchronized(autoApplyNameLock) {
             if (autoApplyNameActive) {
                 return Map.of("started", false, "reason", autoApplyNameRunning ? "already-running" : "previous-run-still-stopping");
@@ -9941,8 +9471,8 @@ public class ExternalOrganizationController {
     }
 
     @GetMapping("/stats/auto-apply-name/resume-info")
-    public Map<String, Object> getAutoApplyNameResumeInfo() {
-        return resumeInfo(readProcessedUuids(autoApplyNameProcessedFilePath).size());
+    public Map<String, Object> getAutoApplyNameResumeInfo(@RequestParam(defaultValue = "test") String env) {
+        return resumeInfo(readProcessedUuids(nameProcessedFilePath(env)).size());
     }
 
     @PostMapping("/stats/auto-apply-name/stop")
@@ -10005,6 +9535,8 @@ public class ExternalOrganizationController {
     @PostMapping("/stats/auto-validate/start")
     public Map<String, Object> startAutoValidate(
             @RequestParam(defaultValue = "test") String env) {
+        Map<String, Object> dbProblem = envDatabaseProblem(env);
+        if (dbProblem != null) return dbProblem;
         if (reconciliationJobRegistry != null) {
             boolean started = reconciliationJobRegistry.startRun(ReconciliationType.VALIDATE, env, 1.0, "PROCES VALIDACIO AUTOMATICA");
             if (!started) {
@@ -10142,7 +9674,8 @@ public class ExternalOrganizationController {
                 Query query = new Query(new Criteria().andOperator(notApproved, hasType, hasCountry, hasFunding)).with(buildNameSort());
                 query.fields().include("uuid").include("name").include("displayName").include("workflow");
                 
-                List<ExternalOrganization> orgs = mongoTemplate.find(query, ExternalOrganization.class);
+                MongoTemplate db = mongoForEnv(env); // Test -> kraken_test, Producció -> kraken
+                List<ExternalOrganization> orgs = db.find(query, ExternalOrganization.class);
                 orgs.sort(Comparator.comparing(this::extractOrgName, String.CASE_INSENSITIVE_ORDER));
                 
                 synchronized(autoValidateLock) {
@@ -10186,7 +9719,7 @@ public class ExternalOrganizationController {
                                 }
                             }
                             
-                            ExternalOrganization org = mongoTemplate.findOne(new Query(Criteria.where("uuid").is(uuid)), ExternalOrganization.class);
+                            ExternalOrganization org = db.findOne(new Query(Criteria.where("uuid").is(uuid)), ExternalOrganization.class);
                             if (org == null) {
                                 logValidateMessage("[ERROR] Organització no trobada: " + name + " (UUID: " + uuid + ")");
                                 return;
@@ -10204,7 +9737,7 @@ public class ExternalOrganizationController {
                                 logValidateMessage("[ERROR] " + name + " - Error de sincronització amb Egreta: " + egretaSync.get("reason"));
                             } else {
                                 org.setWorkflow(updatedWorkflow);
-                                repository.save(org);
+                                db.save(org);
                                 
                                 synchronized(autoValidateLock) {
                                     autoValidateApplied++;
