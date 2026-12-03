@@ -47,14 +47,17 @@ public final class AiSuggestionGuard {
         return "";
     }
 
-    /** True when the whole name is a single acronym-like token of 2-8 characters, e.g. "IFAC", "ICN2", "(AFPC)". */
+    /** Longest name treated as an ambiguous acronym: longer uppercase names ("MATGENIX", "EURECAT") are usually unique. */
+    static final int MAX_ACRONYM_LENGTH = 5;
+
+    /** True when the whole name is a single acronym-like token of 2-5 characters, e.g. "IFAC", "ICN2", "(AFPC)". */
     public static boolean isBareAcronym(String name) {
         if (name == null) return false;
         String s = name.trim();
         if (s.startsWith("(") && s.endsWith(")") && s.length() > 2) {
             s = s.substring(1, s.length() - 1).trim();
         }
-        if (s.length() < 2 || s.length() > 8) return false;
+        if (s.length() < 2 || s.length() > MAX_ACRONYM_LENGTH) return false;
         if (!s.matches("[A-Z0-9&.\\-]+")) return false;
         long upperLetters = s.chars().filter(Character::isUpperCase).count();
         return upperLetters >= 2;

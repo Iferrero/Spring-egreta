@@ -8474,7 +8474,13 @@ public class ExternalOrganizationController {
     /** Cert mentre el procés accepta feina nova (fals en demanar d'aturar-lo). */
     private volatile boolean metaRunning = false;
     /** Cert des que s'inicia fins que l'última tasca en paral·lel ha acabat (també després d'aturar-lo). */
-    private boolean metaActive = false;
+    private volatile boolean metaActive = false;
+    /**
+     * Fils que ara mateix avaluen una organització. En aturar el procés s'interrompen: es tallen les crides en curs
+     * (Hermes, esperes de torn i reintents) i no s'aplica res més. S'hi accedeix sempre amb el seu propi monitor
+     * perquè una interrupció no arribi a un fil que ja ha tornat al pool.
+     */
+    private final java.util.Set<Thread> metaWorkers = new java.util.HashSet<>();
     private volatile java.util.Set<MetadataAutoApplyPlanner.Field> metaFields =
         java.util.EnumSet.allOf(MetadataAutoApplyPlanner.Field.class);
     private final java.util.concurrent.atomic.AtomicInteger metaProcessed = new java.util.concurrent.atomic.AtomicInteger();
@@ -8798,8 +8804,11 @@ public class ExternalOrganizationController {
                             (withType && eval.contains(MetadataAutoApplyPlanner.Field.TYPE) && !nameKey.isEmpty())
                                 ? nameLocks.computeIfAbsent(nameKey, k -> new java.util.concurrent.locks.ReentrantLock())
                                 : null;
+                        synchronized (metaWorkers) {
+                            metaWorkers.add(Thread.currentThread());
+                        }
                         try {
-                            if (nameLock != null) nameLock.lock();
+                            if (nameLock != null) nameLock.lockInterruptibly();
                             if (!metaRunning) return;
 
                             ExternalOrganization org = db.findOne(new Query(Criteria.where("uuid").is(uuid)), ExternalOrganization.class);
@@ -8826,12 +8835,16 @@ public class ExternalOrganizationController {
 
                             Map<MetadataAutoApplyPlanner.Field, MetadataAutoApplyPlanner.Suggestion> found = MetadataAutoApplyPlanner.gather(
                                 need, confidenceThreshold,
-                                () -> rorSuggestEnabled ? toSuggestions(inferMetadataWithRor(uuid, name, countryCatalog, typeCatalog)) : null,
-                                () -> scopusCountrySuggestion(name),
-                                () -> toSuggestions(inferBestMetadata(uuid, name, null, countryCatalog, typeCatalog)));
+                                // Cada font comprova abans si s'ha aturat el procés: un cop aturat no es consulta res més.
+                                () -> metaRunning && rorSuggestEnabled ? toSuggestions(inferMetadataWithRor(uuid, name, countryCatalog, typeCatalog)) : null,
+                                () -> metaRunning ? scopusCountrySuggestion(name) : null,
+                                () -> metaRunning ? toSuggestions(inferBestMetadata(uuid, name, null, countryCatalog, typeCatalog)) : null);
+                            // Aturat mentre es consultaven les fonts: no s'aplica ni s'anota res d'aquesta organització.
+                            if (!metaRunning) return;
                             boolean aiDown = com.example.demo.service.AiRequestGate.wasUnavailableOnCurrentThread();
 
                             for (MetadataAutoApplyPlanner.Field f : need) {
+                                if (!metaRunning) return;
                                 MetadataAutoApplyPlanner.Suggestion s = found.get(f);
                                 if (s == null) {
                                     if (!aiDown) {
@@ -8864,8 +8877,13 @@ public class ExternalOrganizationController {
                                 }
                             }
                         } catch (Throwable e) {
-                            logMeta("[ERROR] " + name + " - " + describeThrowable(e));
+                            // En aturar, la interrupció fa fallar la crida en curs: no és un error de l'organització.
+                            if (metaRunning) logMeta("[ERROR] " + name + " - " + describeThrowable(e));
                         } finally {
+                            synchronized (metaWorkers) {
+                                metaWorkers.remove(Thread.currentThread());
+                                Thread.interrupted(); // el fil torna al pool sense la marca d'interrupció
+                            }
                             if (nameLock != null && nameLock.isHeldByCurrentThread()) nameLock.unlock();
                             sem.release();
                             boolean stillRunning = metaRunning;
@@ -8969,6 +8987,13 @@ public class ExternalOrganizationController {
             }
             metaRunning = false;
         }
+        // Talla les organitzacions en curs (crides a Hermes, esperes de torn, reintents): no s'aplica res més.
+        int interrupted;
+        synchronized (metaWorkers) {
+            interrupted = metaWorkers.size();
+            metaWorkers.forEach(Thread::interrupt);
+        }
+        log.info("Auto-apply metadata stop: {} organizations in progress interrupted", interrupted);
         if (reconciliationJobRegistry != null) {
             reconciliationJobRegistry.requestStop(ReconciliationType.METADATA);
         } else {
@@ -8987,6 +9012,8 @@ public class ExternalOrganizationController {
             status.put("processed", metaProcessed.get());
             status.put("logs", String.join("\n", metaFallbackLogs));
         }
+        // Aturat però encara acabant les organitzacions en curs: la pàgina no deixa iniciar-ne un de nou fins que acabi.
+        status.put("stopping", metaActive && !metaRunning);
         // Quins camps fa el procés en marxa (la pàgina ho mostra encara que es canviï de pestanya)
         status.put("fields", metaFields.stream().map(MetadataAutoApplyPlanner.Field::key).toList());
         Map<String, Integer> appliedByField = new java.util.LinkedHashMap<>();

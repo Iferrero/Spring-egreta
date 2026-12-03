@@ -136,4 +136,51 @@ class AiRequestGateTest {
         assertTrue(AiRequestGate.takeUnavailableFlag());
         assertFalse(AiRequestGate.wasUnavailableOnCurrentThread());
     }
+
+    /** Stopping an auto-apply job interrupts its workers: a call waiting for the agent's answer must end at once. */
+    @Test
+    void interruptingACallInFlightEndsItAtOnce() throws Exception {
+        serverDelayMs = 4000;
+        AiRequestGate gate = gate(1, 1);
+        Thread worker = Thread.currentThread();
+        ExecutorService ex = Executors.newSingleThreadExecutor();
+        try {
+            ex.submit(() -> { Thread.sleep(300); worker.interrupt(); return null; });
+            long start = System.nanoTime();
+            assertThrows(InterruptedException.class, () -> gate.send(client, request()));
+            long ms = (System.nanoTime() - start) / 1_000_000;
+            assertTrue(ms < 2000, "took " + ms + " ms");
+        } finally {
+            Thread.interrupted();
+            ex.shutdownNow();
+        }
+    }
+
+    /** ...and so must a call still waiting for a free slot. */
+    @Test
+    void interruptingACallWaitingForASlotEndsItAtOnce() throws Exception {
+        serverDelayMs = 3000;
+        AiRequestGate gate = gate(1, 1);
+        ExecutorService ex = Executors.newFixedThreadPool(2);
+        try {
+            ex.submit(() -> gate.send(client, request())); // holds the only slot
+            Thread.sleep(200);
+            AtomicInteger elapsed = new AtomicInteger(-1);
+            Future<?> waiting = ex.submit(() -> {
+                long start = System.nanoTime();
+                try {
+                    gate.send(client, request());
+                } catch (InterruptedException e) {
+                    elapsed.set((int) ((System.nanoTime() - start) / 1_000_000));
+                }
+                return null;
+            });
+            Thread.sleep(300);
+            waiting.cancel(true); // interrupts the waiting thread
+            Thread.sleep(300);
+            assertTrue(elapsed.get() >= 0 && elapsed.get() < 1500, "elapsed " + elapsed.get() + " ms");
+        } finally {
+            ex.shutdownNow();
+        }
+    }
 }

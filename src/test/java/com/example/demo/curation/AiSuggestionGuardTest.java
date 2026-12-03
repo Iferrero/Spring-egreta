@@ -48,7 +48,9 @@ class AiSuggestionGuardTest {
 
     @ParameterizedTest(name = "[{index}] ''{0}'' is not a bare acronym")
     @ValueSource(strings = {"Nutreco N.V.", "IEEE NPSS", "Universitat Autònoma de Barcelona", "Ifac", "A",
-        "ABCDEFGHIJ", "Consiglio Nazionale delle Ricerche (CNR)", "123", ""})
+        "ABCDEFGHIJ", "Consiglio Nazionale delle Ricerche (CNR)", "123", "",
+        // Uppercase company names longer than 5 characters: not treated as ambiguous acronyms
+        "MATGENIX", "EURECAT", "CREAF2", "(MATGENIX)"})
     void doesNotFlagRealNames(String name) {
         assertFalse(AiSuggestionGuard.isBareAcronym(name));
     }
@@ -70,6 +72,12 @@ class AiSuggestionGuardTest {
     void doesNotCapWhenAResearcherGivesContextOrTheNameIsNotAnAcronym() {
         assertEquals(0.9, AiSuggestionGuard.capConfidence(0.9, "IFAC", "Joan Garcia"), 1e-9);
         assertEquals(0.9, AiSuggestionGuard.capConfidence(0.9, "Nutreco N.V.", null), 1e-9);
+    }
+
+    /** Hermes found MATGENIX (Belgium, company) with 0.95: an uppercase name of 8 letters must not be capped. */
+    @Test
+    void doesNotCapALongUppercaseName() {
+        assertEquals(0.95, AiSuggestionGuard.capConfidence(0.95, "MATGENIX", null), 1e-9);
     }
 
     @Test

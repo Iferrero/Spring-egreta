@@ -1240,7 +1240,7 @@
                         .then(res => res.json())
                         .then(data => {
                             if (!data) return;
-                            if (data.running) {
+                            if ((data.running || data.stopping) && !autoApplyInterval) {
                                 autoApplyInterval = setInterval(checkAutoApplyStatus, 1500);
                             }
                         })
@@ -2008,7 +2008,7 @@
                     const appliedTxt = document.getElementById('autoApplyAppliedText');
                     const consoleEl = document.getElementById('autoApplyConsole');
 
-                    if (data.running) {
+                    if (data.running || data.stopping) {
                         autoApplyVisible = true;
                     }
                     if (autoApplyVisible) {
@@ -2019,9 +2019,11 @@
                         btnDownload.classList.add('hidden');
                     }
 
-                    if (data.running) {
+                    if (data.running || data.stopping) {
+                        // Aturat però encara acabant les organitzacions en curs: no es pot iniciar res fins que acabi.
                         btnStart.disabled = true;
-                        btnStop.disabled = false;
+                        btnStop.disabled = !data.running;
+                        if (!autoApplyInterval) autoApplyInterval = setInterval(checkAutoApplyStatus, 1500);
                         document.getElementById('autoApplyEnv').disabled = true;
                         document.getElementById('autoApplyScope').disabled = true;
                         const minConf = document.getElementById('autoApplyMinConfidence');
@@ -2056,7 +2058,9 @@
                     // The job may be filling other fields than the open tab's: say which
                     const runFields = Array.isArray(data.fields) ? data.fields : [];
                     const runLabel = runFields.map(f => FIELD_LABELS[f] || f).join(', ');
-                    progressTxt.textContent = `Processant${runLabel ? ' (' + runLabel + ')' : ''}: ${processed} / ${total} organitzacions (${pct}%)`;
+                    progressTxt.textContent = data.stopping
+                        ? `Aturant: acabant les organitzacions en curs... (${processed} / ${total})`
+                        : `Processant${runLabel ? ' (' + runLabel + ')' : ''}: ${processed} / ${total} organitzacions (${pct}%)`;
                     const byField = data.appliedByField || {};
                     const detail = Object.keys(byField).map(f => `${FIELD_LABELS[f] || f} ${byField[f]}`).join(' · ');
                     appliedTxt.textContent = `Camps aplicats: ${applied}${detail ? ' (' + detail + ')' : ''}`;
@@ -2134,6 +2138,8 @@
                 .then(data => {
                     if (data.stopped) {
                         showToast('Petició d\'aturar el procés enviada.', 'success');
+                        document.getElementById('btnStartAutoApply').disabled = true;
+                        document.getElementById('btnStopAutoApply').disabled = true;
                         checkAutoApplyStatus();
                     }
                 })
@@ -2150,7 +2156,7 @@
         apiFetch(`/external-organizations/stats/auto-apply-metadata/status`)
             .then(res => res.json())
             .then(data => {
-                if (data.running) {
+                if ((data.running || data.stopping) && !autoApplyInterval) {
                     autoApplyVisible = true;
                     autoApplyInterval = setInterval(checkAutoApplyStatus, 1500);
                 }
