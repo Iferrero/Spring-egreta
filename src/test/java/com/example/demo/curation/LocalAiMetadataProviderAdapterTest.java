@@ -100,4 +100,56 @@ class LocalAiMetadataProviderAdapterTest {
         assertTrue(res.isPresent());
         assertEquals("France", res.get().country().countryLabel());
     }
+
+    @Test
+    void sendsTheFundingTypeAndAcronymRulesInTheSystemPrompt() {
+        adapter.inferMetadata("Universitat Autonoma de Barcelona", ProviderQueryContext.empty());
+
+        String systemMsg = lastRequest.get().path("messages").get(0).path("content").asText();
+        assertTrue(systemMsg.contains(com.example.demo.curation.util.AiSuggestionGuard.FUNDING_RULE));
+        assertTrue(systemMsg.contains(com.example.demo.curation.util.AiSuggestionGuard.TYPE_RULE));
+        assertTrue(systemMsg.contains(com.example.demo.curation.util.AiSuggestionGuard.ACRONYM_RULE));
+    }
+
+    @Test
+    void repairsATruncatedFundingAnswer() {
+        assistantContent = "{\"country\": \"Spain\", \"type\": \"Altres\", \"funding\": \"Priva\", \"confidence\": 0.2}";
+
+        Optional<MetadataInferenceResult> res = adapter.inferMetadata("Zorblax Research Collective Institute", ProviderQueryContext.empty());
+
+        assertTrue(res.isPresent());
+        assertEquals("Privada", res.get().funding().fundingLabel());
+    }
+
+    @Test
+    void dropsAFundingAnswerThatIsATypeLabel() {
+        assistantContent = "{\"country\": \"Austria\", \"type\": \"Congres\", \"funding\": \"Altres\", \"confidence\": 0.6}";
+
+        Optional<MetadataInferenceResult> res = adapter.inferMetadata("International Conference on Machine Learning", ProviderQueryContext.empty());
+
+        assertTrue(res.isPresent());
+        assertEquals("", res.get().funding().fundingLabel(), "'Altres' is not a funding value: no signal");
+        assertEquals("Austria", res.get().country().countryLabel(), "the rest of the answer is kept");
+    }
+
+    @Test
+    void capsConfidenceForABareAcronymWithoutContext() {
+        assistantContent = "{\"country\": \"Switzerland\", \"type\": \"Associacio\", \"funding\": \"Privada\", \"confidence\": 0.9}";
+
+        MetadataInferenceResult res = adapter.inferMetadata("IFAC", ProviderQueryContext.empty()).orElseThrow();
+
+        assertEquals(0.3, res.country().confidence(), 1e-9);
+        assertEquals(0.3, res.type().confidence(), 1e-9);
+        assertEquals(0.3, res.funding().confidence(), 1e-9);
+    }
+
+    @Test
+    void keepsConfidenceForAnAcronymWhenAResearcherGivesContext() {
+        assistantContent = "{\"country\": \"Switzerland\", \"type\": \"Associacio\", \"funding\": \"Privada\", \"confidence\": 0.9}";
+        ProviderQueryContext ctx = new ProviderQueryContext("Joan Garcia", null, null, List.of(), List.of());
+
+        MetadataInferenceResult res = adapter.inferMetadata("IFAC", ctx).orElseThrow();
+
+        assertEquals(0.9, res.country().confidence(), 1e-9);
+    }
 }

@@ -36,6 +36,7 @@ import com.example.demo.curation.model.ProviderQueryContext;
 import com.example.demo.curation.model.ReconciliationType;
 import com.example.demo.curation.reconciler.ReconciliationJobRegistry;
 import com.example.demo.curation.service.MetadataEnrichmentEngine;
+import com.example.demo.curation.util.AiSuggestionGuard;
 import com.example.demo.curation.util.CurationTextNormalizer;
 
 import java.net.URI;
@@ -7365,7 +7366,7 @@ public class ExternalOrganizationController {
             String cachedBody = cached.result();
             if (cachedBody != null) {
                 InferenceResult result = parseLocalAiResponse(cachedBody, catalog);
-                return (result == null || result.countryLabel.isBlank()) ? null : result;
+                return (result == null || result.countryLabel.isBlank()) ? null : guardAi(result, orgName, associatedPerson);
             }
             return null;
         }
@@ -7375,6 +7376,7 @@ public class ExternalOrganizationController {
         + "Given an organization name, infer its country using your training knowledge. "
         + "You may perform web searches or use browser tools ONLY if uncertain, and you MUST limit your search to a maximum of 2 or 3 sources/webpages to keep it fast. "
         + "If you cannot find reliable evidence, return a LOW confidence value (below 0.5) rather than guessing based on the name alone. "
+        + AiSuggestionGuard.ACRONYM_RULE
         + "Return strict JSON with exactly these keys: \"suggestedCountry\", \"confidence\", \"reason\". "
         + "confidence must be a number between 0 and 1, and must honestly reflect how much evidence you actually have. "
         + "The \"reason\" field must only describe evidence you actually observed and must be extremely brief (at most 10-15 words). "
@@ -7410,7 +7412,7 @@ public class ExternalOrganizationController {
         if (body != null) {
             countryInferenceCache.put(cacheKey, new CachedInference(body, System.currentTimeMillis()));
             InferenceResult result = parseLocalAiResponse(body, catalog);
-            return (result == null || result.countryLabel.isBlank()) ? null : result;
+            return (result == null || result.countryLabel.isBlank()) ? null : guardAi(result, orgName, associatedPerson);
         }
 
         return null;
@@ -7447,6 +7449,7 @@ public class ExternalOrganizationController {
         + "\"suggestedFunding\", \"fundingConfidence\", \"fundingReason\". "
         + "Confidence values must be numbers between 0 and 1, and must honestly reflect the evidence you actually have. "
         + "If uncertain or if no evidence was found, return LOW confidence (below 0.5) instead of guessing from the name alone. "
+        + AiSuggestionGuard.TYPE_RULE + AiSuggestionGuard.FUNDING_RULE + AiSuggestionGuard.ACRONYM_RULE
         + "Reason fields must only describe evidence observed and must be extremely brief (at most 10-15 words). "
         + "No markdown. Start with '{' and end with '}'.";
 
@@ -7470,7 +7473,7 @@ public class ExternalOrganizationController {
                         return null;
                     }
                     if (body == null) return null;
-                    return parseLocalAiMetadataResponse(body, countryCatalog, typeCatalog);
+                    return guardAi(parseLocalAiMetadataResponse(body, countryCatalog, typeCatalog), orgName, associatedPerson);
                 });
     }
 
@@ -7555,7 +7558,7 @@ public class ExternalOrganizationController {
             String cachedBody = cached.result();
             if (cachedBody != null) {
                 TypeInferenceResult result = parseLocalAiTypeResponse(cachedBody, catalog);
-                return (result == null || result.typeLabel.isBlank()) ? null : result;
+                return (result == null || result.typeLabel.isBlank()) ? null : guardAi(result, orgName, associatedPerson);
             }
             return null;
         }
@@ -7568,6 +7571,7 @@ public class ExternalOrganizationController {
         + "Given an organization name, infer its organization type using your training knowledge. "
         + "You may perform web searches or use browser tools ONLY if uncertain, and you MUST limit your search to a maximum of 2 or 3 sources/webpages to keep it fast. "
         + "If you cannot find reliable evidence, return a LOW confidence value (below 0.5) rather than guessing. "
+        + AiSuggestionGuard.TYPE_RULE + AiSuggestionGuard.ACRONYM_RULE
         + "Return strict JSON with exactly these keys: \"suggestedType\", \"confidence\", \"reason\". "
         + "confidence must be a number between 0 and 1, honestly reflecting the evidence actually found. "
         + "The reason must only describe evidence observed and must be extremely brief (at most 10-15 words). "
@@ -7598,7 +7602,7 @@ public class ExternalOrganizationController {
         if (body != null) {
             typeInferenceCache.put(cacheKey, new CachedInference(body, System.currentTimeMillis()));
             TypeInferenceResult result = parseLocalAiTypeResponse(body, catalog);
-            return (result == null || result.typeLabel.isBlank()) ? null : result;
+            return (result == null || result.typeLabel.isBlank()) ? null : guardAi(result, orgName, associatedPerson);
         }
 
         return null;
@@ -7632,6 +7636,7 @@ public class ExternalOrganizationController {
                 + "\"suggestedType\", \"typeConfidence\", \"typeReason\", "
                 + "\"suggestedFunding\", \"fundingConfidence\", \"fundingReason\". "
                 + "Confidence values must be numbers between 0 and 1. "
+                + AiSuggestionGuard.TYPE_RULE + AiSuggestionGuard.FUNDING_RULE + AiSuggestionGuard.ACRONYM_RULE
                 + "Reason fields must be extremely brief (at most 10-15 words). "
                 
                 + "CRITICAL: Output ONLY the raw JSON object. Do NOT wrap the response in markdown blocks like ```json ... ```. "
@@ -7659,7 +7664,38 @@ public class ExternalOrganizationController {
 
         if (body == null) return null;
 
-        return parseLocalAiMetadataResponse(body, countryCatalog, typeCatalog);
+        return guardAi(parseLocalAiMetadataResponse(body, countryCatalog, typeCatalog), orgName, associatedPerson);
+    }
+
+    // -------------------------------------------------------------------------
+    // guardAi — confidence cap for bare acronyms (AiSuggestionGuard), applied to every AI answer
+    // -------------------------------------------------------------------------
+    private static final String AMBIGUOUS_ACRONYM_NOTE = " [capped: ambiguous acronym]";
+
+    private InferenceResult guardAi(InferenceResult r, String orgName, String associatedPerson) {
+        if (r == null) return null;
+        double capped = AiSuggestionGuard.capConfidence(r.confidence(), orgName, associatedPerson);
+        return capped == r.confidence() ? r : new InferenceResult(r.countryLabel(), capped, r.reason() + AMBIGUOUS_ACRONYM_NOTE);
+    }
+
+    private TypeInferenceResult guardAi(TypeInferenceResult r, String orgName, String associatedPerson) {
+        if (r == null) return null;
+        double capped = AiSuggestionGuard.capConfidence(r.confidence(), orgName, associatedPerson);
+        return capped == r.confidence() ? r : new TypeInferenceResult(r.typeLabel(), capped, r.reason() + AMBIGUOUS_ACRONYM_NOTE);
+    }
+
+    private FundingInferenceResult guardAi(FundingInferenceResult r, String orgName, String associatedPerson) {
+        if (r == null) return null;
+        double capped = AiSuggestionGuard.capConfidence(r.confidence(), orgName, associatedPerson);
+        return capped == r.confidence() ? r : new FundingInferenceResult(r.fundingLabel(), capped, r.reason() + AMBIGUOUS_ACRONYM_NOTE);
+    }
+
+    private MetadataInferenceResult guardAi(MetadataInferenceResult r, String orgName, String associatedPerson) {
+        if (r == null) return null;
+        return new MetadataInferenceResult(
+            guardAi(r.country(), orgName, associatedPerson),
+            guardAi(r.type(), orgName, associatedPerson),
+            guardAi(r.funding(), orgName, associatedPerson));
     }
 
     // -------------------------------------------------------------------------
@@ -8034,16 +8070,7 @@ public class ExternalOrganizationController {
     }
 
     private String resolveModelFundingLabel(String modelFunding) {
-        String target = normalizeText(modelFunding);
-        if (target.isBlank()) return "";
-
-        if (target.equals("publica") || target.equals("public") || target.equals("publico") || target.equals("publica publica")) {
-            return "Publica";
-        }
-        if (target.equals("privada") || target.equals("private") || target.equals("privado")) {
-            return "Privada";
-        }
-        return "";
+        return AiSuggestionGuard.normalizeFunding(modelFunding);
     }
 
     // =========================================================================

@@ -97,6 +97,9 @@ public class LocalAiMetadataProviderAdapter implements MetadataProviderPort {
                     + "Infer the organization's country, organization type and funding profile (Publica or Privada). "
                     + "You may perform web searches ONLY if uncertain, and at most 2 or 3 sources, to keep it fast. "
                     + "If uncertain, return a LOW confidence (below 0.5) instead of guessing from the name alone. "
+                    + com.example.demo.curation.util.AiSuggestionGuard.TYPE_RULE
+                    + com.example.demo.curation.util.AiSuggestionGuard.FUNDING_RULE
+                    + com.example.demo.curation.util.AiSuggestionGuard.ACRONYM_RULE
                     + "Return ONLY a raw JSON object, no markdown: "
                     + "{\"country\": \"...\", \"type\": \"...\", \"funding\": \"Publica|Privada\", \"confidence\": 0.0-1.0}";
 
@@ -158,8 +161,11 @@ public class LocalAiMetadataProviderAdapter implements MetadataProviderPort {
 
                 String country = parsed.path("country").asText("");
                 String type = parsed.path("type").asText("");
-                String funding = parsed.path("funding").asText("");
-                double conf = parsed.path("confidence").asDouble(0.75);
+                // Only "Publica"/"Privada" survive ("Priva" is repaired; "Altres", "Unknown"... become no signal)
+                String funding = com.example.demo.curation.util.AiSuggestionGuard.normalizeFunding(parsed.path("funding").asText(""));
+                String person = context != null ? context.associatedPerson() : null;
+                double conf = com.example.demo.curation.util.AiSuggestionGuard.capConfidence(
+                        parsed.path("confidence").asDouble(0.75), organizationName.trim(), person);
 
                 InferenceResult cRes = !country.isBlank() ? new InferenceResult(country, conf, "local-ai") : InferenceResult.noSignal();
                 TypeInferenceResult tRes = !type.isBlank() ? new TypeInferenceResult(type, conf, "local-ai") : TypeInferenceResult.noSignal();
