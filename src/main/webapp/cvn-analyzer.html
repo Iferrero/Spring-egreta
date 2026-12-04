@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="referrer" content="same-origin">
+    <title>Analizador de CVN (FECYT) → Pure / Egreta | UAB</title>
+    <script src="config.js"></script>
+    <script src="uab-brand.js" defer></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="uab-theme.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .drop-zone-active { border-color: #008037 !important; background-color: #ecfdf5 !important; }
+        .tabular-nums { font-variant-numeric: tabular-nums; }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+<main class="max-w-7xl mx-auto px-4 py-6 space-y-6">
+    <header class="bg-white rounded-xl shadow-sm border border-slate-200 p-5 flex flex-wrap items-center justify-between gap-4">
+        <div>
+            <h1 class="text-2xl font-bold text-slate-900">Analizador de CVN (FECYT) → Pure / Egreta</h1>
+            <p class="text-sm text-slate-600">Extrae el CVN-XML, clasifica cada elemento hacia su tipo en Pure y detecta posibles duplicados en Egreta antes de cargar.</p>
+        </div>
+        <div class="flex items-center gap-3 text-sm">
+            <label class="flex items-center gap-1.5 font-medium text-slate-700">
+                Entorno Pure:
+                <select id="envSelect" class="border border-slate-300 rounded-lg px-2.5 py-1.5 bg-white">
+                    <option value="prod">Producción (egreta.uab.cat)</option>
+                    <option value="test">Test (egretat.uab.cat)</option>
+                </select>
+            </label>
+            <label class="flex items-center gap-1.5 text-slate-700 cursor-pointer">
+                <input type="checkbox" id="livePureCheck" class="rounded border-slate-300 text-emerald-700">
+                Consultar también Pure API en vivo
+            </label>
+        </div>
+    </header>
+
+    <section id="dropZone" class="bg-white rounded-xl border-2 border-dashed border-slate-300 p-8 text-center transition cursor-pointer hover:border-emerald-600">
+        <input type="file" id="fileInput" accept=".pdf,.xml,application/pdf,application/xml,text/xml" class="hidden">
+        <i class="fa-solid fa-file-arrow-up text-3xl text-emerald-700 mb-2"></i>
+        <p class="font-semibold text-slate-800">Arrastra aquí un CVN del FECYT (.pdf o .xml) o haz clic para seleccionarlo</p>
+        <p class="text-xs text-slate-500 mt-1">Se ejecuta dentro de la red UAB (MongoDB + Pure API + vLLM opcional).</p>
+        <div id="loadingBanner" class="hidden mt-4 inline-flex items-center gap-2 text-sm text-emerald-800 bg-emerald-50 px-4 py-2 rounded-lg">
+            <i class="fa-solid fa-spinner fa-spin"></i> Analizando CVN y comprobando duplicados en Egreta...
+        </div>
+    </section>
+
+    <section id="errorBanner" class="hidden bg-rose-50 border border-rose-200 text-rose-900 rounded-xl p-4 text-sm space-y-1"></section>
+    <section id="warningsBanner" class="hidden bg-amber-50 border border-amber-200 text-amber-900 rounded-xl p-4 text-sm space-y-1"></section>
+
+    <div id="resultsContainer" class="hidden space-y-5">
+        <section id="profileCard" class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-4"></section>
+
+        <section id="kpiGrid" class="grid grid-cols-2 md:grid-cols-6 gap-3"></section>
+
+        <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2">
+                <select id="filterPureType" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm bg-white">
+                    <option value="">Todos los tipos Pure</option>
+                    <option value="RESEARCH_OUTPUT">Research Output</option>
+                    <option value="PROJECT">Project</option>
+                    <option value="ACTIVITY">Activity</option>
+                    <option value="PRIZE">Prize</option>
+                    <option value="AWARD">Award</option>
+                    <option value="STUDENT_THESIS">Student Thesis</option>
+                    <option value="PROFILE_ONLY">Solo Perfil</option>
+                </select>
+                <select id="filterStatus" class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm bg-white">
+                    <option value="">Todos los estados</option>
+                    <option value="NEW">Nuevo</option>
+                    <option value="POSSIBLE_DUPLICATE">Posible duplicado</option>
+                    <option value="LIKELY_IN_EGRETA">Ya en Egreta</option>
+                    <option value="NOT_APPLICABLE">No aplica</option>
+                </select>
+                <input type="text" id="filterSearch" placeholder="Buscar título, DOI, sección..." class="border border-slate-300 rounded-lg px-3 py-1.5 text-sm w-64">
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-sm">
+                <button id="btnSelectNew" class="px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-100">Marcar solo nuevos</button>
+                <button id="btnSelectAll" class="px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-100">Marcar visibles</button>
+                <button id="btnExportJson" class="px-3 py-1.5 rounded-lg bg-slate-800 text-white hover:bg-slate-900">
+                    <i class="fa-solid fa-code mr-1"></i> JSON
+                </button>
+                <button id="btnExportExcel" class="px-3 py-1.5 rounded-lg bg-emerald-700 text-white hover:bg-emerald-800">
+                    <i class="fa-solid fa-file-excel mr-1"></i> Excel (.xlsx)
+                </button>
+            </div>
+        </section>
+
+        <section class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm text-left">
+                    <thead class="bg-slate-100 text-slate-700 text-xs uppercase">
+                    <tr>
+                        <th class="p-3 w-10"><input type="checkbox" id="chkMaster"></th>
+                        <th class="p-3">Sección CVN</th>
+                        <th class="p-3">Tipo Pure</th>
+                        <th class="p-3">Título / Identificadores</th>
+                        <th class="p-3 w-20">Año</th>
+                        <th class="p-3">Estado en Egreta</th>
+                        <th class="p-3 w-44">Acciones</th>
+                    </tr>
+                    </thead>
+                    <tbody id="itemsBody" class="divide-y divide-slate-200"></tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+</main>
+<script src="cvn-analyzer.js"></script>
+</body>
+</html>
