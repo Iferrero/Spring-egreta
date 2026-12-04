@@ -3,7 +3,15 @@ package com.example.demo.cvn.extractor;
 import com.example.demo.cvn.model.CvnExtractionResult;
 import com.example.demo.cvn.model.ExtractionSource;
 import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.cos.COSArray;
+import org.apache.pdfbox.cos.COSBase;
+import org.apache.pdfbox.cos.COSDictionary;
+import org.apache.pdfbox.cos.COSName;
+import org.apache.pdfbox.cos.COSObject;
+import org.apache.pdfbox.cos.COSObjectKey;
+import org.apache.pdfbox.cos.COSStream;
 import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.pdmodel.PDDocumentInformation;
 import org.apache.pdfbox.pdmodel.PDDocumentNameDictionary;
 import org.apache.pdfbox.pdmodel.PDEmbeddedFilesNameTreeNode;
 import org.apache.pdfbox.pdmodel.PDPage;
@@ -23,9 +31,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 /**
- * Extracts embedded CVN-XML from FECYT PDF files (attachments or XMP metadata) or accepts direct XML.
+ * Extracts embedded CVN-XML from FECYT PDF files (attachments, Associated Files, COS streams, Info, or XMP) or accepts direct XML.
  */
 @Component
 public class CvnXmlExtractor {
@@ -34,7 +43,9 @@ public class CvnXmlExtractor {
         if (content == null || content.length == 0) {
             return new CvnExtractionResult(ExtractionSource.NOT_FOUND, null, List.of("Empty file"));
         }
-        String trimmedStart = new String(content, 0, Math.min(content.length, 512), StandardCharsets.UTF_8).stripLeading();
+        String trimmedStart = new String(content, 0, Math.min(content.length, 512), StandardCharsets.UTF_8)
+                .replace("\uFEFF", "")
+                .stripLeading();
         if (looksLikeXml(trimmedStart) || (filename != null && filename.toLowerCase(Locale.ROOT).endsWith(".xml"))) {
             return new CvnExtractionResult(ExtractionSource.DIRECT_XML, new String(content, StandardCharsets.UTF_8), List.of("Direct XML"));
         }
@@ -44,6 +55,11 @@ public class CvnXmlExtractor {
             String fromEmbedded = extractFromEmbeddedFiles(document, diagnostics);
             if (fromEmbedded != null) {
                 return new CvnExtractionResult(ExtractionSource.EMBEDDED_FILE, fromEmbedded, diagnostics);
+            }
+
+            String fromAf = extractFromAssociatedFiles(document, diagnostics);
+            if (fromAf != null) {
+                return new CvnExtractionResult(ExtractionSource.EMBEDDED_FILE, fromAf, diagnostics);
             }
 
             String fromAnnotations = extractFromPageAnnotations(document, diagnostics);
@@ -56,11 +72,19 @@ public class CvnXmlExtractor {
                 return new CvnExtractionResult(ExtractionSource.XMP_METADATA, fromXmp, diagnostics);
             }
 
-            if (diagnostics.isEmpty()) {
-                diagnostics.add("No embedded files, file attachment annotations, or XMP metadata found in PDF");
+            String fromDocInfo = extractFromDocumentInfo(document, diagnostics);
+            if (fromDocInfo != null) {
+                return new CvnExtractionResult(ExtractionSource.XMP_METADATA, fromDocInfo, diagnostics);
             }
+
+            String fromCosStreams = extractFromCosStreams(document, diagnostics);
+            if (fromCosStreams != null) {
+                return new CvnExtractionResult(ExtractionSource.EMBEDDED_FILE, fromCosStreams, diagnostics);
+            }
+
+            addStructureDiagnostics(document, diagnostics);
             return new CvnExtractionResult(ExtractionSource.NOT_FOUND, null, diagnostics);
-        } catch (IOException e) {
+        } catch (Exception e) {
             diagnostics.add("Failed to read PDF: " + e.getMessage());
             return new CvnExtractionResult(ExtractionSource.NOT_FOUND, null, diagnostics);
         }
@@ -74,6 +98,24 @@ public class CvnXmlExtractor {
             return null;
         }
         return searchNameTree(efTree, diagnostics);
+    }
+
+    private String extractFromAssociatedFiles(PDDocument document, List<String> diagnostics) throws IOException {
+        COSBase afBase = document.getDocumentCatalog().getCOSObject().getDictionaryObject(COSName.getPDFName("AF"));
+        if (afBase instanceof COSArray afArray) {
+            diagnostics.add("Catalog /AF entries: " + afArray.size());
+            for (int i = 0; i < afArray.size(); i++) {
+                COSBase item = afArray.getObject(i);
+                if (item instanceof COSDictionary dict) {
+                    PDComplexFileSpecification spec = new PDComplexFileSpecification(dict);
+                    String xml = readEmbeddedSpec(spec, spec.getFilename());
+                    if (xml != null) {
+                        return xml;
+                    }
+                }
+            }
+        }
+        return null;
     }
 
     private String searchNameTree(PDNameTreeNode<PDComplexFileSpecification> node, List<String> diagnostics) throws IOException {
@@ -156,12 +198,108 @@ public class CvnXmlExtractor {
         return null;
     }
 
+    private String extractFromDocumentInfo(PDDocument document, List<String> diagnostics) {
+        PDDocumentInformation info = document.getDocumentInformation();
+        if (info == null) {
+            return null;
+        }
+        for (String key : info.getMetadataKeys()) {
+            String val = info.getCustomMetadataValue(key);
+            if (val != null && looksLikeCvnXml(val)) {
+                diagnostics.add("DocumentInfo key matched: " + key);
+                return val;
+            }
+        }
+        return null;
+    }
+
+    private String extractFromCosStreams(PDDocument document, List<String> diagnostics) {
+        int streamCount = 0;
+        for (COSObjectKey key : document.getDocument().getXrefTable().keySet()) {
+            COSObject obj = document.getDocument().getObjectFromPool(key);
+            COSBase base = obj != null ? obj.getObject() : null;
+            if (base instanceof COSStream stream) {
+                streamCount++;
+                String found = readXmlFromStream(stream, diagnostics);
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        String directFromCatalog = scanDictionaryForStreams(document.getDocumentCatalog().getCOSObject(), new java.util.HashSet<>(), diagnostics);
+        if (directFromCatalog != null) {
+            return directFromCatalog;
+        }
+        diagnostics.add("Scanned COSStreams: " + streamCount);
+        return null;
+    }
+
+    private String scanDictionaryForStreams(COSBase base, java.util.Set<COSBase> visited, List<String> diagnostics) {
+        if (base == null || !visited.add(base)) {
+            return null;
+        }
+        if (base instanceof COSObject obj) {
+            return scanDictionaryForStreams(obj.getObject(), visited, diagnostics);
+        }
+        if (base instanceof COSStream stream) {
+            return readXmlFromStream(stream, diagnostics);
+        }
+        if (base instanceof COSDictionary dict) {
+            for (COSBase val : dict.getValues()) {
+                String found = scanDictionaryForStreams(val, visited, diagnostics);
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        if (base instanceof COSArray arr) {
+            for (int i = 0; i < arr.size(); i++) {
+                String found = scanDictionaryForStreams(arr.get(i), visited, diagnostics);
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
+    }
+
+    private String readXmlFromStream(COSStream stream, List<String> diagnostics) {
+        COSName subtype = stream.getCOSName(COSName.SUBTYPE);
+        if (COSName.IMAGE.equals(subtype)) {
+            return null;
+        }
+        try (InputStream is = stream.createInputStream()) {
+            byte[] bytes = is.readAllBytes();
+            if (bytes.length < 30) {
+                return null;
+            }
+            String text = new String(bytes, StandardCharsets.UTF_8).replace("\uFEFF", "").stripLeading();
+            if (looksLikeCvnXml(text)) {
+                diagnostics.add("COSStream matched (len=" + bytes.length + ")");
+                return text;
+            }
+        } catch (Exception ignored) {
+            // Skip unreadable/corrupt stream
+        }
+        return null;
+    }
+
+    private void addStructureDiagnostics(PDDocument document, List<String> diagnostics) {
+        String catalogKeys = document.getDocumentCatalog().getCOSObject().keySet().stream()
+                .map(COSName::getName)
+                .collect(Collectors.joining(", "));
+        diagnostics.add("Catalog keys: " + catalogKeys);
+        if (document.getDocumentInformation() != null) {
+            diagnostics.add("DocumentInfo keys: " + String.join(", ", document.getDocumentInformation().getMetadataKeys()));
+        }
+    }
+
     private static boolean looksLikeXml(String s) {
         return s.startsWith("<?xml") || s.startsWith("<cvn:") || s.startsWith("<CVN") || s.startsWith("<Cvn");
     }
 
     private static boolean looksLikeCvnXml(String s) {
         String trimmed = s.stripLeading();
-        return trimmed.contains("<CVN") || trimmed.contains("<cvn:") || trimmed.contains("codes.fecyt.es/cvn");
+        return trimmed.contains("<CVN") || trimmed.contains("<cvn:") || trimmed.contains("<CvnRootBean") || trimmed.contains("<cvn:CvnRootBean");
     }
 }

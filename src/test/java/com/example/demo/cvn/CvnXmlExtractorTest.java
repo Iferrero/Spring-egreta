@@ -63,6 +63,40 @@ class CvnXmlExtractorTest {
         assertThat(res.diagnostics()).isNotEmpty();
     }
 
+    @Test
+    void extractsFromDocumentInformationCustomKey() throws Exception {
+        String xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><cvn:CVN xmlns:cvn=\"http://codes.fecyt.es/cvn\"><cvn:CvnRootBean/></cvn:CVN>";
+        byte[] pdfBytes;
+        try (PDDocument doc = new PDDocument(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            doc.addPage(new PDPage());
+            doc.getDocumentInformation().setCustomMetadataValue("CVN", xml);
+            doc.save(out);
+            pdfBytes = out.toByteArray();
+        }
+        CvnExtractionResult res = extractor.extract(pdfBytes, "info.pdf");
+        assertThat(res.source()).isEqualTo(ExtractionSource.XMP_METADATA);
+        assertThat(res.xmlContent()).contains("<cvn:CvnRootBean/>");
+    }
+
+    @Test
+    void extractsFromCustomCatalogCosStream() throws Exception {
+        String xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><cvn:CVN xmlns:cvn=\"http://codes.fecyt.es/cvn\"><cvn:CvnRootBean/></cvn:CVN>";
+        byte[] pdfBytes;
+        try (PDDocument doc = new PDDocument(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            doc.addPage(new PDPage());
+            org.apache.pdfbox.cos.COSStream stream = new org.apache.pdfbox.cos.COSStream();
+            try (var os = stream.createOutputStream()) {
+                os.write(xml.getBytes(StandardCharsets.UTF_8));
+            }
+            doc.getDocumentCatalog().getCOSObject().setItem("CVN", stream);
+            doc.save(out);
+            pdfBytes = out.toByteArray();
+        }
+        CvnExtractionResult res = extractor.extract(pdfBytes, "stream.pdf");
+        assertThat(res.source()).isEqualTo(ExtractionSource.EMBEDDED_FILE);
+        assertThat(res.xmlContent()).contains("<cvn:CvnRootBean/>");
+    }
+
     private byte[] createPdfWithEmbeddedXml(String name, String xml) throws Exception {
         try (PDDocument doc = new PDDocument(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             doc.addPage(new PDPage());
