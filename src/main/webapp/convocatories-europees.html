@@ -21,10 +21,36 @@
         .drawer-panel {
             transition: transform 260ms cubic-bezier(0.16, 1, 0.3, 1);
         }
+
+        /* Subtle modern scrollbars for table & drawer */
+        .modern-scroll::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .modern-scroll::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .modern-scroll::-webkit-scrollbar-thumb {
+            background-color: rgba(148, 163, 184, 0.45);
+            border-radius: 9999px;
+        }
+        .modern-scroll::-webkit-scrollbar-thumb:hover {
+            background-color: rgba(100, 116, 139, 0.65);
+        }
+
+        .kpi-card {
+            transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+        }
+        .kpi-card:hover {
+            transform: translateY(-1px);
+        }
+
         @media (prefers-reduced-motion: reduce) {
             .drawer-backdrop,
-            .drawer-panel {
+            .drawer-panel,
+            .kpi-card {
                 transition: none !important;
+                transform: none !important;
             }
         }
     </style>
@@ -37,86 +63,100 @@
         <p>Sol·licituds, concessions i distribució per àmbit de coneixement i departament</p>
     </header>
 
-    <main class="w-full max-w-[1600px] mx-auto px-4 sm:px-6 py-6 space-y-5">
+    <main class="w-full max-w-[1600px] mx-auto px-4 sm:px-6 py-6 space-y-6">
 
         <!-- KPIs globals -->
-        <section aria-label="Indicadors globals" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 sm:gap-4">
-            <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs">
-                <div class="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-slate-500">
+        <section aria-label="Indicadors globals" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5 sm:gap-4">
+            <div class="kpi-card bg-white rounded-2xl border border-slate-200/90 p-4 shadow-sm hover:shadow-md flex flex-col justify-between">
+                <div class="flex items-center justify-between gap-2 text-[11px] font-bold uppercase tracking-wider text-slate-500">
                     <span>Sol·licituds Enviades</span>
-                    <span class="w-7 h-7 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center">
+                    <span class="w-8 h-8 rounded-xl bg-slate-100 text-slate-700 ring-1 ring-slate-200/80 flex items-center justify-center shrink-0">
                         <i class="fa-solid fa-paper-plane text-xs"></i>
                     </span>
                 </div>
-                <div id="kpi-sent" class="mt-2 text-2xl sm:text-3xl font-extrabold text-slate-900 tabular-nums">-</div>
-                <div id="kpi-calls-count" class="mt-1 text-xs text-slate-500 tabular-nums">- convocatòries</div>
+                <div class="mt-2.5">
+                    <div id="kpi-sent" class="text-2xl sm:text-[28px] leading-tight font-extrabold text-slate-900 tabular-nums">-</div>
+                    <div id="kpi-calls-count" class="mt-1.5 inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 text-[11px] font-semibold text-slate-600 tabular-nums">- convocatòries</div>
+                </div>
             </div>
 
-            <div class="bg-white rounded-2xl border border-emerald-200/80 p-4 shadow-xs">
-                <div class="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-emerald-700">
+            <div class="kpi-card bg-white rounded-2xl border border-emerald-200/90 border-t-2 border-t-emerald-600 p-4 shadow-sm hover:shadow-md flex flex-col justify-between">
+                <div class="flex items-center justify-between gap-2 text-[11px] font-bold uppercase tracking-wider text-emerald-700">
                     <span>Concedides</span>
-                    <span class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center">
+                    <span class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/80 flex items-center justify-center shrink-0">
                         <i class="fa-solid fa-circle-check text-xs"></i>
                     </span>
                 </div>
-                <div id="kpi-accepted" class="mt-2 text-2xl sm:text-3xl font-extrabold text-emerald-700 tabular-nums">-</div>
-                <div id="kpi-success-rate" class="mt-1 text-xs font-semibold text-emerald-700 tabular-nums">Taxa d'èxit: -</div>
-                <div id="kpi-accepted-roles" class="mt-1 text-[11px] font-semibold text-slate-600 tabular-nums">Líder: - · Soci: - · Individual: -</div>
+                <div class="mt-2.5">
+                    <div class="flex items-baseline justify-between gap-2 flex-wrap">
+                        <div id="kpi-accepted" class="text-2xl sm:text-[28px] leading-tight font-extrabold text-emerald-700 tabular-nums">-</div>
+                        <span id="kpi-success-rate" class="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200/80 text-[11px] font-bold text-emerald-800 tabular-nums">Taxa d'èxit: -</span>
+                    </div>
+                    <div id="kpi-accepted-roles" class="mt-1.5 text-[11px] font-semibold text-slate-600 tabular-nums">Líder: - · Soci: - · Individual: -</div>
+                </div>
             </div>
 
-            <div class="bg-white rounded-2xl border border-emerald-200/80 p-4 shadow-xs" title="Import concedit segons els ajuts d'Egreta de les sol·licituds concedides. UAB: part institucional de la UAB. Total: import concedit a tot el projecte (tots els socis).">
-                <div class="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-emerald-700">
+            <div class="kpi-card bg-white rounded-2xl border border-emerald-200/90 border-t-2 border-t-emerald-600 p-4 shadow-sm hover:shadow-md flex flex-col justify-between" title="Import concedit segons els ajuts d'Egreta de les sol·licituds concedides. UAB: part institucional de la UAB. Total: import concedit a tot el projecte (tots els socis).">
+                <div class="flex items-center justify-between gap-2 text-[11px] font-bold uppercase tracking-wider text-emerald-700">
                     <span>Import concedit UAB</span>
-                    <span class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center">
+                    <span class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/80 flex items-center justify-center shrink-0">
                         <i class="fa-solid fa-euro-sign text-xs"></i>
                     </span>
                 </div>
-                <div id="kpi-amount-uab" class="mt-2 text-2xl sm:text-3xl font-extrabold text-emerald-700 tabular-nums">-</div>
-                <div id="kpi-amount-total" class="mt-1 text-xs font-semibold text-slate-600 tabular-nums">Total projectes: -</div>
+                <div class="mt-2.5">
+                    <div id="kpi-amount-uab" class="text-xl sm:text-2xl leading-tight font-extrabold text-emerald-700 tabular-nums tracking-tight">-</div>
+                    <div id="kpi-amount-total" class="mt-1.5 text-[11px] font-semibold text-slate-600 tabular-nums truncate">Total projectes: -</div>
+                </div>
             </div>
 
-            <div class="bg-white rounded-2xl border border-rose-200/80 p-4 shadow-xs">
-                <div class="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-rose-700">
+            <div class="kpi-card bg-white rounded-2xl border border-rose-200/90 p-4 shadow-sm hover:shadow-md flex flex-col justify-between">
+                <div class="flex items-center justify-between gap-2 text-[11px] font-bold uppercase tracking-wider text-rose-700">
                     <span>Rebutjades</span>
-                    <span class="w-7 h-7 rounded-lg bg-rose-50 text-rose-700 flex items-center justify-center">
+                    <span class="w-8 h-8 rounded-xl bg-rose-50 text-rose-700 ring-1 ring-rose-200/80 flex items-center justify-center shrink-0">
                         <i class="fa-solid fa-circle-xmark text-xs"></i>
                     </span>
                 </div>
-                <div id="kpi-rejected" class="mt-2 text-2xl sm:text-3xl font-extrabold text-rose-700 tabular-nums">-</div>
-                <div id="kpi-rejected-pct" class="mt-1 text-xs text-rose-700/80 tabular-nums">- del total</div>
+                <div class="mt-2.5">
+                    <div id="kpi-rejected" class="text-2xl sm:text-[28px] leading-tight font-extrabold text-rose-700 tabular-nums">-</div>
+                    <div id="kpi-rejected-pct" class="mt-1.5 text-[11px] font-semibold text-rose-700/80 tabular-nums">- del total</div>
+                </div>
             </div>
 
-            <div class="bg-white rounded-2xl border border-amber-200/80 p-4 shadow-xs">
-                <div class="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-amber-700">
+            <div class="kpi-card bg-white rounded-2xl border border-amber-200/90 p-4 shadow-sm hover:shadow-md flex flex-col justify-between">
+                <div class="flex items-center justify-between gap-2 text-[11px] font-bold uppercase tracking-wider text-amber-700">
                     <span>Pendents</span>
-                    <span class="w-7 h-7 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center">
+                    <span class="w-8 h-8 rounded-xl bg-amber-50 text-amber-700 ring-1 ring-amber-200/80 flex items-center justify-center shrink-0">
                         <i class="fa-solid fa-hourglass-half text-xs"></i>
                     </span>
                 </div>
-                <div id="kpi-pending" class="mt-2 text-2xl sm:text-3xl font-extrabold text-amber-700 tabular-nums">-</div>
-                <div id="kpi-pending-pct" class="mt-1 text-xs text-amber-700/80 tabular-nums">- del total</div>
+                <div class="mt-2.5">
+                    <div id="kpi-pending" class="text-2xl sm:text-[28px] leading-tight font-extrabold text-amber-700 tabular-nums">-</div>
+                    <div id="kpi-pending-pct" class="mt-1.5 text-[11px] font-semibold text-amber-700/80 tabular-nums">- del total</div>
+                </div>
             </div>
 
-            <div id="kpi-resigned-card" class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs">
-                <div class="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-slate-600">
+            <div id="kpi-resigned-card" class="kpi-card bg-white rounded-2xl border border-slate-200/90 p-4 shadow-sm hover:shadow-md flex flex-col justify-between">
+                <div class="flex items-center justify-between gap-2 text-[11px] font-bold uppercase tracking-wider text-slate-600">
                     <span>Renunciades</span>
-                    <span class="w-7 h-7 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center">
+                    <span class="w-8 h-8 rounded-xl bg-slate-100 text-slate-600 ring-1 ring-slate-200/80 flex items-center justify-center shrink-0">
                         <i class="fa-solid fa-ban text-xs"></i>
                     </span>
                 </div>
-                <div id="kpi-resigned" class="mt-2 text-2xl sm:text-3xl font-extrabold text-slate-700 tabular-nums">-</div>
-                <div id="kpi-resigned-pct" class="mt-1 text-xs text-slate-500 tabular-nums">- del total</div>
+                <div class="mt-2.5">
+                    <div id="kpi-resigned" class="text-2xl sm:text-[28px] leading-tight font-extrabold text-slate-700 tabular-nums">-</div>
+                    <div id="kpi-resigned-pct" class="mt-1.5 text-[11px] font-semibold text-slate-500 tabular-nums">- del total</div>
+                </div>
             </div>
         </section>
 
         <!-- Barra de filtres -->
-        <section aria-label="Filtres" class="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 shadow-xs">
+        <section aria-label="Filtres" class="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-sm space-y-4">
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-4 items-end">
                 <div class="lg:col-span-3">
-                    <span class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Tipus de convocatòria</span>
-                    <div class="inline-flex w-full rounded-xl bg-slate-100 p-1 gap-1" role="group" aria-label="Filtrar per tipus de convocatòria">
+                    <span class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">Tipus de convocatòria</span>
+                    <div class="inline-flex w-full rounded-xl bg-slate-100 p-1 gap-1 border border-slate-200/60" role="group" aria-label="Filtrar per tipus de convocatòria">
                         <button type="button" data-calltype="ALL" onclick="setCallTypeFilter('ALL')"
-                                class="calltype-btn flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 bg-white text-slate-900 shadow-xs">
+                                class="calltype-btn flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 bg-white text-emerald-800 shadow-sm ring-1 ring-slate-900/5">
                             Totes
                         </button>
                         <button type="button" data-calltype="PJE" onclick="setCallTypeFilter('PJE')"
@@ -135,65 +175,69 @@
                 </div>
 
                 <div class="lg:col-span-3">
-                    <label for="selectProgram" class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">
+                    <label for="selectProgram" class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">
                         <i class="fa-solid fa-tag text-emerald-600 mr-1"></i>Programa
                     </label>
                     <select id="selectProgram"
-                            class="w-full h-[38px] px-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-emerald-600/20 focus:border-emerald-600 text-xs font-semibold text-slate-700">
+                            class="w-full h-[38px] px-3 bg-white border border-slate-200 hover:border-slate-300 rounded-xl outline-none focus:ring-2 focus:ring-emerald-600/20 focus:border-emerald-600 text-xs font-semibold text-slate-700 transition-colors cursor-pointer">
                         <option value="ALL">Tots els programes</option>
                     </select>
                 </div>
 
                 <div class="lg:col-span-3">
-                    <label for="selectSubprogram" class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">
+                    <label for="selectSubprogram" class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">
                         <i class="fa-solid fa-diagram-project text-emerald-600 mr-1"></i>Subprograma
                     </label>
                     <select id="selectSubprogram"
-                            class="w-full h-[38px] px-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-emerald-600/20 focus:border-emerald-600 text-xs font-semibold text-slate-700">
+                            class="w-full h-[38px] px-3 bg-white border border-slate-200 hover:border-slate-300 rounded-xl outline-none focus:ring-2 focus:ring-emerald-600/20 focus:border-emerald-600 text-xs font-semibold text-slate-700 transition-colors cursor-pointer">
                         <option value="ALL">Tots els subprogrames</option>
                     </select>
                 </div>
 
                 <div class="lg:col-span-3 relative">
-                    <label for="inputBuscar" class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">Cercar</label>
+                    <label for="inputBuscar" class="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1.5">Cercar</label>
                     <div class="relative">
-                        <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-                        <input id="inputBuscar" type="text" placeholder="Títol, programa..."
-                               class="w-full h-[38px] pl-9 pr-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-emerald-600/20 focus:border-emerald-600 text-xs">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs pointer-events-none"></i>
+                        <input id="inputBuscar" type="text" placeholder="Títol, programa, UUID..."
+                               class="w-full h-[38px] pl-9 pr-8 bg-white border border-slate-200 hover:border-slate-300 rounded-xl outline-none focus:ring-2 focus:ring-emerald-600/20 focus:border-emerald-600 text-xs transition-colors">
+                        <button id="btn-clear-search" type="button" onclick="clearSearchInput()" aria-label="Netejar cerca"
+                                class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-700 flex items-center justify-center text-[10px] transition-colors cursor-pointer">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
                     </div>
                 </div>
+            </div>
 
-                <div class="lg:col-span-5">
-                    <span class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5"
+            <div class="pt-3.5 border-t border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div class="flex flex-wrap items-center gap-3">
+                    <span class="text-[11px] font-bold text-slate-500 uppercase tracking-wider inline-flex items-center gap-1.5"
                           title="Any de la data d'obertura de la convocatòria a Egreta. Si la convocatòria no en té, es fa servir l'any de la sol·licitud.">
-                        <i class="fa-regular fa-calendar text-emerald-600 mr-1"></i>Any d'obertura de la convocatòria
-                        <i class="fa-solid fa-circle-info text-slate-400 ml-0.5"></i>
+                        <i class="fa-regular fa-calendar text-emerald-600"></i>Any d'obertura
+                        <i class="fa-solid fa-circle-info text-slate-400"></i>
                     </span>
                     <div class="flex items-center gap-2">
                         <label for="selectYearFrom" class="text-xs font-semibold text-slate-500">Des de</label>
                         <select id="selectYearFrom" aria-label="Any inicial"
-                                class="h-[38px] px-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-emerald-600/20 focus:border-emerald-600 text-xs font-semibold text-slate-700 tabular-nums"></select>
+                                class="h-9 px-3 bg-white border border-slate-200 hover:border-slate-300 rounded-xl outline-none focus:ring-2 focus:ring-emerald-600/20 focus:border-emerald-600 text-xs font-semibold text-slate-700 tabular-nums transition-colors cursor-pointer"></select>
                         <label for="selectYearTo" class="text-xs font-semibold text-slate-500">fins a</label>
                         <select id="selectYearTo" aria-label="Any final"
-                                class="h-[38px] px-3 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-emerald-600/20 focus:border-emerald-600 text-xs font-semibold text-slate-700 tabular-nums"></select>
+                                class="h-9 px-3 bg-white border border-slate-200 hover:border-slate-300 rounded-xl outline-none focus:ring-2 focus:ring-emerald-600/20 focus:border-emerald-600 text-xs font-semibold text-slate-700 tabular-nums transition-colors cursor-pointer"></select>
                         <button type="button" onclick="resetYearRange()"
-                                class="h-[38px] px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors cursor-pointer">
+                                class="h-9 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600">
                             Tots
                         </button>
                     </div>
                 </div>
 
-                <div class="lg:col-span-4 flex items-center h-[38px]">
+                <div class="flex flex-wrap items-center justify-between lg:justify-end gap-4">
                     <label class="inline-flex items-center cursor-pointer select-none">
                         <input type="checkbox" id="checkExcloureRenunciats" class="sr-only peer">
                         <div class="relative w-9 h-5 bg-slate-200 peer-focus-visible:ring-2 peer-focus-visible:ring-emerald-600 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-700"></div>
                         <span class="ms-2.5 text-xs font-bold text-slate-600 uppercase tracking-wider">Excloure renunciats</span>
                     </label>
-                </div>
 
-                <div class="lg:col-span-3 flex lg:justify-end">
                     <button type="button" onclick="exportToExcel()"
-                            class="h-[38px] px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold transition-colors cursor-pointer inline-flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2">
+                            class="h-9 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow-sm hover:shadow transition-all cursor-pointer inline-flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2">
                         <i class="fa-solid fa-file-excel"></i> Exportar a Excel
                     </button>
                 </div>
@@ -201,59 +245,59 @@
         </section>
 
         <!-- Taula principal de convocatòries -->
-        <section aria-label="Llistat de convocatòries" class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
-            <div class="px-5 py-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 bg-slate-50/60">
-                <div class="flex items-center gap-2">
-                    <h2 class="text-sm font-extrabold text-slate-800">Convocatòries Europees</h2>
-                    <span id="badge-count" class="px-2 py-0.5 text-xs font-bold rounded-full bg-slate-200/80 text-slate-700 tabular-nums">0</span>
+        <section aria-label="Llistat de convocatòries" class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 bg-white">
+                <div class="flex items-center gap-2.5">
+                    <h2 class="text-sm font-extrabold text-slate-900">Convocatòries Europees</h2>
+                    <span id="badge-count" class="px-2.5 py-0.5 text-xs font-bold rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200/80 tabular-nums">0</span>
                 </div>
-                <div class="flex items-center gap-4 text-[11px] font-semibold text-slate-600">
-                    <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs bg-emerald-600"></span>Concedides</span>
-                    <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs bg-rose-500"></span>Rebutjades</span>
-                    <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs bg-amber-400"></span>Pendents</span>
-                    <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-xs bg-slate-400"></span>Renunciades</span>
+                <div class="flex flex-wrap items-center gap-4 text-[11px] font-semibold text-slate-600">
+                    <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>Concedides</span>
+                    <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>Rebutjades</span>
+                    <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>Pendents</span>
+                    <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>Renunciades</span>
                 </div>
             </div>
 
-            <div class="overflow-x-auto max-h-[650px] overflow-y-auto">
+            <div class="overflow-x-auto max-h-[650px] overflow-y-auto modern-scroll">
                 <table class="w-full text-left border-collapse">
                     <thead>
-                        <tr class="bg-slate-50 text-slate-500 text-[11px] uppercase tracking-wider border-b border-slate-200">
-                            <th class="sticky top-0 bg-slate-50 z-10 px-5 py-3 font-bold min-w-[320px] cursor-pointer select-none hover:text-slate-800" onclick="sortBy('fundingTitle')">
-                                Convocatòria &amp; Programa <i class="fa-solid fa-sort text-[10px] ml-0.5 opacity-60"></i>
+                        <tr class="bg-slate-50/95 text-slate-500 text-[11px] uppercase tracking-wider border-b border-slate-200">
+                            <th data-sort="fundingTitle" class="sticky top-0 bg-slate-50/95 backdrop-blur-sm z-10 px-5 py-3.5 font-bold min-w-[320px] cursor-pointer select-none hover:text-slate-900 transition-colors" onclick="sortBy('fundingTitle')">
+                                Convocatòria &amp; Programa <i class="sort-icon fa-solid fa-sort text-[10px] ml-1 opacity-50"></i>
                             </th>
-                            <th class="sticky top-0 bg-slate-50 z-10 px-3 py-3 font-bold text-center cursor-pointer select-none hover:text-slate-800" onclick="sortBy('callTypeCode')">
-                                Tipus <i class="fa-solid fa-sort text-[10px] ml-0.5 opacity-60"></i>
+                            <th data-sort="callTypeCode" class="sticky top-0 bg-slate-50/95 backdrop-blur-sm z-10 px-3 py-3.5 font-bold text-center cursor-pointer select-none hover:text-slate-900 transition-colors" onclick="sortBy('callTypeCode')">
+                                Tipus <i class="sort-icon fa-solid fa-sort text-[10px] ml-1 opacity-50"></i>
                             </th>
-                            <th class="sticky top-0 bg-slate-50 z-10 px-3 py-3 font-bold text-right cursor-pointer select-none hover:text-slate-800" onclick="sortBy('fundingYear')" title="Any d'obertura de la convocatòria (si no en té, any de la sol·licitud)">
-                                Any obertura <i class="fa-solid fa-sort text-[10px] ml-0.5 opacity-60"></i>
+                            <th data-sort="fundingYear" class="sticky top-0 bg-slate-50/95 backdrop-blur-sm z-10 px-3 py-3.5 font-bold text-right cursor-pointer select-none hover:text-slate-900 transition-colors" onclick="sortBy('fundingYear')" title="Any d'obertura de la convocatòria (si no en té, any de la sol·licitud)">
+                                Any obertura <i class="sort-icon fa-solid fa-sort text-[10px] ml-1 opacity-50"></i>
                             </th>
-                            <th class="sticky top-0 bg-slate-50 z-10 px-3 py-3 font-bold text-right cursor-pointer select-none hover:text-slate-800" onclick="sortBy('sent')">
-                                Enviades <i class="fa-solid fa-sort text-[10px] ml-0.5 opacity-60"></i>
+                            <th data-sort="sent" class="sticky top-0 bg-slate-50/95 backdrop-blur-sm z-10 px-3 py-3.5 font-bold text-right cursor-pointer select-none hover:text-slate-900 transition-colors" onclick="sortBy('sent')">
+                                Enviades <i class="sort-icon fa-solid fa-sort text-[10px] ml-1 opacity-50"></i>
                             </th>
-                            <th class="sticky top-0 bg-slate-50 z-10 px-3 py-3 font-bold text-right text-emerald-700 cursor-pointer select-none hover:text-emerald-900" onclick="sortBy('accepted')">
-                                Concedides <i class="fa-solid fa-sort text-[10px] ml-0.5 opacity-60"></i>
+                            <th data-sort="accepted" class="sticky top-0 bg-slate-50/95 backdrop-blur-sm z-10 px-3 py-3.5 font-bold text-right text-emerald-700 cursor-pointer select-none hover:text-emerald-900 transition-colors" onclick="sortBy('accepted')">
+                                Concedides <i class="sort-icon fa-solid fa-sort text-[10px] ml-1 opacity-50"></i>
                             </th>
-                            <th class="sticky top-0 bg-slate-50 z-10 px-3 py-3 font-bold text-right text-emerald-700 cursor-pointer select-none hover:text-emerald-900" onclick="sortBy('acceptedUabAmount')" title="Part de la UAB de l'import concedit (ajuts d'Egreta)">
-                                Import UAB <i class="fa-solid fa-sort text-[10px] ml-0.5 opacity-60"></i>
+                            <th data-sort="acceptedUabAmount" class="sticky top-0 bg-slate-50/95 backdrop-blur-sm z-10 px-3 py-3.5 font-bold text-right text-emerald-700 cursor-pointer select-none hover:text-emerald-900 transition-colors" onclick="sortBy('acceptedUabAmount')" title="Part de la UAB de l'import concedit (ajuts d'Egreta)">
+                                Import UAB <i class="sort-icon fa-solid fa-sort text-[10px] ml-1 opacity-50"></i>
                             </th>
-                            <th class="sticky top-0 bg-slate-50 z-10 px-3 py-3 font-bold text-right text-slate-600 cursor-pointer select-none hover:text-slate-900" onclick="sortBy('acceptedAmount')" title="Import concedit a tot el projecte, tots els socis inclosos (ajuts d'Egreta)">
-                                Import total <i class="fa-solid fa-sort text-[10px] ml-0.5 opacity-60"></i>
+                            <th data-sort="acceptedAmount" class="sticky top-0 bg-slate-50/95 backdrop-blur-sm z-10 px-3 py-3.5 font-bold text-right text-slate-600 cursor-pointer select-none hover:text-slate-900 transition-colors" onclick="sortBy('acceptedAmount')" title="Import concedit a tot el projecte, tots els socis inclosos (ajuts d'Egreta)">
+                                Import total <i class="sort-icon fa-solid fa-sort text-[10px] ml-1 opacity-50"></i>
                             </th>
-                            <th class="sticky top-0 bg-slate-50 z-10 px-3 py-3 font-bold text-right text-rose-700 cursor-pointer select-none hover:text-rose-900" onclick="sortBy('rejected')">
-                                Rebutjades <i class="fa-solid fa-sort text-[10px] ml-0.5 opacity-60"></i>
+                            <th data-sort="rejected" class="sticky top-0 bg-slate-50/95 backdrop-blur-sm z-10 px-3 py-3.5 font-bold text-right text-rose-700 cursor-pointer select-none hover:text-rose-900 transition-colors" onclick="sortBy('rejected')">
+                                Rebutjades <i class="sort-icon fa-solid fa-sort text-[10px] ml-1 opacity-50"></i>
                             </th>
-                            <th class="sticky top-0 bg-slate-50 z-10 px-3 py-3 font-bold text-right text-amber-700 cursor-pointer select-none hover:text-amber-900" onclick="sortBy('pending')">
-                                Pendents <i class="fa-solid fa-sort text-[10px] ml-0.5 opacity-60"></i>
+                            <th data-sort="pending" class="sticky top-0 bg-slate-50/95 backdrop-blur-sm z-10 px-3 py-3.5 font-bold text-right text-amber-700 cursor-pointer select-none hover:text-amber-900 transition-colors" onclick="sortBy('pending')">
+                                Pendents <i class="sort-icon fa-solid fa-sort text-[10px] ml-1 opacity-50"></i>
                             </th>
-                            <th id="th-renunciades" class="sticky top-0 bg-slate-50 z-10 px-3 py-3 font-bold text-right text-slate-600 cursor-pointer select-none hover:text-slate-900" onclick="sortBy('resigned')">
-                                Renunciades <i class="fa-solid fa-sort text-[10px] ml-0.5 opacity-60"></i>
+                            <th id="th-renunciades" data-sort="resigned" class="sticky top-0 bg-slate-50/95 backdrop-blur-sm z-10 px-3 py-3.5 font-bold text-right text-slate-600 cursor-pointer select-none hover:text-slate-900 transition-colors" onclick="sortBy('resigned')">
+                                Renunciades <i class="sort-icon fa-solid fa-sort text-[10px] ml-1 opacity-50"></i>
                             </th>
-                            <th class="sticky top-0 bg-slate-50 z-10 px-4 py-3 font-bold min-w-[160px]">Distribució</th>
-                            <th class="sticky top-0 bg-slate-50 z-10 px-4 py-3 font-bold text-right cursor-pointer select-none hover:text-slate-800" onclick="sortBy('successRate')">
-                                Èxit <i class="fa-solid fa-sort text-[10px] ml-0.5 opacity-60"></i>
+                            <th class="sticky top-0 bg-slate-50/95 backdrop-blur-sm z-10 px-4 py-3.5 font-bold min-w-[160px]">Distribució</th>
+                            <th data-sort="successRate" class="sticky top-0 bg-slate-50/95 backdrop-blur-sm z-10 px-4 py-3.5 font-bold text-right cursor-pointer select-none hover:text-slate-900 transition-colors" onclick="sortBy('successRate')">
+                                Èxit <i class="sort-icon fa-solid fa-sort text-[10px] ml-1 opacity-50"></i>
                             </th>
-                            <th class="sticky top-0 bg-slate-50 z-10 px-3 py-3 w-10"></th>
+                            <th class="sticky top-0 bg-slate-50/95 backdrop-blur-sm z-10 px-3 py-3.5 w-10"></th>
                         </tr>
                     </thead>
                     <tbody id="tabla-body" class="divide-y divide-slate-100 text-sm">
@@ -309,33 +353,33 @@
                     </button>
                 </div>
 
-                <div id="drawer-body" class="flex-1 overflow-y-auto p-5 sm:p-6 space-y-6">
+                <div id="drawer-body" class="flex-1 overflow-y-auto modern-scroll p-5 sm:p-6 space-y-6">
                     <div id="drawer-loading" class="py-16 text-center text-slate-500">
                         <i class="fa-solid fa-spinner animate-spin text-2xl text-emerald-700 mb-3 block"></i>
                         <span class="text-sm font-medium">Calculant distribució per àmbit de coneixement i departament...</span>
                     </div>
 
                     <div id="drawer-content" class="hidden space-y-6">
-                        <div class="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs space-y-3">
+                        <div class="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-sm space-y-3">
                             <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
-                                <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+                                <div class="p-3 rounded-xl bg-slate-50/90 border border-slate-200/70">
                                     <div class="text-[11px] font-bold uppercase text-slate-500">Enviades</div>
                                     <div id="d-kpi-sent" class="text-xl font-extrabold text-slate-900 tabular-nums mt-0.5">0</div>
                                 </div>
-                                <div class="p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-100">
+                                <div class="p-3 rounded-xl bg-emerald-50/70 border border-emerald-200/80">
                                     <div class="text-[11px] font-bold uppercase text-emerald-700">Concedides</div>
                                     <div id="d-kpi-accepted" class="text-xl font-extrabold text-emerald-700 tabular-nums mt-0.5">0</div>
                                     <div id="d-kpi-accepted-roles" class="text-[10px] font-semibold text-emerald-800/80 tabular-nums mt-0.5">L: 0 · S: 0 · I: 0</div>
                                 </div>
-                                <div class="p-2.5 rounded-xl bg-rose-50/70 border border-rose-100">
+                                <div class="p-3 rounded-xl bg-rose-50/70 border border-rose-200/80">
                                     <div class="text-[11px] font-bold uppercase text-rose-700">Rebutjades</div>
                                     <div id="d-kpi-rejected" class="text-xl font-extrabold text-rose-700 tabular-nums mt-0.5">0</div>
                                 </div>
-                                <div class="p-2.5 rounded-xl bg-amber-50/70 border border-amber-100">
+                                <div class="p-3 rounded-xl bg-amber-50/70 border border-amber-200/80">
                                     <div class="text-[11px] font-bold uppercase text-amber-700">Pendents</div>
                                     <div id="d-kpi-pending" class="text-xl font-extrabold text-amber-700 tabular-nums mt-0.5">0</div>
                                 </div>
-                                <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 col-span-2 sm:col-span-1">
+                                <div class="p-3 rounded-xl bg-slate-50/90 border border-slate-200/70 col-span-2 sm:col-span-1">
                                     <div class="text-[11px] font-bold uppercase text-slate-600">Taxa d'èxit</div>
                                     <div id="d-kpi-rate" class="text-xl font-extrabold text-slate-900 tabular-nums mt-0.5">0%</div>
                                 </div>
@@ -344,7 +388,7 @@
                         </div>
 
                         <!-- Section 1: Àmbit de Coneixement -->
-                        <section class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs space-y-4">
+                        <section class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-sm space-y-4">
                             <div class="flex flex-wrap items-center justify-between gap-2">
                                 <div>
                                     <h3 class="text-sm font-extrabold text-slate-900 flex items-center gap-2">
@@ -368,7 +412,7 @@
                         </section>
 
                         <!-- Section: Gènere (Sexe de l'IP) -->
-                        <section class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs space-y-4">
+                        <section class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-sm space-y-4">
                             <div class="flex flex-wrap items-center justify-between gap-2">
                                 <div>
                                     <h3 class="text-sm font-extrabold text-slate-900 flex items-center gap-2">
@@ -390,7 +434,7 @@
                         </section>
 
                         <!-- Section 2: Departaments -->
-                        <section class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs space-y-4">
+                        <section class="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-sm space-y-4">
                             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                                 <div>
                                     <h3 class="text-sm font-extrabold text-slate-900 flex items-center gap-2">
@@ -440,7 +484,7 @@
                         </section>
 
                         <!-- Section 3: IPs del Departament seleccionat -->
-                        <section id="dept-ips-section" class="hidden bg-white rounded-2xl border-2 border-emerald-200 p-5 shadow-xs space-y-4">
+                        <section id="dept-ips-section" class="hidden bg-white rounded-2xl border-2 border-emerald-200 p-5 shadow-sm space-y-4">
                             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                                 <div>
                                     <div class="flex flex-wrap items-center gap-2">
@@ -583,13 +627,35 @@
             const active = btn.dataset.calltype === type;
             btn.setAttribute('aria-pressed', active ? 'true' : 'false');
             if (active) {
-                btn.className = 'calltype-btn flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 bg-white text-slate-900 shadow-xs';
+                btn.className = 'calltype-btn flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 bg-white text-emerald-800 shadow-sm ring-1 ring-slate-900/5';
             } else {
                 btn.className = 'calltype-btn flex-1 py-1.5 px-3 rounded-lg text-xs font-bold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 text-slate-600 hover:text-slate-900';
             }
         });
         populateProgramOptions();
         applyFilters();
+    }
+
+    function clearSearchInput() {
+        const input = document.getElementById('inputBuscar');
+        input.value = '';
+        input.focus();
+        applyFilters();
+    }
+
+    function updateSortIndicators() {
+        document.querySelectorAll('th[data-sort]').forEach(th => {
+            const icon = th.querySelector('.sort-icon');
+            if (!icon) return;
+            const isActive = th.dataset.sort === sortState.key;
+            if (isActive) {
+                icon.className = `sort-icon fa-solid ${sortState.dir === 'asc' ? 'fa-sort-up' : 'fa-sort-down'} text-[10px] ml-1 text-emerald-700`;
+                th.classList.add('text-slate-900');
+            } else {
+                icon.className = 'sort-icon fa-solid fa-sort text-[10px] ml-1 opacity-50';
+                th.classList.remove('text-slate-900');
+            }
+        });
     }
 
     function populateProgramOptions() {
@@ -721,7 +787,12 @@
     }
 
     function applyFilters() {
-        const query = (document.getElementById('inputBuscar').value || '').trim().toLowerCase();
+        const searchInput = document.getElementById('inputBuscar');
+        const query = (searchInput.value || '').trim().toLowerCase();
+        const clearBtn = document.getElementById('btn-clear-search');
+        if (clearBtn) {
+            clearBtn.classList.toggle('hidden', !searchInput.value);
+        }
         const selectProg = document.getElementById('selectProgram');
         selectedProgram = selectProg ? selectProg.value : 'ALL';
         const selectSub = document.getElementById('selectSubprogram');
@@ -773,6 +844,7 @@
             return mult * ((a[sortState.key] ?? -1) - (b[sortState.key] ?? -1));
         });
 
+        updateSortIndicators();
         renderKpis(filteredCalls);
         renderTable(filteredCalls);
     }
@@ -866,9 +938,9 @@
                     aria-label="Veure detall de ${escapeHtml(item.fundingTitle)}"
                     onclick="openCallDrawer('${escapeHtml(item.fundingUuid)}')"
                     onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openCallDrawer('${escapeHtml(item.fundingUuid)}');}"
-                    class="cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-600 ${isSelected ? 'bg-emerald-50/70' : 'hover:bg-slate-50/90'}">
+                    class="group cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-emerald-600 ${isSelected ? 'bg-emerald-50/75 ring-1 ring-inset ring-emerald-500/25' : 'hover:bg-emerald-50/35'}">
                     <td class="px-5 py-3.5">
-                        <div class="font-bold text-slate-900 leading-snug line-clamp-2">${escapeHtml(item.fundingTitle)}</div>
+                        <div class="font-bold text-slate-900 group-hover:text-emerald-900 transition-colors leading-snug line-clamp-2">${escapeHtml(item.fundingTitle)}</div>
                         <div class="flex flex-wrap items-center gap-1.5 mt-1">
                             ${item.program ? `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-bold rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200" title="${escapeHtml(item.programPath || item.program)}"><i class="fa-solid fa-tag text-[8px] text-emerald-600"></i>${escapeHtml(item.program)}</span>` : ''}
                             <span class="text-[11px] text-slate-400 truncate max-w-xs">${escapeHtml(item.fundingType || '')}</span>
@@ -891,7 +963,7 @@
                         <span class="inline-block px-2 py-0.5 text-xs font-bold rounded-md border tabular-nums ${rateClass}">${rate}%</span>
                     </td>
                     <td class="px-3 py-3.5 text-right text-slate-400">
-                        <i class="fa-solid fa-chevron-right text-xs"></i>
+                        <i class="fa-solid fa-chevron-right text-xs transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-emerald-700"></i>
                     </td>
                 </tr>
             `;
@@ -1162,7 +1234,7 @@
             const active = selectedAmbitFilter === a.ambit;
             return `
                 <button type="button" onclick="setAmbitFilter('${escapeHtml(a.ambit)}')"
-                        class="w-full text-left p-2.5 rounded-xl border transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${active ? 'bg-emerald-50 border-emerald-400 shadow-xs' : 'bg-slate-50/70 border-slate-200/80 hover:bg-slate-100/80'}">
+                        class="w-full text-left p-3 rounded-xl border transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${active ? 'bg-emerald-50/90 border-emerald-400 shadow-sm ring-1 ring-emerald-500/20' : 'bg-slate-50/70 border-slate-200/80 hover:bg-white hover:border-slate-300 hover:shadow-sm'}">
                     <div class="flex items-center justify-between gap-2">
                         <span class="text-xs font-bold text-slate-800 truncate">${escapeHtml(a.ambit)}</span>
                         <span class="text-[11px] font-extrabold text-emerald-700 tabular-nums">${formatPct(a.accepted, a.sent)} èxit</span>
