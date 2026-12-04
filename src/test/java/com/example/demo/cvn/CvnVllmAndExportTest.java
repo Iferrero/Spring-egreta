@@ -61,4 +61,27 @@ class CvnVllmAndExportTest {
             assertThat(wb.getSheet("Elementos CVN").getLastRowNum()).isEqualTo(1);
         }
     }
+
+    @Test
+    void parsesEscapedQuotesClampsConfidenceAndGuardsNullCandidates() {
+        CvnVllmVerifier verifier = new CvnVllmVerifier(WebClient.builder(), true, "http://localhost:8000/v1/chat/completions", "", "", 1000);
+        String raw = "```json\n{\"verdict\":\"SAME_ENTITY\",\"confidence\":1.5,\"explanation\":\"Coincide \\\"título\\\" exacto\"}\n```";
+        VllmVerificationResult parsed = verifier.parseVerdictJson(raw);
+        assertThat(parsed.verdict()).isEqualTo("SAME_ENTITY");
+        assertThat(parsed.confidence()).isEqualTo(1.0);
+        assertThat(parsed.explanation()).contains("título");
+
+        VllmVerificationResult nullCandRes = verifier.verify(
+                new CvnItem("1", "060.010.010.000", "Pub", "T", List.of(), "2025", 2025, Map.of(), null, null, null, null, Map.of()),
+                java.util.Collections.singletonList(null)
+        );
+        assertThat(nullCandRes.verdict()).isEqualTo("UNCERTAIN");
+    }
+
+    @Test
+    void exporterHandlesNullEntriesAndNullItemSafely() throws Exception {
+        CvnExcelExporter exporter = new CvnExcelExporter();
+        byte[] xlsx = exporter.export(null, java.util.Collections.singletonList(null));
+        assertThat(xlsx).isNotEmpty();
+    }
 }

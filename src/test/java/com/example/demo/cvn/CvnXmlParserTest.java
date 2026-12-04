@@ -92,4 +92,47 @@ class CvnXmlParserTest {
         assertThatThrownBy(() -> parser.parse(xxeXml))
                 .isInstanceOf(CvnParseException.class);
     }
+
+    @Test
+    void avoidsDuplicatingNestedItemBeansAndExtractsNormalizedDoiUrlAndHandle() {
+        String xml = """
+                <?xml version="1.0" encoding="UTF-8"?>
+                <cvn:CVN xmlns:cvn="http://codes.fecyt.es/cvn">
+                  <cvn:CvnRootBean>
+                    <cvn:CvnItemBean>
+                      <cvn:Code>060.010.010.000</cvn:Code>
+                      <cvn:CvnString>
+                        <cvn:Code>060.010.010.010</cvn:Code>
+                        <cvn:Value>Outer Paper</cvn:Value>
+                      </cvn:CvnString>
+                      <cvn:CvnString>
+                        <cvn:Code>060.010.010.210</cvn:Code>
+                        <cvn:Value>Not a DOI note</cvn:Value>
+                      </cvn:CvnString>
+                      <cvn:CvnString>
+                        <cvn:Code>060.010.010.220</cvn:Code>
+                        <cvn:Value>https://doi.org/10.1234/abc.567</cvn:Value>
+                      </cvn:CvnString>
+                      <cvn:CvnString>
+                        <cvn:Code>060.010.010.230</cvn:Code>
+                        <cvn:Value>https://hdl.handle.net/10261/99999</cvn:Value>
+                      </cvn:CvnString>
+                      <cvn:CvnItemBean>
+                        <cvn:Code>060.010.010.999</cvn:Code>
+                        <cvn:CvnString>
+                          <cvn:Code>060.010.010.010</cvn:Code>
+                          <cvn:Value>Nested Sub-Bean</cvn:Value>
+                        </cvn:CvnString>
+                      </cvn:CvnItemBean>
+                    </cvn:CvnItemBean>
+                  </cvn:CvnRootBean>
+                </cvn:CVN>
+                """;
+        ParsedCvn parsed = parser.parse(xml);
+        assertThat(parsed.items()).hasSize(1);
+        CvnItem item = parsed.items().get(0);
+        assertThat(item.title()).isEqualTo("Outer Paper");
+        assertThat(item.identifiers()).containsEntry("doi", "10.1234/abc.567");
+        assertThat(item.identifiers()).containsEntry("handle", "https://hdl.handle.net/10261/99999");
+    }
 }

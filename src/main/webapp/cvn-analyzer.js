@@ -31,7 +31,11 @@
         if (e.dataTransfer.files.length) analyzeFile(e.dataTransfer.files[0]);
     });
     fileInput.addEventListener("change", () => {
-        if (fileInput.files.length) analyzeFile(fileInput.files[0]);
+        if (fileInput.files.length) {
+            const f = fileInput.files[0];
+            fileInput.value = "";
+            analyzeFile(f);
+        }
     });
 
     [filterPureType, filterStatus, filterSearch].forEach((el) => el.addEventListener("input", renderTable));
@@ -71,9 +75,11 @@
 
         try {
             const resp = await fetch("api/cvn/analyze", { method: "POST", body: formData });
-            const data = await resp.json();
+            const text = await resp.text();
+            let data = {};
+            try { data = text ? JSON.parse(text) : {}; } catch (_) { data = { error: text }; }
             if (!resp.ok) {
-                showError(data.error || "Error analizando el CVN", data.diagnostics || []);
+                showError(data.error || `Error HTTP ${resp.status} analizando el CVN`, data.diagnostics || []);
                 return;
             }
             currentAnalysis = data;
@@ -193,22 +199,38 @@
                         <strong>[${escapeHtml(c.source)}] ${escapeHtml(c.uuid)}</strong> — ${escapeHtml(c.title)} (${c.year ?? "s/a"})
                         <span class="text-slate-500">· Score ${Math.round(c.matchScore * 100)}% · ${escapeHtml((c.matchReasons || []).join(", "))}</span>
                     </li>`).join("");
+                const metaParts = [
+                    it.authors && it.authors.length ? `<strong>Autores:</strong> ${escapeHtml(it.authors.join("; "))}` : "",
+                    it.organization ? `<strong>Entidad:</strong> ${escapeHtml(it.organization)}` : "",
+                    it.funder ? `<strong>Financiador:</strong> ${escapeHtml(it.funder)}` : "",
+                    it.role ? `<strong>Rol:</strong> ${escapeHtml(it.role)}` : "",
+                    it.amount ? `<strong>Cuantía:</strong> ${escapeHtml(it.amount)}` : "",
+                    it.date ? `<strong>Fecha:</strong> ${escapeHtml(it.date)}` : ""
+                ].filter(Boolean).join(" · ");
+                const rawEntries = Object.entries(it.rawFields || {}).map(([k, v]) =>
+                    `<span class="inline-block bg-white border border-slate-200 rounded px-1.5 py-0.5 text-[11px]"><strong>${escapeHtml(k)}:</strong> ${escapeHtml(v)}</span>`
+                ).join(" ");
                 rowHtml += `
                     <tr class="bg-slate-50">
                         <td colspan="7" class="p-4 space-y-2">
                             <div class="text-xs text-slate-600"><strong>Motivo mapeo:</strong> ${escapeHtml(entry.mappingReason || "")}</div>
+                            ${metaParts ? `<div class="text-xs text-slate-700">${metaParts}</div>` : ""}
                             ${vllm ? `<div class="text-xs bg-indigo-50 border border-indigo-200 rounded p-2 text-indigo-900"><strong>vLLM (${escapeHtml(vllm.verdict)}):</strong> ${escapeHtml(vllm.explanation || "")}</div>` : ""}
                             ${cands ? `<div><div class="text-xs font-semibold text-slate-700 mb-1">Candidatos en Egreta:</div><ul class="space-y-1">${cands}</ul></div>` : `<div class="text-xs text-slate-500">Sin candidatos en Egreta.</div>`}
+                            ${rawEntries ? `<div><div class="text-xs font-semibold text-slate-700 mb-1">Campos CVN originales:</div><div class="flex flex-wrap gap-1">${rawEntries}</div></div>` : ""}
                         </td>
                     </tr>`;
             }
             return rowHtml;
         }).join("");
 
+        chkMaster.checked = list.length > 0 && list.every((e) => selectedIds.has(e.item.itemId));
+
         itemsBody.querySelectorAll(".row-chk").forEach((chk) => {
             chk.addEventListener("change", () => {
                 if (chk.checked) selectedIds.add(chk.dataset.id);
                 else selectedIds.delete(chk.dataset.id);
+                chkMaster.checked = list.length > 0 && list.every((e) => selectedIds.has(e.item.itemId));
             });
         });
         itemsBody.querySelectorAll(".btn-expand").forEach((btn) => {
@@ -235,12 +257,20 @@
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ item: entry.item, candidates: entry.candidates })
             });
+            if (!resp.ok) {
+                throw new Error(`HTTP ${resp.status}`);
+            }
             const res = await resp.json();
             vllmResults.set(itemId, res);
             expandedIds.add(itemId);
             renderTable();
+        } catch (err) {
+            vllmResults.set(itemId, { verdict: "UNCERTAIN", confidence: 0, explanation: "Error llamando a vLLM: " + err.message });
+            expandedIds.add(itemId);
+            renderTable();
         } finally {
             btn.disabled = false;
+            btn.textContent = "vLLM";
         }
     }
 
@@ -256,14 +286,22 @@
     }
 
     async function exportExcel() {
-        const payload = { profile: currentAnalysis.profile, items: getSelectedItems() };
-        const resp = await fetch("api/cvn/export", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload)
-        });
-        const blob = await resp.blob();
-        triggerDownload(blob, "cvn-analisis-pure.xlsx");
+        try {
+            const payload = { profile: currentAnalysis.profile, items: getSelectedItems() };
+            const resp = await fetch("api/cvn/export", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
+            if (!resp.ok) {
+                throw new Error(`HTTP ${resp.status}`);
+            }
+            const blob = await resp.blob();
+            triggerDownload(blob, "cvn-analisis-pure.xlsx");
+        } catch (err) {
+            warningsBanner.innerHTML = `<div><i class="fa-solid fa-triangle-exclamation mr-1"></i>Error exportando Excel: ${escapeHtml(err.message)}</div>`;
+            warningsBanner.classList.remove("hidden");
+        }
     }
 
     function triggerDownload(blob, filename) {

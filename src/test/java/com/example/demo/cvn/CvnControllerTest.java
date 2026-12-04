@@ -110,4 +110,26 @@ class CvnControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(content().contentType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"));
     }
+
+    @Test
+    void analyzeReturns422WhenXmlParserThrowsCvnParseException() throws Exception {
+        MockMultipartFile file = new MockMultipartFile("file", "bad.xml", "application/xml", "<bad".getBytes(StandardCharsets.UTF_8));
+        when(extractor.extract(any(), anyString())).thenReturn(new CvnExtractionResult(ExtractionSource.DIRECT_XML, "<bad", List.of()));
+        when(parser.parse("<bad")).thenThrow(new com.example.demo.cvn.parser.CvnParseException("Malformed"));
+
+        mockMvc.perform(multipart("/api/cvn/analyze").file(file))
+                .andExpect(status().isUnprocessableEntity())
+                .andExpect(jsonPath("$.error").exists());
+    }
+
+    @Test
+    void verifyAndExportAcceptEmptyBodyWithout400() throws Exception {
+        mockMvc.perform(post("/api/cvn/verify-duplicate").contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.verdict").value("UNCERTAIN"));
+
+        when(excelExporter.export(any(), any())).thenReturn(new byte[]{80, 75, 3, 4});
+        mockMvc.perform(post("/api/cvn/export").contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk());
+    }
 }

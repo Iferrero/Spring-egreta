@@ -3,14 +3,20 @@ package com.example.demo.cvn.duplicate;
 import com.example.demo.cvn.model.CvnItem;
 import com.example.demo.cvn.model.DuplicateCandidate;
 import com.example.demo.cvn.model.VllmVerificationResult;
+import io.netty.handler.ssl.SslContext;
+import io.netty.handler.ssl.SslContextBuilder;
+import io.netty.handler.ssl.util.InsecureTrustManagerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.http.client.reactive.ReactorClientHttpConnector;
 import org.springframework.stereotype.Service;
 import org.springframework.web.reactive.function.client.WebClient;
+import reactor.netty.http.client.HttpClient;
 
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -22,7 +28,7 @@ public class CvnVllmVerifier {
 
     private static final Pattern VERDICT_PATTERN = Pattern.compile("\"verdict\"\\s*:\\s*\"(SAME_ENTITY|DIFFERENT|UNCERTAIN)\"");
     private static final Pattern CONFIDENCE_PATTERN = Pattern.compile("\"confidence\"\\s*:\\s*([0-9]+(?:\\.[0-9]+)?)");
-    private static final Pattern EXPLANATION_PATTERN = Pattern.compile("\"explanation\"\\s*:\\s*\"([^\"]*)\"");
+    private static final Pattern EXPLANATION_PATTERN = Pattern.compile("\"explanation\"\\s*:\\s*\"((?:\\\\.|[^\"\\\\])*)\"");
 
     private final WebClient webClient;
     private final boolean enabled;
@@ -39,20 +45,39 @@ public class CvnVllmVerifier {
             @Value("${app.vllm.api-key:}") String apiKey,
             @Value("${app.vllm.timeout-ms:4000}") long timeoutMs
     ) {
-        this.webClient = webClientBuilder.build();
         this.enabled = enabled;
         this.vllmUrl = vllmUrl;
         this.model = model;
         this.apiKey = apiKey;
         this.timeoutMs = timeoutMs;
+        this.webClient = buildDedicatedClient(webClientBuilder, timeoutMs);
+    }
+
+    private WebClient buildDedicatedClient(WebClient.Builder builder, long timeoutMs) {
+        try {
+            SslContext sslContext = SslContextBuilder.forClient()
+                    .trustManager(InsecureTrustManagerFactory.INSTANCE)
+                    .build();
+            HttpClient httpClient = HttpClient.create()
+                    .responseTimeout(Duration.ofMillis(Math.max(1000, timeoutMs)))
+                    .secure(t -> t.sslContext(sslContext));
+            return builder.clone()
+                    .clientConnector(new ReactorClientHttpConnector(httpClient))
+                    .build();
+        } catch (Exception e) {
+            return builder.build();
+        }
     }
 
     public VllmVerificationResult verify(CvnItem item, List<DuplicateCandidate> candidates) {
-        if (!enabled || item == null || candidates == null || candidates.isEmpty()) {
+        List<DuplicateCandidate> validCandidates = candidates == null
+                ? List.of()
+                : candidates.stream().filter(Objects::nonNull).toList();
+        if (!enabled || item == null || validCandidates.isEmpty()) {
             return new VllmVerificationResult("UNCERTAIN", 0.0, "vLLM deshabilitado o sin candidatos", true);
         }
         try {
-            String prompt = buildPrompt(item, candidates);
+            String prompt = buildPrompt(item, validCandidates);
             Map<String, Object> body = Map.of(
                     "model", model == null ? "" : model,
                     "temperature", 0.0,
@@ -91,12 +116,12 @@ public class CvnVllmVerifier {
         double confidence = 0.5;
         Matcher cm = CONFIDENCE_PATTERN.matcher(raw);
         if (cm.find()) {
-            confidence = Double.parseDouble(cm.group(1));
+            confidence = Math.max(0.0, Math.min(1.0, Double.parseDouble(cm.group(1))));
         }
         String explanation = "";
         Matcher em = EXPLANATION_PATTERN.matcher(raw);
         if (em.find()) {
-            explanation = em.group(1);
+            explanation = em.group(1).replace("\\\"", "\"").replace("\\n", " ");
         }
         return new VllmVerificationResult(verdict, confidence, explanation, false);
     }
@@ -116,7 +141,6 @@ public class CvnVllmVerifier {
         return sb.toString();
     }
 
-    @SuppressWarnings("unchecked")
     private String extractMessageContent(Map<String, Object> resp) {
         if (resp == null) return "";
         Object choices = resp.get("choices");

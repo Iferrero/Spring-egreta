@@ -44,6 +44,9 @@ public class CvnExcelExporter {
             if (items != null) {
                 int rowIdx = 1;
                 for (CvnAnalyzedItem entry : items) {
+                    if (entry == null || entry.item() == null) {
+                        continue;
+                    }
                     Row row = detail.createRow(rowIdx++);
                     var item = entry.item();
                     row.createCell(0).setCellValue(item.itemId() != null ? item.itemId() : "");
@@ -56,6 +59,7 @@ public class CvnExcelExporter {
                     row.createCell(7).setCellValue(item.identifiers() != null ? item.identifiers().toString() : "");
                     row.createCell(8).setCellValue(entry.duplicateStatus() != null ? entry.duplicateStatus().name() : "");
                     String candSummary = entry.candidates() == null ? "" : entry.candidates().stream()
+                            .filter(java.util.Objects::nonNull)
                             .map(DuplicateCandidate::uuid)
                             .collect(Collectors.joining(", "));
                     row.createCell(9).setCellValue(candSummary);

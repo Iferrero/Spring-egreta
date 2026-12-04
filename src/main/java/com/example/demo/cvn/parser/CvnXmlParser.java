@@ -123,7 +123,7 @@ public class CvnXmlParser {
         for (int i = 0; i < nodes.getLength(); i++) {
             Element el = (Element) nodes.item(i);
             String local = localName(el);
-            if ("CvnItemBean".equals(local) || "CvnItem".equals(local)) {
+            if (("CvnItemBean".equals(local) || "CvnItem".equals(local)) && !hasItemAncestor(el)) {
                 CvnItem item = toCvnItem(el, seq++);
                 if (item != null) {
                     items.add(item);
@@ -131,6 +131,18 @@ public class CvnXmlParser {
             }
         }
         return items;
+    }
+
+    private boolean hasItemAncestor(Element el) {
+        Node parent = el.getParentNode();
+        while (parent instanceof Element pe) {
+            String local = localName(pe);
+            if ("CvnItemBean".equals(local) || "CvnItem".equals(local)) {
+                return true;
+            }
+            parent = pe.getParentNode();
+        }
+        return false;
     }
 
     private CvnItem toCvnItem(Element itemEl, int seq) {
@@ -149,6 +161,9 @@ public class CvnXmlParser {
         NodeList descendants = itemEl.getElementsByTagName("*");
         for (int i = 0; i < descendants.getLength(); i++) {
             Element child = (Element) descendants.item(i);
+            if (isInsideNestedItem(child, itemEl)) {
+                continue;
+            }
             String code = directChildText(child, "Code");
             String value = directChildText(child, "Value");
             if (code.isBlank() && value.isBlank()) {
@@ -177,8 +192,13 @@ public class CvnXmlParser {
             if (date == null && local.contains("Date")) {
                 date = value;
             }
-            if (lowerCode.endsWith(".210") || DOI_PATTERN.matcher(value).matches()) {
-                identifiers.putIfAbsent("doi", value);
+            Matcher doiMatcher = DOI_PATTERN.matcher(value);
+            if (doiMatcher.find()) {
+                identifiers.putIfAbsent("doi", doiMatcher.group());
+            } else if (value.contains("hdl.handle.net/")) {
+                identifiers.putIfAbsent("handle", value);
+            } else if (value.startsWith("http://") || value.startsWith("https://")) {
+                identifiers.putIfAbsent("url", value);
             } else if (lowerCode.endsWith(".090") && sectionCode.startsWith("050.")) {
                 identifiers.putIfAbsent("projectCode", value);
             } else if (lowerCode.endsWith(".200")) {
@@ -225,6 +245,18 @@ public class CvnXmlParser {
                 amount,
                 Map.copyOf(rawFields)
         );
+    }
+
+    private boolean isInsideNestedItem(Element child, Element rootItem) {
+        Node parent = child.getParentNode();
+        while (parent instanceof Element pe && pe != rootItem) {
+            String local = localName(pe);
+            if ("CvnItemBean".equals(local) || "CvnItem".equals(local)) {
+                return true;
+            }
+            parent = pe.getParentNode();
+        }
+        return false;
     }
 
     private String extractAuthorName(Element authorEl) {

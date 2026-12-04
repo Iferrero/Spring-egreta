@@ -76,55 +76,58 @@ public class CvnController {
             @RequestParam("file") MultipartFile file,
             @RequestParam(value = "env", defaultValue = "prod") String env,
             @RequestParam(value = "livePureCheck", defaultValue = "false") boolean livePureCheck
-    ) throws IOException {
-        CvnExtractionResult extraction = extractor.extract(file.getBytes(), file.getOriginalFilename());
-        if (extraction.source() == ExtractionSource.NOT_FOUND || extraction.xmlContent() == null) {
-            return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body(Map.of(
-                    "error", "No se encontró CVN-XML incrustado en el fichero",
-                    "diagnostics", extraction.diagnostics()
-            ));
-        }
-
-        ParsedCvn parsed;
+    ) {
         try {
-            parsed = parser.parse(extraction.xmlContent());
+            CvnExtractionResult extraction = extractor.extract(file.getBytes(), file.getOriginalFilename());
+            if (extraction.source() == ExtractionSource.NOT_FOUND || extraction.xmlContent() == null) {
+                return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body(Map.of(
+                        "error", "No se encontró CVN-XML incrustado en el fichero",
+                        "diagnostics", extraction.diagnostics()
+                ));
+            }
+
+            ParsedCvn parsed = parser.parse(extraction.xmlContent());
+            String personUuid = duplicateDetector.resolvePersonUuid(parsed.profile());
+            CvnProfile enrichedProfile = parsed.profile() != null
+                    ? parsed.profile().withEgretaPersonUuid(personUuid)
+                    : null;
+
+            List<String> warnings = new ArrayList<>();
+            List<CvnAnalyzedItem> analyzed = duplicateDetector.detect(
+                    enrichedProfile, parsed.items(), env, livePureCheck, warnings
+            );
+
+            Map<PureEntityType, Long> byPureType = new EnumMap<>(PureEntityType.class);
+            Map<DuplicateStatus, Long> byDuplicateStatus = new EnumMap<>(DuplicateStatus.class);
+            for (CvnAnalyzedItem item : analyzed) {
+                byPureType.merge(item.pureType(), 1L, Long::sum);
+                byDuplicateStatus.merge(item.duplicateStatus(), 1L, Long::sum);
+            }
+
+            return ResponseEntity.ok(new CvnAnalysisResponse(
+                    enrichedProfile,
+                    extraction.source(),
+                    analyzed.size(),
+                    byPureType,
+                    byDuplicateStatus,
+                    warnings,
+                    analyzed
+            ));
         } catch (CvnParseException e) {
             return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY).body(Map.of(
                     "error", "Error al parsear CVN-XML: " + e.getMessage(),
-                    "diagnostics", extraction.diagnostics()
+                    "diagnostics", List.of()
+            ));
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of(
+                    "error", "Error procesando el CVN: " + e.getMessage(),
+                    "diagnostics", List.of()
             ));
         }
-
-        String personUuid = duplicateDetector.resolvePersonUuid(parsed.profile());
-        CvnProfile enrichedProfile = parsed.profile() != null
-                ? parsed.profile().withEgretaPersonUuid(personUuid)
-                : null;
-
-        List<String> warnings = new ArrayList<>();
-        List<CvnAnalyzedItem> analyzed = duplicateDetector.detect(
-                enrichedProfile, parsed.items(), env, livePureCheck, warnings
-        );
-
-        Map<PureEntityType, Long> byPureType = new EnumMap<>(PureEntityType.class);
-        Map<DuplicateStatus, Long> byDuplicateStatus = new EnumMap<>(DuplicateStatus.class);
-        for (CvnAnalyzedItem item : analyzed) {
-            byPureType.merge(item.pureType(), 1L, Long::sum);
-            byDuplicateStatus.merge(item.duplicateStatus(), 1L, Long::sum);
-        }
-
-        return ResponseEntity.ok(new CvnAnalysisResponse(
-                enrichedProfile,
-                extraction.source(),
-                analyzed.size(),
-                byPureType,
-                byDuplicateStatus,
-                warnings,
-                analyzed
-        ));
     }
 
     @PostMapping("/verify-duplicate")
-    public VllmVerificationResult verifyDuplicate(@RequestBody VerifyDuplicateRequest request) {
+    public VllmVerificationResult verifyDuplicate(@RequestBody(required = false) VerifyDuplicateRequest request) {
         if (request == null) {
             return new VllmVerificationResult("UNCERTAIN", 0.0, "Petición vacía", true);
         }
@@ -132,7 +135,7 @@ public class CvnController {
     }
 
     @PostMapping("/export")
-    public ResponseEntity<byte[]> export(@RequestBody ExportRequest request) throws IOException {
+    public ResponseEntity<byte[]> export(@RequestBody(required = false) ExportRequest request) throws IOException {
         CvnProfile profile = request != null ? request.profile() : null;
         List<CvnAnalyzedItem> items = request != null && request.items() != null ? request.items() : List.of();
         byte[] xlsx = excelExporter.export(profile, items);

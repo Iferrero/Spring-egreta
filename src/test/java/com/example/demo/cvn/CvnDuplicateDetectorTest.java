@@ -36,6 +36,8 @@ class CvnDuplicateDetectorTest {
     private MongoCollection<Document> applicationsCol;
     private MongoCollection<Document> activitiesCol;
     private MongoCollection<Document> thesesCol;
+    private MongoCollection<Document> projectsCol;
+    private MongoCollection<Document> prizesCol;
 
     @BeforeEach
     @SuppressWarnings("unchecked")
@@ -48,6 +50,8 @@ class CvnDuplicateDetectorTest {
         applicationsCol = mock(MongoCollection.class);
         activitiesCol = mock(MongoCollection.class);
         thesesCol = mock(MongoCollection.class);
+        projectsCol = mock(MongoCollection.class);
+        prizesCol = mock(MongoCollection.class);
 
         when(mongoTemplate.getCollection("Persons")).thenReturn(personsCol);
         when(mongoTemplate.getCollection("Researchoutputs")).thenReturn(researchOutputsCol);
@@ -55,6 +59,8 @@ class CvnDuplicateDetectorTest {
         when(mongoTemplate.getCollection("Applications")).thenReturn(applicationsCol);
         when(mongoTemplate.getCollection("Activities")).thenReturn(activitiesCol);
         when(mongoTemplate.getCollection("StudentTheses")).thenReturn(thesesCol);
+        when(mongoTemplate.getCollection("Projects")).thenReturn(projectsCol);
+        when(mongoTemplate.getCollection("Prizes")).thenReturn(prizesCol);
 
         stubEmpty(personsCol);
         stubEmpty(researchOutputsCol);
@@ -62,6 +68,8 @@ class CvnDuplicateDetectorTest {
         stubEmpty(applicationsCol);
         stubEmpty(activitiesCol);
         stubEmpty(thesesCol);
+        stubEmpty(projectsCol);
+        stubEmpty(prizesCol);
 
         detector = new CvnDuplicateDetector(mongoTemplate, pureApiClient, new CvnPureMapper());
     }
@@ -145,5 +153,51 @@ class CvnDuplicateDetectorTest {
         assertThat(results).hasSize(1);
         assertThat(results.get(0).duplicateStatus()).isEqualTo(DuplicateStatus.NEW);
         assertThat(warnings).anyMatch(w -> w.contains("Pure"));
+    }
+
+    @Test
+    void matchesAwardsLocaleTitleAndActivitiesNameAndConflictingYearDemotesLikely() {
+        Document award = new Document("uuid", "aw-1")
+                .append("title", new Document("es_ES", "Beca ANID Doctorado"))
+                .append("awardDate", new Document("year", 2020));
+        stubDocs(awardsCol, List.of(award));
+
+        Document act = new Document("uuid", "act-1")
+                .append("name", new Document("en_GB", "Seminario de Sociologia"))
+                .append("period", new Document("startDate", new Document("year", 2022)));
+        stubDocs(activitiesCol, List.of(act));
+
+        Document ro = new Document("uuid", "ro-conflict")
+                .append("title", new Document("value", "Exact Same Title"))
+                .append("publicationStatuses", List.of(new Document("publicationDate", new Document("year", 2019))));
+        stubDocs(researchOutputsCol, List.of(ro));
+
+        CvnItem awardItem = new CvnItem("a1", "060.030.030.000", "Becas", "Beca ANID Doctorado",
+                List.of(), "2020", 2020, Map.of(), null, null, null, null, Map.of());
+        CvnItem actItem = new CvnItem("a2", "060.010.030.000", "Seminarios", "Seminario de Sociologia",
+                List.of(), "2022", 2022, Map.of(), null, null, null, null, Map.of());
+        CvnItem conflictItem = new CvnItem("a3", "060.010.010.000", "Pub", "Exact Same Title",
+                List.of(), "2025", 2025, Map.of(), null, null, null, null, Map.of());
+
+        List<CvnAnalyzedItem> res = detector.detect(null, List.of(awardItem, actItem, conflictItem), "prod", false, new ArrayList<>());
+        assertThat(res.get(0).duplicateStatus()).isEqualTo(DuplicateStatus.LIKELY_IN_EGRETA);
+        assertThat(res.get(1).duplicateStatus()).isEqualTo(DuplicateStatus.LIKELY_IN_EGRETA);
+        assertThat(res.get(2).duplicateStatus()).isEqualTo(DuplicateStatus.POSSIBLE_DUPLICATE);
+    }
+
+    @Test
+    void shortCircuitsPureApiAfterFirstFailureAndHandlesMongoException() {
+        when(pureApiClient.searchCandidates(any(), any(), any(), any()))
+                .thenThrow(new RuntimeException("Pure down"));
+        when(mongoTemplate.getCollection("Prizes")).thenThrow(new RuntimeException("Mongo down"));
+
+        CvnItem p1 = new CvnItem("p1", "060.030.010.000", "Premios", "Premio 1", List.of(), "2025", 2025, Map.of(), null, null, null, null, Map.of());
+        CvnItem p2 = new CvnItem("p2", "060.030.010.000", "Premios", "Premio 2", List.of(), "2025", 2025, Map.of(), null, null, null, null, Map.of());
+        List<String> warnings = new ArrayList<>();
+
+        List<CvnAnalyzedItem> res = detector.detect(null, List.of(p1, p2), "prod", true, warnings);
+        assertThat(res).hasSize(2);
+        org.mockito.Mockito.verify(pureApiClient, org.mockito.Mockito.times(1)).searchCandidates(any(), any(), any(), any());
+        assertThat(warnings).anyMatch(w -> w.contains("MongoDB"));
     }
 }
