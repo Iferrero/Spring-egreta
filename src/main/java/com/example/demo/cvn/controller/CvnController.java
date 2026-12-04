@@ -16,12 +16,14 @@ import com.example.demo.cvn.model.ParsedCvn;
 import com.example.demo.cvn.model.PureEntityType;
 import com.example.demo.cvn.model.VllmFitSuggestion;
 import com.example.demo.cvn.model.VllmVerificationResult;
+import com.example.demo.cvn.parser.CvnCodeDictionary;
 import com.example.demo.cvn.parser.CvnParseException;
 import com.example.demo.cvn.parser.CvnXmlParser;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -144,6 +146,14 @@ public class CvnController {
             return new VllmFitSuggestion("NONE", "", false, 0.0, "Petición vacía", true);
         }
         return vllmVerifier.suggestPureFit(request.item());
+    }
+
+    @GetMapping("/code-labels")
+    public Map<String, Map<String, String>> codeLabels() {
+        return Map.of(
+                "sections", CvnCodeDictionary.SECTIONS,
+                "fields", CvnCodeDictionary.FIELDS
+        );
     }
 
     @PostMapping("/export")

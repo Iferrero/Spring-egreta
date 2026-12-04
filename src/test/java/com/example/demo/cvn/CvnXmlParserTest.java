@@ -180,4 +180,16 @@ class CvnXmlParserTest {
         assertThat(proj.title()).isEqualTo("Acompanya'm: Programa de Orientación");
         assertThat(proj.year()).isEqualTo(2023);
     }
+
+    @Test
+    void translatesFecytSectionAndFieldCodesToSpanishLabels() {
+        assertThat(com.example.demo.cvn.parser.CvnCodeDictionary.sectionName("060.030.050.000"))
+                .isEqualTo("Ayudas y becas obtenidas");
+        assertThat(com.example.demo.cvn.parser.CvnCodeDictionary.sectionName("020.010.020.000"))
+                .isEqualTo("Doctorados");
+        assertThat(com.example.demo.cvn.parser.CvnCodeDictionary.fieldLabel("060.010.010.010"))
+                .isEqualTo("Título");
+        assertThat(com.example.demo.cvn.parser.CvnCodeDictionary.fieldLabel("050.020.010.100"))
+                .isEqualTo("Entidad");
+    }
 }

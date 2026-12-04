@@ -19,6 +19,12 @@
     const expandedIds = new Set();
     const vllmResults = new Map();
     const vllmFitResults = new Map();
+    let codeDictionary = { sections: {}, fields: {} };
+
+    fetch("api/cvn/code-labels")
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => { if (d) codeDictionary = d; })
+        .catch(() => {});
 
     dropZone.addEventListener("click", () => fileInput.click());
     dropZone.addEventListener("dragover", (e) => {
@@ -213,7 +219,7 @@
                     it.date ? `<strong>Fecha:</strong> ${escapeHtml(it.date)}` : ""
                 ].filter(Boolean).join(" · ");
                 const rawEntries = Object.entries(it.rawFields || {}).map(([k, v]) =>
-                    `<span class="inline-block bg-white border border-slate-200 rounded px-1.5 py-0.5 text-[11px]"><strong>${escapeHtml(k)}:</strong> ${escapeHtml(v)}</span>`
+                    `<span class="inline-block bg-white border border-slate-200 rounded px-1.5 py-0.5 text-[11px]"><strong>${escapeHtml(describeFieldCode(k))}</strong> <span class="text-slate-400">(${escapeHtml(k)})</span>: ${escapeHtml(v)}</span>`
                 ).join(" ");
                 rowHtml += `
                     <tr class="bg-slate-50">
@@ -372,6 +378,41 @@
         };
         const [cls, label] = map[status] || ["bg-slate-100", status];
         return `<span class="px-2 py-0.5 rounded-full text-xs font-semibold ${cls}">${escapeHtml(label)}</span>`;
+    }
+
+    function describeFieldCode(code) {
+        if (codeDictionary.fields && codeDictionary.fields[code]) {
+            return codeDictionary.fields[code];
+        }
+        const idx = code.lastIndexOf(".");
+        const suffix = idx >= 0 ? code.slice(idx) : code;
+        const suffixes = {
+            ".010": "Título / Nombre",
+            ".020": "Entidad / Descripción",
+            ".030": "Tipo / Categoría",
+            ".040": "Tipo / Categoría",
+            ".050": "País / Ámbito",
+            ".060": "Ciudad / Entidad",
+            ".070": "Financiador / Idioma",
+            ".080": "Ciudad / Entidad",
+            ".090": "Código / Referencia",
+            ".100": "Entidad",
+            ".110": "Tipo / Categoría",
+            ".120": "Tipo / Categoría",
+            ".130": "Año",
+            ".140": "Fecha / Nombre",
+            ".170": "Fecha / Nombre",
+            ".180": "Año",
+            ".190": "Duración / ISSN",
+            ".200": "ISBN / Otros",
+            ".210": "Dedicación / DOI",
+            ".250": "Descripción",
+            ".270": "Fecha de inicio",
+            ".280": "Fecha de fin",
+            ".310": "Año",
+            ".420": "Descripción"
+        };
+        return suffixes[suffix] || "Campo";
     }
 
     function escapeHtml(str) {

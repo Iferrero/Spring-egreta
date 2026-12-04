@@ -340,14 +340,6 @@ public class CvnXmlParser {
     }
 
     private String resolveSectionName(String code) {
-        if (code == null || code.isBlank()) {
-            return "Sección CVN";
-        }
-        for (Map.Entry<String, String> entry : SECTION_NAMES.entrySet()) {
-            if (code.startsWith(entry.getKey())) {
-                return entry.getValue();
-            }
-        }
-        return "Sección " + code;
+        return CvnCodeDictionary.sectionName(code);
     }
 }

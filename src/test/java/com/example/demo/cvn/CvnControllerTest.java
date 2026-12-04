@@ -148,4 +148,12 @@ class CvnControllerTest {
                 .andExpect(jsonPath("$.suggestedPureType").value("ACTIVITY"))
                 .andExpect(jsonPath("$.fitsInEgreta").value(true));
     }
+
+    @Test
+    void codeLabelsReturnsSectionsAndFieldsDictionaries() throws Exception {
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/cvn/code-labels"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.sections['060.010.010.000']").exists())
+                .andExpect(jsonPath("$.fields['060.010.010.010']").exists());
+    }
 }
