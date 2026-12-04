@@ -97,6 +97,35 @@ class CvnXmlExtractorTest {
         assertThat(res.xmlContent()).contains("<cvn:CvnRootBean/>");
     }
 
+    @Test
+    void extractsBase64AndGzippedCvnXmlFromDocumentInfo() throws Exception {
+        String xml = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><ns2:CvnRoot xmlns:ns2=\"http://codes.fecyt.es/cvn\"><item/></ns2:CvnRoot>";
+        String b64Plain = java.util.Base64.getEncoder().encodeToString(xml.getBytes(StandardCharsets.UTF_8));
+        byte[] pdfPlain = createPdfWithInfoKey("CVN-XML", b64Plain);
+        CvnExtractionResult resPlain = extractor.extract(pdfPlain, "b64.pdf");
+        assertThat(resPlain.source()).isEqualTo(ExtractionSource.XMP_METADATA);
+        assertThat(resPlain.xmlContent()).contains("<ns2:CvnRoot");
+
+        ByteArrayOutputStream gzOut = new ByteArrayOutputStream();
+        try (var gz = new java.util.zip.GZIPOutputStream(gzOut)) {
+            gz.write(xml.getBytes(StandardCharsets.UTF_8));
+        }
+        String b64Gz = java.util.Base64.getEncoder().encodeToString(gzOut.toByteArray());
+        byte[] pdfGz = createPdfWithInfoKey("CVN-XML", b64Gz);
+        CvnExtractionResult resGz = extractor.extract(pdfGz, "gz.pdf");
+        assertThat(resGz.source()).isEqualTo(ExtractionSource.XMP_METADATA);
+        assertThat(resGz.xmlContent()).contains("<ns2:CvnRoot");
+    }
+
+    private byte[] createPdfWithInfoKey(String key, String value) throws Exception {
+        try (PDDocument doc = new PDDocument(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            doc.addPage(new PDPage());
+            doc.getDocumentInformation().setCustomMetadataValue(key, value);
+            doc.save(out);
+            return out.toByteArray();
+        }
+    }
+
     private byte[] createPdfWithEmbeddedXml(String name, String xml) throws Exception {
         try (PDDocument doc = new PDDocument(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             doc.addPage(new PDPage());

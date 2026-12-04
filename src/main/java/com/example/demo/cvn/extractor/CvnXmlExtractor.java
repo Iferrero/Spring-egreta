@@ -24,14 +24,19 @@ import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotation;
 import org.apache.pdfbox.pdmodel.interactive.annotation.PDAnnotationFileAttachment;
 import org.springframework.stereotype.Component;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
+import java.util.zip.GZIPInputStream;
+import java.util.zip.InflaterInputStream;
 
 /**
  * Extracts embedded CVN-XML from FECYT PDF files (attachments, Associated Files, COS streams, Info, or XMP) or accepts direct XML.
@@ -205,12 +210,79 @@ public class CvnXmlExtractor {
         }
         for (String key : info.getMetadataKeys()) {
             String val = info.getCustomMetadataValue(key);
-            if (val != null && looksLikeCvnXml(val)) {
+            if (val == null) {
+                COSBase rawBase = info.getCOSObject().getDictionaryObject(COSName.getPDFName(key));
+                if (rawBase instanceof COSStream stream) {
+                    try (InputStream is = stream.createInputStream()) {
+                        val = new String(is.readAllBytes(), StandardCharsets.UTF_8);
+                    } catch (Exception ignored) {
+                    }
+                }
+            }
+            if (val == null || val.isBlank()) {
+                continue;
+            }
+            String decoded = tryDecodeCvnXml(val, "CVN-XML".equalsIgnoreCase(key));
+            if (decoded != null) {
                 diagnostics.add("DocumentInfo key matched: " + key);
-                return val;
+                return decoded;
+            }
+            if ("CVN-XML".equalsIgnoreCase(key)) {
+                String preview = val.substring(0, Math.min(val.length(), 80)).replaceAll("[\\r\\n]+", " ");
+                diagnostics.add("DocumentInfo CVN-XML raw len=" + val.length() + ", preview=" + preview);
             }
         }
         return null;
+    }
+
+    private String tryDecodeCvnXml(String raw, boolean isExplicitCvnKey) {
+        String trimmed = raw.replace("\uFEFF", "").stripLeading();
+        if (isExplicitCvnKey && trimmed.startsWith("<")) {
+            return trimmed;
+        }
+        if (looksLikeCvnXml(trimmed)) {
+            return trimmed;
+        }
+        if (trimmed.contains("%3C") || trimmed.contains("%3c")) {
+            try {
+                String urlDecoded = URLDecoder.decode(trimmed, StandardCharsets.UTF_8).stripLeading();
+                if ((isExplicitCvnKey && urlDecoded.startsWith("<")) || looksLikeCvnXml(urlDecoded)) {
+                    return urlDecoded;
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        try {
+            byte[] b64 = Base64.getMimeDecoder().decode(trimmed);
+            String maybeXml = decompressIfNeeded(b64);
+            if (maybeXml != null) {
+                String s = maybeXml.replace("\uFEFF", "").stripLeading();
+                if ((isExplicitCvnKey && s.startsWith("<")) || looksLikeCvnXml(s)) {
+                    return s;
+                }
+            }
+        } catch (IllegalArgumentException ignored) {
+        }
+        return null;
+    }
+
+    private String decompressIfNeeded(byte[] bytes) {
+        if (bytes == null || bytes.length == 0) {
+            return null;
+        }
+        if (bytes.length >= 2 && (bytes[0] & 0xFF) == 0x1F && (bytes[1] & 0xFF) == 0x8B) {
+            try (GZIPInputStream gz = new GZIPInputStream(new ByteArrayInputStream(bytes))) {
+                return new String(gz.readAllBytes(), StandardCharsets.UTF_8);
+            } catch (Exception ignored) {
+            }
+        }
+        if ((bytes[0] & 0xFF) == 0x78) {
+            try (InflaterInputStream inf = new InflaterInputStream(new ByteArrayInputStream(bytes))) {
+                return new String(inf.readAllBytes(), StandardCharsets.UTF_8);
+            } catch (Exception ignored) {
+            }
+        }
+        return new String(bytes, StandardCharsets.UTF_8);
     }
 
     private String extractFromCosStreams(PDDocument document, List<String> diagnostics) {
