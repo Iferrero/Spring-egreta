@@ -14,6 +14,7 @@ import com.example.demo.cvn.model.DuplicateStatus;
 import com.example.demo.cvn.model.ExtractionSource;
 import com.example.demo.cvn.model.ParsedCvn;
 import com.example.demo.cvn.model.PureEntityType;
+import com.example.demo.cvn.model.VllmFitSuggestion;
 import com.example.demo.cvn.model.VllmVerificationResult;
 import com.example.demo.cvn.parser.CvnParseException;
 import com.example.demo.cvn.parser.CvnXmlParser;
@@ -66,6 +67,9 @@ public class CvnController {
     }
 
     public record VerifyDuplicateRequest(CvnItem item, List<DuplicateCandidate> candidates) {
+    }
+
+    public record SuggestFitRequest(CvnItem item) {
     }
 
     public record ExportRequest(CvnProfile profile, List<CvnAnalyzedItem> items) {
@@ -132,6 +136,14 @@ public class CvnController {
             return new VllmVerificationResult("UNCERTAIN", 0.0, "Petición vacía", true);
         }
         return vllmVerifier.verify(request.item(), request.candidates());
+    }
+
+    @PostMapping("/suggest-fit")
+    public VllmFitSuggestion suggestFit(@RequestBody(required = false) SuggestFitRequest request) {
+        if (request == null || request.item() == null) {
+            return new VllmFitSuggestion("NONE", "", false, 0.0, "Petición vacía", true);
+        }
+        return vllmVerifier.suggestPureFit(request.item());
     }
 
     @PostMapping("/export")

@@ -84,4 +84,20 @@ class CvnVllmAndExportTest {
         byte[] xlsx = exporter.export(null, java.util.Collections.singletonList(null));
         assertThat(xlsx).isNotEmpty();
     }
+
+    @Test
+    void suggestsPureFitOrDegradesWhenVllmDisabled() {
+        CvnVllmVerifier disabled = new CvnVllmVerifier(WebClient.builder(), false, "http://localhost:8000/v1/chat/completions", "", "", 1000);
+        CvnItem item = new CvnItem("9", "020.060.000.000", "Formación especializada", "Curso IA Gemini",
+                List.of(), "2026", 2026, Map.of(), "UAB", null, null, null, Map.of());
+        var unavailable = disabled.suggestPureFit(item);
+        assertThat(unavailable.vllmUnavailable()).isTrue();
+        assertThat(unavailable.fitsInEgreta()).isFalse();
+
+        var parsed = disabled.parseFitJson("{\"suggestedPureType\":\"ACTIVITY\",\"suggestedSubtype\":\"course_attended\",\"fitsInEgreta\":true,\"confidence\":0.82,\"explanation\":\"Encaja como actividad formativa en Pure\"}");
+        assertThat(parsed.suggestedPureType()).isEqualTo("ACTIVITY");
+        assertThat(parsed.fitsInEgreta()).isTrue();
+        assertThat(parsed.confidence()).isEqualTo(0.82);
+        assertThat(parsed.vllmUnavailable()).isFalse();
+    }
 }

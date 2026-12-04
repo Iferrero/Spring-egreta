@@ -132,4 +132,20 @@ class CvnControllerTest {
         mockMvc.perform(post("/api/cvn/export").contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isOk());
     }
+
+    @Test
+    void suggestFitReturnsVllmSuggestion() throws Exception {
+        when(vllmVerifier.suggestPureFit(any())).thenReturn(
+                new com.example.demo.cvn.model.VllmFitSuggestion("ACTIVITY", "course", true, 0.85, "Encaja en Activity", false)
+        );
+        String body = """
+                {
+                  "item": {"itemId":"9","cvnSectionCode":"020.060.000.000","cvnSectionName":"Formación","title":"Curso IA","authors":[],"date":"2026","year":2026,"identifiers":{},"rawFields":{}}
+                }
+                """;
+        mockMvc.perform(post("/api/cvn/suggest-fit").contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.suggestedPureType").value("ACTIVITY"))
+                .andExpect(jsonPath("$.fitsInEgreta").value(true));
+    }
 }

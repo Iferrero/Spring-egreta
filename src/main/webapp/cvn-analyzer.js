@@ -18,6 +18,7 @@
     const selectedIds = new Set();
     const expandedIds = new Set();
     const vllmResults = new Map();
+    const vllmFitResults = new Map();
 
     dropZone.addEventListener("click", () => fileInput.click());
     dropZone.addEventListener("dragover", (e) => {
@@ -86,6 +87,7 @@
             selectedIds.clear();
             expandedIds.clear();
             vllmResults.clear();
+            vllmFitResults.clear();
             data.items.forEach((entry) => {
                 if (entry.duplicateStatus === "NEW" && entry.loadable) selectedIds.add(entry.item.itemId);
             });
@@ -178,6 +180,8 @@
             const isExpanded = expandedIds.has(it.itemId);
             const idsText = Object.entries(it.identifiers || {}).map(([k, v]) => `${k}: ${v}`).join(" · ");
             const vllm = vllmResults.get(it.itemId);
+            const vllmFit = vllmFitResults.get(it.itemId);
+            const showFitBtn = entry.duplicateStatus === "NOT_APPLICABLE" || entry.pureType === "PROFILE_ONLY";
 
             let rowHtml = `
                 <tr class="hover:bg-slate-50">
@@ -186,10 +190,11 @@
                     <td class="p-3">${pureBadge(entry.pureType)}<div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(entry.suggestedSubtype || "")}</div></td>
                     <td class="p-3"><div class="font-medium text-slate-900">${escapeHtml(it.title || "—")}</div>${idsText ? `<div class="text-xs text-slate-500 mt-0.5">${escapeHtml(idsText)}</div>` : ""}</td>
                     <td class="p-3 tabular-nums">${it.year ?? "—"}</td>
-                    <td class="p-3">${statusBadge(entry.duplicateStatus)}${vllm ? `<div class="text-xs mt-1 text-indigo-700">vLLM: <strong>${escapeHtml(vllm.verdict)}</strong> (${Math.round((vllm.confidence || 0) * 100)}%)</div>` : ""}</td>
+                    <td class="p-3">${statusBadge(entry.duplicateStatus)}${vllm ? `<div class="text-xs mt-1 text-indigo-700">vLLM: <strong>${escapeHtml(vllm.verdict)}</strong> (${Math.round((vllm.confidence || 0) * 100)}%)</div>` : ""}${vllmFit ? `<div class="text-xs mt-1 text-violet-700">Encaje vLLM: <strong>${escapeHtml(vllmFit.suggestedPureType)}</strong> (${Math.round((vllmFit.confidence || 0) * 100)}%)</div>` : ""}</td>
                     <td class="p-3 space-x-1">
                         <button class="btn-expand px-2 py-1 text-xs rounded border border-slate-300 hover:bg-slate-100" data-id="${escapeHtml(it.itemId)}">${isExpanded ? "Ocultar" : "Detalle"}</button>
                         ${entry.candidates && entry.candidates.length ? `<button class="btn-vllm px-2 py-1 text-xs rounded bg-indigo-600 text-white hover:bg-indigo-700" data-id="${escapeHtml(it.itemId)}">vLLM</button>` : ""}
+                        ${showFitBtn ? `<button class="btn-vllm-fit px-2 py-1 text-xs rounded bg-violet-600 text-white hover:bg-violet-700" data-id="${escapeHtml(it.itemId)}">Encaje vLLM</button>` : ""}
                     </td>
                 </tr>`;
 
@@ -216,6 +221,7 @@
                             <div class="text-xs text-slate-600"><strong>Motivo mapeo:</strong> ${escapeHtml(entry.mappingReason || "")}</div>
                             ${metaParts ? `<div class="text-xs text-slate-700">${metaParts}</div>` : ""}
                             ${vllm ? `<div class="text-xs bg-indigo-50 border border-indigo-200 rounded p-2 text-indigo-900"><strong>vLLM (${escapeHtml(vllm.verdict)}):</strong> ${escapeHtml(vllm.explanation || "")}</div>` : ""}
+                            ${vllmFit ? `<div class="text-xs bg-violet-50 border border-violet-200 rounded p-2 text-violet-900"><strong>Sugerencia encaje vLLM (${escapeHtml(vllmFit.suggestedPureType)}${vllmFit.suggestedSubtype ? " / " + escapeHtml(vllmFit.suggestedSubtype) : ""}):</strong> ${escapeHtml(vllmFit.explanation || "")}</div>` : ""}
                             ${cands ? `<div><div class="text-xs font-semibold text-slate-700 mb-1">Candidatos en Egreta:</div><ul class="space-y-1">${cands}</ul></div>` : `<div class="text-xs text-slate-500">Sin candidatos en Egreta.</div>`}
                             ${rawEntries ? `<div><div class="text-xs font-semibold text-slate-700 mb-1">Campos CVN originales:</div><div class="flex flex-wrap gap-1">${rawEntries}</div></div>` : ""}
                         </td>
@@ -244,6 +250,37 @@
         itemsBody.querySelectorAll(".btn-vllm").forEach((btn) => {
             btn.addEventListener("click", () => verifyWithVllm(btn.dataset.id, btn));
         });
+        itemsBody.querySelectorAll(".btn-vllm-fit").forEach((btn) => {
+            btn.addEventListener("click", () => suggestFitWithVllm(btn.dataset.id, btn));
+        });
+    }
+
+    async function suggestFitWithVllm(itemId, btn) {
+        const entry = currentAnalysis.items.find((e) => e.item.itemId === itemId);
+        if (!entry) return;
+        btn.disabled = true;
+        btn.textContent = "...";
+        try {
+            const resp = await fetch("api/cvn/suggest-fit", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ item: entry.item })
+            });
+            if (!resp.ok) {
+                throw new Error(`HTTP ${resp.status}`);
+            }
+            const res = await resp.json();
+            vllmFitResults.set(itemId, res);
+            expandedIds.add(itemId);
+            renderTable();
+        } catch (err) {
+            vllmFitResults.set(itemId, { suggestedPureType: "NONE", suggestedSubtype: "", fitsInEgreta: false, confidence: 0, explanation: "Error llamando a vLLM: " + err.message });
+            expandedIds.add(itemId);
+            renderTable();
+        } finally {
+            btn.disabled = false;
+            btn.textContent = "Encaje vLLM";
+        }
     }
 
     async function verifyWithVllm(itemId, btn) {

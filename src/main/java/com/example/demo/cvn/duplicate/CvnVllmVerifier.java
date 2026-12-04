@@ -2,6 +2,7 @@ package com.example.demo.cvn.duplicate;
 
 import com.example.demo.cvn.model.CvnItem;
 import com.example.demo.cvn.model.DuplicateCandidate;
+import com.example.demo.cvn.model.VllmFitSuggestion;
 import com.example.demo.cvn.model.VllmVerificationResult;
 import io.netty.handler.ssl.SslContext;
 import io.netty.handler.ssl.SslContextBuilder;
@@ -27,6 +28,9 @@ import java.util.regex.Pattern;
 public class CvnVllmVerifier {
 
     private static final Pattern VERDICT_PATTERN = Pattern.compile("\"verdict\"\\s*:\\s*\"(SAME_ENTITY|DIFFERENT|UNCERTAIN)\"");
+    private static final Pattern PURE_TYPE_PATTERN = Pattern.compile("\"suggestedPureType\"\\s*:\\s*\"([^\"]+)\"");
+    private static final Pattern SUBTYPE_PATTERN = Pattern.compile("\"suggestedSubtype\"\\s*:\\s*\"([^\"]*)\"");
+    private static final Pattern FITS_PATTERN = Pattern.compile("\"fitsInEgreta\"\\s*:\\s*(true|false)");
     private static final Pattern CONFIDENCE_PATTERN = Pattern.compile("\"confidence\"\\s*:\\s*([0-9]+(?:\\.[0-9]+)?)");
     private static final Pattern EXPLANATION_PATTERN = Pattern.compile("\"explanation\"\\s*:\\s*\"((?:\\\\.|[^\"\\\\])*)\"");
 
@@ -77,31 +81,81 @@ public class CvnVllmVerifier {
             return new VllmVerificationResult("UNCERTAIN", 0.0, "vLLM deshabilitado o sin candidatos", true);
         }
         try {
-            String prompt = buildPrompt(item, validCandidates);
-            Map<String, Object> body = Map.of(
-                    "model", model == null ? "" : model,
-                    "temperature", 0.0,
-                    "messages", List.of(
-                            Map.of("role", "system", "content", "Eres un experto en gestión de investigación universitaria (CRIS Pure/Egreta). Responde SOLO con JSON válido: {\"verdict\":\"SAME_ENTITY|DIFFERENT|UNCERTAIN\",\"confidence\":0.0,\"explanation\":\"...\"}."),
-                            Map.of("role", "user", "content", prompt)
-                    )
+            String content = callVllm(
+                    "Eres un experto en gestión de investigación universitaria (CRIS Pure/Egreta). Responde SOLO con JSON válido: {\"verdict\":\"SAME_ENTITY|DIFFERENT|UNCERTAIN\",\"confidence\":0.0,\"explanation\":\"...\"}.",
+                    buildPrompt(item, validCandidates)
             );
-
-            WebClient.RequestBodySpec req = webClient.post().uri(vllmUrl);
-            if (apiKey != null && !apiKey.isBlank()) {
-                req = req.header("Authorization", "Bearer " + apiKey);
-            }
-            Map<String, Object> resp = req.bodyValue(body)
-                    .retrieve()
-                    .bodyToMono(new ParameterizedTypeReference<Map<String, Object>>() {})
-                    .timeout(Duration.ofMillis(Math.max(500, timeoutMs)))
-                    .block();
-
-            String content = extractMessageContent(resp);
             return parseVerdictJson(content);
         } catch (Exception e) {
             return new VllmVerificationResult("UNCERTAIN", 0.0, "vLLM no disponible: " + e.getMessage(), true);
         }
+    }
+
+    public VllmFitSuggestion suggestPureFit(CvnItem item) {
+        if (!enabled || item == null) {
+            return new VllmFitSuggestion("NONE", "", false, 0.0, "vLLM deshabilitado o ítem vacío", true);
+        }
+        try {
+            String systemPrompt = "Eres un experto en Elsevier Pure / Egreta (UAB) y CVN del FECYT. "
+                    + "Dado un elemento curricular clasificado inicialmente como PROFILE_ONLY / no aplica, indica si podría encajar en alguna entidad de Pure "
+                    + "(RESEARCH_OUTPUT, ACTIVITY, PROJECT, PRIZE, AWARD, STUDENT_THESIS, PERSON_PROFILE o NONE). "
+                    + "Responde SOLO con JSON válido: {\"suggestedPureType\":\"...\",\"suggestedSubtype\":\"...\",\"fitsInEgreta\":true|false,\"confidence\":0.0,\"explanation\":\"...\"}.";
+            String userPrompt = "Sección CVN: " + item.cvnSectionName() + " (" + item.cvnSectionCode() + ")\n"
+                    + "Título: " + item.title() + "\n"
+                    + "Entidad: " + item.organization() + "\n"
+                    + "Año: " + item.year() + "\n"
+                    + "Campos: " + item.rawFields();
+            return parseFitJson(callVllm(systemPrompt, userPrompt));
+        } catch (Exception e) {
+            return new VllmFitSuggestion("NONE", "", false, 0.0, "vLLM no disponible: " + e.getMessage(), true);
+        }
+    }
+
+    public VllmFitSuggestion parseFitJson(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return new VllmFitSuggestion("NONE", "", false, 0.0, "Respuesta vacía de vLLM", true);
+        }
+        Matcher tm = PURE_TYPE_PATTERN.matcher(raw);
+        if (!tm.find()) {
+            return new VllmFitSuggestion("NONE", "", false, 0.0, "Formato no estructurado: " + raw, false);
+        }
+        String pureType = tm.group(1);
+        Matcher sm = SUBTYPE_PATTERN.matcher(raw);
+        String subtype = sm.find() ? sm.group(1) : "";
+        Matcher fm = FITS_PATTERN.matcher(raw);
+        boolean fits = fm.find() ? Boolean.parseBoolean(fm.group(1)) : !"NONE".equalsIgnoreCase(pureType);
+        double confidence = 0.5;
+        Matcher cm = CONFIDENCE_PATTERN.matcher(raw);
+        if (cm.find()) {
+            confidence = Math.max(0.0, Math.min(1.0, Double.parseDouble(cm.group(1))));
+        }
+        String explanation = "";
+        Matcher em = EXPLANATION_PATTERN.matcher(raw);
+        if (em.find()) {
+            explanation = em.group(1).replace("\\\"", "\"").replace("\\n", " ");
+        }
+        return new VllmFitSuggestion(pureType, subtype, fits, confidence, explanation, false);
+    }
+
+    private String callVllm(String systemPrompt, String userPrompt) {
+        Map<String, Object> body = Map.of(
+                "model", model == null ? "" : model,
+                "temperature", 0.0,
+                "messages", List.of(
+                        Map.of("role", "system", "content", systemPrompt),
+                        Map.of("role", "user", "content", userPrompt)
+                )
+        );
+        WebClient.RequestBodySpec req = webClient.post().uri(vllmUrl);
+        if (apiKey != null && !apiKey.isBlank()) {
+            req = req.header("Authorization", "Bearer " + apiKey);
+        }
+        Map<String, Object> resp = req.bodyValue(body)
+                .retrieve()
+                .bodyToMono(new ParameterizedTypeReference<Map<String, Object>>() {})
+                .timeout(Duration.ofMillis(Math.max(500, timeoutMs)))
+                .block();
+        return extractMessageContent(resp);
     }
 
     public VllmVerificationResult parseVerdictJson(String raw) {
