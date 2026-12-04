@@ -415,7 +415,7 @@ public class ApplicationController {
         Map<String, String> schemeTerms = loadProgramClassificationScheme();
 
         AwardIndex awardIndex = loadAwardIndex();
-        Map<String, Boolean> leaderByAppUuid = awardIndex.leaderByAppUuid();
+        Map<String, UabRole> leaderByAppUuid = awardIndex.leaderByAppUuid();
         List<Map<String, Object>> result = new ArrayList<>();
         for (Document row : stats) {
             String fundingUuid = row.getString("fundingUuid");
@@ -489,6 +489,7 @@ public class ApplicationController {
             item.put("accepted", accepted);
             item.put("acceptedLeader", roleCounts[0]);
             item.put("acceptedPartner", roleCounts[1]);
+            item.put("acceptedIndividual", roleCounts[2]);
             item.put("acceptedAmount", Math.round(sumAmounts(row.get("acceptedAppUuids"), awardIndex.amountByAppUuid()) * 100) / 100.0);
             item.put("acceptedUabAmount", Math.round(sumAmounts(row.get("acceptedAppUuids"), awardIndex.uabAmountByAppUuid()) * 100) / 100.0);
             item.put("rejected", rejected);
@@ -595,7 +596,7 @@ public class ApplicationController {
 
         Map<String, String> orgNames = resolveOrganizationNames(orgUuids);
         Map<String, String> orgAmbits = resolveOrganizationAmbits(orgUuids);
-        Map<String, Boolean> leaderByAppUuid = getAwardLeaderByApplicationUuid();
+        Map<String, UabRole> leaderByAppUuid = getAwardLeaderByApplicationUuid();
 
         List<Map<String, Object>> byDepartment = new ArrayList<>();
         Map<String, int[]> ambitTotals = new LinkedHashMap<>();
@@ -604,6 +605,7 @@ public class ApplicationController {
         int totalAccepted = 0;
         int totalAcceptedLeader = 0;
         int totalAcceptedPartner = 0;
+        int totalAcceptedIndividual = 0;
         int totalRejected = 0;
         int totalPending = 0;
         int totalResigned = 0;
@@ -622,6 +624,7 @@ public class ApplicationController {
             int[] roleCounts = countLeaderPartner(row.get("acceptedAppUuids"), leaderByAppUuid);
             int acceptedLeader = roleCounts[0];
             int acceptedPartner = roleCounts[1];
+            int acceptedIndividual = roleCounts[2];
             int rejected = toInt(row.get("rejected"));
             int pending = Math.max(sent - accepted - rejected, 0);
             int resigned = toInt(row.get("resigned"));
@@ -637,6 +640,7 @@ public class ApplicationController {
             totalAccepted += accepted;
             totalAcceptedLeader += acceptedLeader;
             totalAcceptedPartner += acceptedPartner;
+            totalAcceptedIndividual += acceptedIndividual;
             totalRejected += rejected;
             totalPending += pending;
             totalResigned += resigned;
@@ -660,6 +664,7 @@ public class ApplicationController {
             deptItem.put("accepted", accepted);
             deptItem.put("acceptedLeader", acceptedLeader);
             deptItem.put("acceptedPartner", acceptedPartner);
+            deptItem.put("acceptedIndividual", acceptedIndividual);
             deptItem.put("rejected", rejected);
             deptItem.put("pending", pending);
             deptItem.put("resigned", resigned);
@@ -671,7 +676,7 @@ public class ApplicationController {
             deptItem.put("rejectedMale", rejectedMale);
             byDepartment.add(deptItem);
 
-            int[] acc = ambitTotals.computeIfAbsent(ambit, k -> new int[13]);
+            int[] acc = ambitTotals.computeIfAbsent(ambit, k -> new int[14]);
             acc[0] += sent;
             acc[1] += accepted;
             acc[2] += rejected;
@@ -685,6 +690,7 @@ public class ApplicationController {
             acc[10] += acceptedMale;
             acc[11] += rejectedFemale;
             acc[12] += rejectedMale;
+            acc[13] += acceptedIndividual;
         }
 
         byDepartment.sort((a, b) -> Integer.compare((int) b.get("sent"), (int) a.get("sent")));
@@ -701,6 +707,7 @@ public class ApplicationController {
             ambitItem.put("resigned", v[4]);
             ambitItem.put("acceptedLeader", v[5]);
             ambitItem.put("acceptedPartner", v[6]);
+            ambitItem.put("acceptedIndividual", v[13]);
             ambitItem.put("sentFemale", v[7]);
             ambitItem.put("sentMale", v[8]);
             ambitItem.put("acceptedFemale", v[9]);
@@ -716,6 +723,7 @@ public class ApplicationController {
         total.put("accepted", totalAccepted);
         total.put("acceptedLeader", totalAcceptedLeader);
         total.put("acceptedPartner", totalAcceptedPartner);
+        total.put("acceptedIndividual", totalAcceptedIndividual);
         total.put("rejected", totalRejected);
         total.put("pending", totalPending);
         total.put("resigned", totalResigned);
@@ -837,7 +845,7 @@ public class ApplicationController {
         }
 
         Map<String, Map<String, String>> personMeta = resolvePersonMetadata(personUuids);
-        Map<String, Boolean> leaderByAppUuid = getAwardLeaderByApplicationUuid();
+        Map<String, UabRole> leaderByAppUuid = getAwardLeaderByApplicationUuid();
 
         List<Map<String, Object>> result = new ArrayList<>();
         for (Document row : rows) {
@@ -862,6 +870,7 @@ public class ApplicationController {
             item.put("accepted", accepted);
             item.put("acceptedLeader", roleCounts[0]);
             item.put("acceptedPartner", roleCounts[1]);
+            item.put("acceptedIndividual", roleCounts[2]);
             item.put("rejected", rejected);
             item.put("pending", pending);
             item.put("resigned", resigned);
@@ -952,20 +961,23 @@ public class ApplicationController {
     }
 
     /**
-     * Per application linked to an award: UAB role (leader/partner) and awarded amount.
-     * Applications whose awards are all individual (no collaborators) have no role entry,
-     * so they count neither as leader nor as partner.
+     * Per application linked to an award: UAB role (leader/partner/individual) and awarded amount.
+     * An award without collaborators is non-collaborative, so the UAB role is individual.
+     * If an application has several awards, the strongest role wins (leader > partner > individual).
      */
-    private record AwardIndex(Map<String, Boolean> leaderByAppUuid,
+    private record AwardIndex(Map<String, UabRole> leaderByAppUuid,
                               Map<String, Double> amountByAppUuid,
                               Map<String, Double> uabAmountByAppUuid) {}
 
-    private Map<String, Boolean> getAwardLeaderByApplicationUuid() {
+    /** UAB role in an award, ordered from weakest to strongest. */
+    private enum UabRole { INDIVIDUAL, PARTNER, LEADER }
+
+    private Map<String, UabRole> getAwardLeaderByApplicationUuid() {
         return loadAwardIndex().leaderByAppUuid();
     }
 
     private AwardIndex loadAwardIndex() {
-        Map<String, Boolean> leaderByAppUuid = new HashMap<>();
+        Map<String, UabRole> leaderByAppUuid = new HashMap<>();
         Map<String, Double> amountByAppUuid = new HashMap<>();
         Map<String, Double> uabAmountByAppUuid = new HashMap<>();
         if (!mongoTemplate.collectionExists("Awards")) {
@@ -980,7 +992,7 @@ public class ApplicationController {
                 .cursor()) {
             while (cursor.hasNext()) {
                 Document award = cursor.next();
-                Boolean isLeader = isUabLeader(award);
+                UabRole role = uabRole(award);
                 double amount = sumAwardedAmount(award);
                 double uabAmount = sumUabAmount(award);
                 Object appsObj = award.get("applications");
@@ -989,9 +1001,8 @@ public class ApplicationController {
                         if (appObj instanceof Document appDoc) {
                             String appUuid = appDoc.getString("uuid");
                             if (appUuid != null && !appUuid.isBlank()) {
-                                if (isLeader != null) {
-                                    leaderByAppUuid.merge(appUuid, isLeader, (a, b) -> a || b);
-                                }
+                                leaderByAppUuid.merge(appUuid, role,
+                                    (a, b) -> a.compareTo(b) >= 0 ? a : b);
                                 if (amount > 0) {
                                     amountByAppUuid.merge(appUuid, amount, Double::sum);
                                 }
@@ -1078,39 +1089,43 @@ public class ApplicationController {
         return total;
     }
 
-    /** TRUE if UAB leads the award, FALSE if UAB is a partner, null for an individual award (no collaborators). */
-    private Boolean isUabLeader(Document award) {
+    /** LEADER if UAB leads the award, PARTNER if UAB is a partner, INDIVIDUAL for a non-collaborative award (no collaborators). */
+    private UabRole uabRole(Document award) {
         Object collabsObj = award.get("collaborators");
         if (!(collabsObj instanceof List<?> collabs) || collabs.isEmpty()) {
-            return null;
+            return UabRole.INDIVIDUAL;
         }
         for (Object obj : collabs) {
             if (obj instanceof Document c) {
                 if (Boolean.TRUE.equals(c.getBoolean("leadCollaborator"))
                         && "InternalCollaboratorAssociation".equals(c.getString("typeDiscriminator"))) {
-                    return true;
+                    return UabRole.LEADER;
                 }
             }
         }
-        return false;
+        return UabRole.PARTNER;
     }
 
-    private int[] countLeaderPartner(Object acceptedAppUuidsObj, Map<String, Boolean> leaderByAppUuid) {
+    /** Accepted applications by UAB role: {leader, partner, individual}. Applications without an award count in none. */
+    private int[] countLeaderPartner(Object acceptedAppUuidsObj, Map<String, UabRole> leaderByAppUuid) {
         int leader = 0;
         int partner = 0;
+        int individual = 0;
         if (acceptedAppUuidsObj instanceof List<?> list && leaderByAppUuid != null) {
             for (Object obj : list) {
                 if (obj instanceof String appUuid) {
-                    Boolean isLeader = leaderByAppUuid.get(appUuid);
-                    if (Boolean.TRUE.equals(isLeader)) {
+                    UabRole role = leaderByAppUuid.get(appUuid);
+                    if (role == UabRole.LEADER) {
                         leader++;
-                    } else if (Boolean.FALSE.equals(isLeader)) {
+                    } else if (role == UabRole.PARTNER) {
                         partner++;
+                    } else if (role == UabRole.INDIVIDUAL) {
+                        individual++;
                     }
                 }
             }
         }
-        return new int[]{leader, partner};
+        return new int[]{leader, partner, individual};
     }
 
     private List<String> getResignedApplicationUuids() {

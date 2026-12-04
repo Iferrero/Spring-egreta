@@ -61,7 +61,7 @@
                 </div>
                 <div id="kpi-accepted" class="mt-2 text-2xl sm:text-3xl font-extrabold text-emerald-700 tabular-nums">-</div>
                 <div id="kpi-success-rate" class="mt-1 text-xs font-semibold text-emerald-700 tabular-nums">Taxa d'èxit: -</div>
-                <div id="kpi-accepted-roles" class="mt-1 text-[11px] font-semibold text-slate-600 tabular-nums">Líder: - · Soci: -</div>
+                <div id="kpi-accepted-roles" class="mt-1 text-[11px] font-semibold text-slate-600 tabular-nums">Líder: - · Soci: - · Individual: -</div>
             </div>
 
             <div class="bg-white rounded-2xl border border-emerald-200/80 p-4 shadow-xs" title="Import concedit segons els ajuts d'Egreta de les sol·licituds concedides. UAB: part institucional de la UAB. Total: import concedit a tot el projecte (tots els socis).">
@@ -325,7 +325,7 @@
                                 <div class="p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-100">
                                     <div class="text-[11px] font-bold uppercase text-emerald-700">Concedides</div>
                                     <div id="d-kpi-accepted" class="text-xl font-extrabold text-emerald-700 tabular-nums mt-0.5">0</div>
-                                    <div id="d-kpi-accepted-roles" class="text-[10px] font-semibold text-emerald-800/80 tabular-nums mt-0.5">L: 0 · S: 0</div>
+                                    <div id="d-kpi-accepted-roles" class="text-[10px] font-semibold text-emerald-800/80 tabular-nums mt-0.5">L: 0 · S: 0 · I: 0</div>
                                 </div>
                                 <div class="p-2.5 rounded-xl bg-rose-50/70 border border-rose-100">
                                     <div class="text-[11px] font-bold uppercase text-rose-700">Rebutjades</div>
@@ -779,7 +779,7 @@
 
     function renderKpis(lista) {
         const excl = document.getElementById('checkExcloureRenunciats').checked;
-        let sent = 0, accepted = 0, acceptedLeader = 0, acceptedPartner = 0, rejected = 0, pending = 0, resigned = 0, amount = 0, uabAmount = 0;
+        let sent = 0, accepted = 0, acceptedLeader = 0, acceptedPartner = 0, acceptedIndividual = 0, rejected = 0, pending = 0, resigned = 0, amount = 0, uabAmount = 0;
 
         for (const item of lista) {
             amount += item.acceptedAmount || 0;
@@ -788,6 +788,7 @@
             accepted += item.accepted || 0;
             acceptedLeader += item.acceptedLeader || 0;
             acceptedPartner += item.acceptedPartner || 0;
+            acceptedIndividual += item.acceptedIndividual || 0;
             rejected += item.rejected || 0;
             pending += item.pending || 0;
             resigned += item.resigned || 0;
@@ -798,7 +799,7 @@
 
         document.getElementById('kpi-accepted').textContent = accepted.toLocaleString('ca-ES');
         document.getElementById('kpi-success-rate').textContent = `Taxa d'èxit: ${formatPct(accepted, sent)}`;
-        document.getElementById('kpi-accepted-roles').textContent = `Líder: ${acceptedLeader.toLocaleString('ca-ES')} · Soci: ${acceptedPartner.toLocaleString('ca-ES')}`;
+        document.getElementById('kpi-accepted-roles').textContent = `Líder: ${acceptedLeader.toLocaleString('ca-ES')} · Soci: ${acceptedPartner.toLocaleString('ca-ES')} · Individual: ${acceptedIndividual.toLocaleString('ca-ES')}`;
         document.getElementById('kpi-amount-uab').textContent = formatEur(uabAmount);
         document.getElementById('kpi-amount-total').textContent = `Total projectes: ${formatEur(amount)}`;
 
@@ -878,7 +879,7 @@
                     <td class="px-3 py-3.5 text-right font-extrabold text-slate-900 tabular-nums">${item.sent ?? 0}</td>
                     <td class="px-3 py-3.5 text-right tabular-nums">
                         <div class="font-bold text-emerald-700">${item.accepted ?? 0}</div>
-                        ${(item.accepted ?? 0) > 0 ? `<div class="text-[10px] font-semibold text-slate-500 whitespace-nowrap" title="UAB Líder: ${item.acceptedLeader ?? 0} | UAB Soci: ${item.acceptedPartner ?? 0}">L:${item.acceptedLeader ?? 0} · S:${item.acceptedPartner ?? 0}</div>` : ''}
+                        ${(item.accepted ?? 0) > 0 ? `<div class="text-[10px] font-semibold text-slate-500 whitespace-nowrap" title="UAB Líder: ${item.acceptedLeader ?? 0} | UAB Soci: ${item.acceptedPartner ?? 0} | Individual (no col·laborativa): ${item.acceptedIndividual ?? 0}">L:${item.acceptedLeader ?? 0} · S:${item.acceptedPartner ?? 0} · I:${item.acceptedIndividual ?? 0}</div>` : ''}
                     </td>
                     <td class="px-3 py-3.5 text-right font-semibold text-emerald-800 tabular-nums whitespace-nowrap">${formatEur(item.acceptedUabAmount || 0)}</td>
                     <td class="px-3 py-3.5 text-right font-semibold text-slate-600 tabular-nums whitespace-nowrap">${formatEur(item.acceptedAmount || 0)}</td>
@@ -1013,7 +1014,7 @@
 
         document.getElementById('d-kpi-sent').textContent = sent;
         document.getElementById('d-kpi-accepted').textContent = accepted;
-        document.getElementById('d-kpi-accepted-roles').textContent = `Líder: ${t.acceptedLeader || 0} · Soci: ${t.acceptedPartner || 0}`;
+        document.getElementById('d-kpi-accepted-roles').textContent = `Líder: ${t.acceptedLeader || 0} · Soci: ${t.acceptedPartner || 0} · Individual: ${t.acceptedIndividual || 0}`;
         document.getElementById('d-kpi-rejected').textContent = rejected;
         document.getElementById('d-kpi-pending').textContent = pending;
         document.getElementById('d-kpi-rate').textContent = formatPct(accepted, sent);
@@ -1168,7 +1169,7 @@
                     </div>
                     <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-slate-600 tabular-nums">
                         <span><strong>${a.sent}</strong> env.</span>
-                        <span class="text-emerald-700"><strong>${a.accepted}</strong> conc.${a.accepted > 0 ? ` <span class="text-[10px] text-slate-500">(L:${a.acceptedLeader ?? 0}·S:${a.acceptedPartner ?? 0})</span>` : ''}</span>
+                        <span class="text-emerald-700"><strong>${a.accepted}</strong> conc.${a.accepted > 0 ? ` <span class="text-[10px] text-slate-500">(L:${a.acceptedLeader ?? 0}·S:${a.acceptedPartner ?? 0}·I:${a.acceptedIndividual ?? 0})</span>` : ''}</span>
                         <span class="text-rose-700"><strong>${a.rejected}</strong> reb.</span>
                         <span class="text-amber-700"><strong>${a.pending}</strong> pend.</span>
                     </div>
@@ -1258,7 +1259,7 @@
                 <td class="px-2.5 py-2.5 text-right font-bold text-slate-900 tabular-nums">${d.sent}</td>
                 <td class="px-2.5 py-2.5 text-right tabular-nums">
                     <div class="font-bold text-emerald-700">${d.accepted}</div>
-                    ${d.accepted > 0 ? `<div class="text-[10px] font-semibold text-slate-500 whitespace-nowrap">L:${d.acceptedLeader ?? 0}·S:${d.acceptedPartner ?? 0}</div>` : ''}
+                    ${d.accepted > 0 ? `<div class="text-[10px] font-semibold text-slate-500 whitespace-nowrap">L:${d.acceptedLeader ?? 0}·S:${d.acceptedPartner ?? 0}·I:${d.acceptedIndividual ?? 0}</div>` : ''}
                 </td>
                 <td class="px-2.5 py-2.5 text-right font-bold text-rose-700 tabular-nums">${d.rejected}</td>
                 <td class="px-2.5 py-2.5 text-right font-bold text-amber-700 tabular-nums">${d.pending}</td>
@@ -1356,7 +1357,7 @@
                     <td class="px-2.5 py-2.5 text-right font-bold text-slate-900 tabular-nums">${p.sent}</td>
                     <td class="px-2.5 py-2.5 text-right tabular-nums">
                         <div class="font-bold text-emerald-700">${p.accepted}</div>
-                        ${p.accepted > 0 ? `<div class="text-[10px] font-semibold text-slate-500 whitespace-nowrap">L:${p.acceptedLeader ?? 0}·S:${p.acceptedPartner ?? 0}</div>` : ''}
+                        ${p.accepted > 0 ? `<div class="text-[10px] font-semibold text-slate-500 whitespace-nowrap">L:${p.acceptedLeader ?? 0}·S:${p.acceptedPartner ?? 0}·I:${p.acceptedIndividual ?? 0}</div>` : ''}
                     </td>
                     <td class="px-2.5 py-2.5 text-right font-bold text-rose-700 tabular-nums">${p.rejected}</td>
                     <td class="px-2.5 py-2.5 text-right font-bold text-amber-700 tabular-nums">${p.pending}</td>
@@ -1408,6 +1409,7 @@
                 'Concedides': item.accepted ?? 0,
                 'Concedides com a líder': item.acceptedLeader ?? 0,
                 'Concedides com a soci': item.acceptedPartner ?? 0,
+                'Concedides individuals (no col·laboratives)': item.acceptedIndividual ?? 0,
                 'Import concedit UAB (EUR)': item.acceptedUabAmount ?? 0,
                 'Import concedit total projecte (EUR)': item.acceptedAmount ?? 0,
                 'Rebutjades': item.rejected ?? 0,
