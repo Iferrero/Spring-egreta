@@ -37,6 +37,8 @@ import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.InflaterInputStream;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
 
 /**
  * Extracts embedded CVN-XML from FECYT PDF files (attachments, Associated Files, COS streams, Info, or XMP) or accepts direct XML.
@@ -269,6 +271,20 @@ public class CvnXmlExtractor {
     private String decompressIfNeeded(byte[] bytes) {
         if (bytes == null || bytes.length == 0) {
             return null;
+        }
+        if (bytes.length >= 2 && (bytes[0] & 0xFF) == 0x50 && (bytes[1] & 0xFF) == 0x4B) {
+            try (ZipInputStream zis = new ZipInputStream(new ByteArrayInputStream(bytes))) {
+                ZipEntry entry;
+                while ((entry = zis.getNextEntry()) != null) {
+                    if (!entry.isDirectory() && (entry.getName().toLowerCase(Locale.ROOT).endsWith(".xml") || bytes.length > 0)) {
+                        String content = new String(zis.readAllBytes(), StandardCharsets.UTF_8);
+                        if (entry.getName().toLowerCase(Locale.ROOT).endsWith(".xml") || content.stripLeading().startsWith("<")) {
+                            return content;
+                        }
+                    }
+                }
+            } catch (Exception ignored) {
+            }
         }
         if (bytes.length >= 2 && (bytes[0] & 0xFF) == 0x1F && (bytes[1] & 0xFF) == 0x8B) {
             try (GZIPInputStream gz = new GZIPInputStream(new ByteArrayInputStream(bytes))) {

@@ -80,7 +80,7 @@ public class CvnXmlParser {
     }
 
     private CvnProfile parseProfile(Element root) {
-        String lastName = "";
+        StringBuilder lastName = new StringBuilder();
         String firstName = "";
         String orcid = "";
         String affiliation = "";
@@ -89,15 +89,22 @@ public class CvnXmlParser {
         NodeList allNodes = root.getElementsByTagName("*");
         for (int i = 0; i < allNodes.getLength(); i++) {
             Element el = (Element) allNodes.item(i);
-            String code = directChildText(el, "Code");
-            String value = directChildText(el, "Value");
+            String code = extractFieldCode(el);
+            String value = extractFieldValue(el);
             if (code.isBlank() || value.isBlank()) {
                 continue;
             }
             switch (code) {
-                case "000.010.000.010" -> lastName = value;
+                case "000.010.000.010" -> {
+                    if (!lastName.isEmpty()) lastName.append(" ");
+                    lastName.append(value);
+                }
                 case "000.010.000.020" -> firstName = value;
-                case "000.010.000.130" -> orcid = value;
+                case "000.010.000.130", "000.010.000.260" -> {
+                    if (orcid.isBlank() && value.matches("\\d{4}-\\d{4}-\\d{4}-\\d{3}[\\dX]")) {
+                        orcid = value;
+                    }
+                }
                 case "010.010.000.020" -> { if (affiliation.isBlank()) affiliation = value; }
                 case "010.010.000.050" -> { if (role.isBlank()) role = value; }
                 default -> { }
@@ -105,10 +112,11 @@ public class CvnXmlParser {
         }
 
         String fullName = (firstName + " " + lastName).trim();
+        String ln = lastName.toString().trim();
         return new CvnProfile(
                 fullName.isBlank() ? null : fullName,
                 firstName.isBlank() ? null : firstName,
-                lastName.isBlank() ? null : lastName,
+                ln.isBlank() ? null : ln,
                 orcid.isBlank() ? null : orcid,
                 affiliation.isBlank() ? null : affiliation,
                 role.isBlank() ? null : role,
@@ -147,6 +155,9 @@ public class CvnXmlParser {
 
     private CvnItem toCvnItem(Element itemEl, int seq) {
         String sectionCode = directChildText(itemEl, "Code");
+        if (sectionCode.isBlank()) {
+            sectionCode = extractNestedCvnPk(itemEl);
+        }
         Map<String, String> rawFields = new LinkedHashMap<>();
         List<String> authors = new ArrayList<>();
         Map<String, String> identifiers = new LinkedHashMap<>();
@@ -164,32 +175,32 @@ public class CvnXmlParser {
             if (isInsideNestedItem(child, itemEl)) {
                 continue;
             }
-            String code = directChildText(child, "Code");
-            String value = directChildText(child, "Value");
-            if (code.isBlank() && value.isBlank()) {
-                continue;
-            }
-            if (!code.isBlank() && !value.isBlank()) {
-                rawFields.put(code, value);
-            }
-
             String local = localName(child);
-            if ("CvnAuthorBean".equals(local)) {
+            if ("CvnAuthorBean".equals(local) || "Author".equals(local)) {
                 String authorName = extractAuthorName(child);
                 if (!authorName.isBlank()) {
                     authors.add(authorName);
                 }
                 continue;
             }
+
+            String code = extractFieldCode(child);
+            String value = extractFieldValue(child);
+            if (code.isBlank() && value.isBlank()) {
+                continue;
+            }
+            if (!code.isBlank() && !value.isBlank()) {
+                rawFields.put(code, value);
+            }
             if (value.isBlank()) {
                 continue;
             }
 
             String lowerCode = code.toLowerCase(Locale.ROOT);
-            if (title == null && (lowerCode.endsWith(".010") || lowerCode.endsWith(".020") && !lowerCode.startsWith("010."))) {
+            if (title == null && (lowerCode.endsWith(".010") || (lowerCode.endsWith(".020") && !lowerCode.startsWith("010.")))) {
                 title = value;
             }
-            if (date == null && local.contains("Date")) {
+            if (date == null && (local.contains("Date") || local.contains("Year"))) {
                 date = value;
             }
             Matcher doiMatcher = DOI_PATTERN.matcher(value);
@@ -206,7 +217,7 @@ public class CvnXmlParser {
             } else if (lowerCode.endsWith(".190")) {
                 identifiers.putIfAbsent("issn", value);
             }
-            if (organization == null && (lowerCode.endsWith(".040") || lowerCode.endsWith(".050"))) {
+            if (organization == null && (lowerCode.endsWith(".040") || lowerCode.endsWith(".050") || lowerCode.endsWith(".100"))) {
                 organization = value;
             }
             if (funder == null && lowerCode.endsWith(".070")) {
@@ -245,6 +256,35 @@ public class CvnXmlParser {
                 amount,
                 Map.copyOf(rawFields)
         );
+    }
+
+    private String extractFieldCode(Element el) {
+        String codeAttr = el.getAttribute("code");
+        if (codeAttr != null && !codeAttr.isBlank()) {
+            return codeAttr.trim();
+        }
+        return directChildText(el, "Code");
+    }
+
+    private String extractFieldValue(Element el) {
+        String itemVal = directChildText(el, "Item");
+        if (!itemVal.isBlank()) {
+            return itemVal;
+        }
+        return directChildText(el, "Value");
+    }
+
+    private String extractNestedCvnPk(Element itemEl) {
+        NodeList nodes = itemEl.getElementsByTagName("*");
+        for (int i = 0; i < nodes.getLength(); i++) {
+            if (nodes.item(i) instanceof Element el && "CVNPK".equals(localName(el))) {
+                String val = directChildText(el, "Item");
+                if (!val.isBlank()) {
+                    return val;
+                }
+            }
+        }
+        return "";
     }
 
     private boolean isInsideNestedItem(Element child, Element rootItem) {

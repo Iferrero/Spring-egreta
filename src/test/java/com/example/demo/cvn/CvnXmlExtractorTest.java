@@ -115,6 +115,18 @@ class CvnXmlExtractorTest {
         CvnExtractionResult resGz = extractor.extract(pdfGz, "gz.pdf");
         assertThat(resGz.source()).isEqualTo(ExtractionSource.XMP_METADATA);
         assertThat(resGz.xmlContent()).contains("<ns2:CvnRoot");
+
+        ByteArrayOutputStream zipOut = new ByteArrayOutputStream();
+        try (var zos = new java.util.zip.ZipOutputStream(zipOut)) {
+            zos.putNextEntry(new java.util.zip.ZipEntry("cv.xml"));
+            zos.write(xml.getBytes(StandardCharsets.UTF_8));
+            zos.closeEntry();
+        }
+        String b64Zip = java.util.Base64.getEncoder().encodeToString(zipOut.toByteArray());
+        byte[] pdfZip = createPdfWithInfoKey("CVN-XML", b64Zip);
+        CvnExtractionResult resZip = extractor.extract(pdfZip, "zip.pdf");
+        assertThat(resZip.source()).isEqualTo(ExtractionSource.XMP_METADATA);
+        assertThat(resZip.xmlContent()).contains("<ns2:CvnRoot");
     }
 
     private byte[] createPdfWithInfoKey(String key, String value) throws Exception {

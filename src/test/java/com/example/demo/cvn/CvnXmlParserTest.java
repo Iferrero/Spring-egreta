@@ -135,4 +135,49 @@ class CvnXmlParserTest {
         assertThat(item.identifiers()).containsEntry("doi", "10.1234/abc.567");
         assertThat(item.identifiers()).containsEntry("handle", "https://hdl.handle.net/10261/99999");
     }
+
+    @Test
+    void parsesRealFecyt143TnsCvnSchema() {
+        String xml = """
+                <?xml version="1.0" encoding="UTF-8"?>
+                <tns:CVN xmlns:tns="http://cv.normalizado.org/cvn">
+                  <Agent>
+                    <Identification>
+                      <PersonalIdentification>
+                        <GivenName code="000.010.000.020"><Item>Relmu</Item></GivenName>
+                        <FirstFamilyName code="000.010.000.010"><Item>Gedda</Item></FirstFamilyName>
+                        <SecondFamilyName code="000.010.000.010"><Item>Muñoz</Item></SecondFamilyName>
+                      </PersonalIdentification>
+                      <ExternalPK>
+                        <Type code="000.010.000.270"><Item>140</Item></Type>
+                        <Code code="000.010.000.260"><Item>0000-0002-9747-3220</Item></Code>
+                      </ExternalPK>
+                    </Identification>
+                  </Agent>
+                  <CvnItem>
+                    <CvnItemID>
+                      <CVNPK><Item>050.020.010.000</Item></CVNPK>
+                    </CvnItemID>
+                    <Title>
+                      <Name code="050.020.010.010"><Item>Acompanya'm: Programa de Orientación</Item></Name>
+                    </Title>
+                    <Entity>
+                      <EntityName code="050.020.010.100"><Item>Departament d'Educació</Item></EntityName>
+                    </Entity>
+                    <Date>
+                      <StartDate><MonthYear code="050.020.010.270"><Item>2023-09</Item></MonthYear></StartDate>
+                    </Date>
+                  </CvnItem>
+                </tns:CVN>
+                """;
+
+        ParsedCvn parsed = parser.parse(xml);
+        assertThat(parsed.profile().fullName()).isEqualTo("Relmu Gedda Muñoz");
+        assertThat(parsed.profile().orcid()).isEqualTo("0000-0002-9747-3220");
+        assertThat(parsed.items()).hasSize(1);
+        CvnItem proj = parsed.items().get(0);
+        assertThat(proj.cvnSectionCode()).isEqualTo("050.020.010.000");
+        assertThat(proj.title()).isEqualTo("Acompanya'm: Programa de Orientación");
+        assertThat(proj.year()).isEqualTo(2023);
+    }
 }
