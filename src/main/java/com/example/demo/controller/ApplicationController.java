@@ -313,7 +313,7 @@ public class ApplicationController {
 
         if (program != null && !program.isBlank() && !"ALL".equalsIgnoreCase(program)) {
             Set<String> progTokens = parseProgramFilter(program);
-            boolean allAreCallTypes = !progTokens.isEmpty() && progTokens.stream().allMatch(t -> "PJE".equals(t) || "PEI".equals(t));
+            boolean allAreCallTypes = !progTokens.isEmpty() && progTokens.stream().allMatch(t -> "PJE".equals(t) || "PEI".equals(t) || "ITN".equals(t));
             if (allAreCallTypes) {
                 filterCallTypes.addAll(progTokens);
             } else {
@@ -414,7 +414,8 @@ public class ApplicationController {
 
         Map<String, String> schemeTerms = loadProgramClassificationScheme();
 
-        Map<String, Boolean> leaderByAppUuid = getAwardLeaderByApplicationUuid();
+        AwardIndex awardIndex = loadAwardIndex();
+        Map<String, Boolean> leaderByAppUuid = awardIndex.leaderByAppUuid();
         List<Map<String, Object>> result = new ArrayList<>();
         for (Document row : stats) {
             String fundingUuid = row.getString("fundingUuid");
@@ -488,6 +489,8 @@ public class ApplicationController {
             item.put("accepted", accepted);
             item.put("acceptedLeader", roleCounts[0]);
             item.put("acceptedPartner", roleCounts[1]);
+            item.put("acceptedAmount", Math.round(sumAmounts(row.get("acceptedAppUuids"), awardIndex.amountByAppUuid()) * 100) / 100.0);
+            item.put("acceptedUabAmount", Math.round(sumAmounts(row.get("acceptedAppUuids"), awardIndex.uabAmountByAppUuid()) * 100) / 100.0);
             item.put("rejected", rejected);
             item.put("pending", pending);
             item.put("acceptedFemale", toInt(row.get("acceptedFemale")));
@@ -948,25 +951,53 @@ public class ApplicationController {
         return g.toString();
     }
 
+    /**
+     * Per application linked to an award: UAB role (leader/partner) and awarded amount.
+     * Applications whose awards are all individual (no collaborators) have no role entry,
+     * so they count neither as leader nor as partner.
+     */
+    private record AwardIndex(Map<String, Boolean> leaderByAppUuid,
+                              Map<String, Double> amountByAppUuid,
+                              Map<String, Double> uabAmountByAppUuid) {}
+
     private Map<String, Boolean> getAwardLeaderByApplicationUuid() {
+        return loadAwardIndex().leaderByAppUuid();
+    }
+
+    private AwardIndex loadAwardIndex() {
         Map<String, Boolean> leaderByAppUuid = new HashMap<>();
+        Map<String, Double> amountByAppUuid = new HashMap<>();
+        Map<String, Double> uabAmountByAppUuid = new HashMap<>();
         if (!mongoTemplate.collectionExists("Awards")) {
-            return leaderByAppUuid;
+            return new AwardIndex(leaderByAppUuid, amountByAppUuid, uabAmountByAppUuid);
         }
         try (var cursor = mongoTemplate.getCollection("Awards")
                 .find(new Document("applications.uuid", new Document("$exists", true)))
-                .projection(new Document("applications.uuid", 1).append("collaborators", 1))
+                .projection(new Document("applications.uuid", 1)
+                    .append("collaborators", 1)
+                    .append("fundings.awardedAmount", 1)
+                    .append("fundings.fundingCollaborators", 1))
                 .cursor()) {
             while (cursor.hasNext()) {
                 Document award = cursor.next();
-                boolean isLeader = isUabLeader(award);
+                Boolean isLeader = isUabLeader(award);
+                double amount = sumAwardedAmount(award);
+                double uabAmount = sumUabAmount(award);
                 Object appsObj = award.get("applications");
                 if (appsObj instanceof List<?> apps) {
                     for (Object appObj : apps) {
                         if (appObj instanceof Document appDoc) {
                             String appUuid = appDoc.getString("uuid");
                             if (appUuid != null && !appUuid.isBlank()) {
-                                leaderByAppUuid.merge(appUuid, isLeader, (a, b) -> a || b);
+                                if (isLeader != null) {
+                                    leaderByAppUuid.merge(appUuid, isLeader, (a, b) -> a || b);
+                                }
+                                if (amount > 0) {
+                                    amountByAppUuid.merge(appUuid, amount, Double::sum);
+                                }
+                                if (uabAmount > 0) {
+                                    uabAmountByAppUuid.merge(appUuid, uabAmount, Double::sum);
+                                }
                             }
                         }
                     }
@@ -975,13 +1006,83 @@ public class ApplicationController {
         } catch (Exception e) {
             // Ignore query failure
         }
-        return leaderByAppUuid;
+        return new AwardIndex(leaderByAppUuid, amountByAppUuid, uabAmountByAppUuid);
     }
 
-    private boolean isUabLeader(Document award) {
+    /** Total awarded to the project (all partners): sum of fundings[].awardedAmount. */
+    private double sumAwardedAmount(Document award) {
+        double total = 0;
+        if (award.get("fundings") instanceof List<?> fundings) {
+            for (Object fObj : fundings) {
+                if (fObj instanceof Document f) {
+                    total += amountValue(f.get("awardedAmount"));
+                }
+            }
+        }
+        return total;
+    }
+
+    /**
+     * UAB's share: per funding, the institutionalPart of the internal (UAB) funding collaborators.
+     * A funding without that breakdown falls back to its awardedAmount.
+     */
+    private double sumUabAmount(Document award) {
+        double total = 0;
+        if (award.get("fundings") instanceof List<?> fundings) {
+            for (Object fObj : fundings) {
+                if (!(fObj instanceof Document f)) continue;
+                double uabPart = 0;
+                boolean hasUabPart = false;
+                if (f.get("fundingCollaborators") instanceof List<?> fcs) {
+                    for (Object fcObj : fcs) {
+                        if (fcObj instanceof Document fc
+                                && "AwardInternalFinancialFundingCollaboratorAssociation".equals(fc.getString("typeDiscriminator"))
+                                && fc.get("institutionalPart") != null) {
+                            uabPart += amountValue(fc.get("institutionalPart"));
+                            hasUabPart = true;
+                        }
+                    }
+                }
+                total += hasUabPart ? uabPart : amountValue(f.get("awardedAmount"));
+            }
+        }
+        return total;
+    }
+
+    private double amountValue(Object amountObj) {
+        if (amountObj instanceof Document amount) {
+            Object value = amount.get("value");
+            if (value instanceof Number n) {
+                return n.doubleValue();
+            }
+            if (value instanceof String s && !s.isBlank()) {
+                try {
+                    return Double.parseDouble(s.trim());
+                } catch (NumberFormatException e) {
+                    // Ignore unparseable amount
+                }
+            }
+        }
+        return 0;
+    }
+
+    private double sumAmounts(Object acceptedAppUuidsObj, Map<String, Double> amountByAppUuid) {
+        double total = 0;
+        if (acceptedAppUuidsObj instanceof List<?> list) {
+            for (Object obj : list) {
+                if (obj instanceof String appUuid) {
+                    total += amountByAppUuid.getOrDefault(appUuid, 0d);
+                }
+            }
+        }
+        return total;
+    }
+
+    /** TRUE if UAB leads the award, FALSE if UAB is a partner, null for an individual award (no collaborators). */
+    private Boolean isUabLeader(Document award) {
         Object collabsObj = award.get("collaborators");
         if (!(collabsObj instanceof List<?> collabs) || collabs.isEmpty()) {
-            return true;
+            return null;
         }
         for (Object obj : collabs) {
             if (obj instanceof Document c) {
@@ -1174,6 +1275,9 @@ public class ApplicationController {
             if (lowerUri.endsWith("/pei") || lowerUri.contains("/pei/")) {
                 return "PEI";
             }
+            if (lowerUri.endsWith("/pro/itn")) {
+                return "ITN";
+            }
         }
         if (typeLabel != null) {
             String lowerLabel = typeLabel.trim().toLowerCase(Locale.ROOT);
@@ -1182,6 +1286,9 @@ public class ApplicationController {
             }
             if (lowerLabel.startsWith("pei")) {
                 return "PEI";
+            }
+            if (lowerLabel.startsWith("itn_")) {
+                return "ITN";
             }
         }
         return null;
