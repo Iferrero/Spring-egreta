@@ -163,11 +163,15 @@ public class CvnXmlParser {
         Map<String, String> identifiers = new LinkedHashMap<>();
 
         String title = null;
+        boolean titleFromNameTag = false;
         String date = null;
         String organization = null;
         String funder = null;
         String role = null;
         String amount = null;
+        boolean isPublicationSection = sectionCode.startsWith("060.010.010")
+                || sectionCode.startsWith("060.010.020")
+                || sectionCode.startsWith("030.070");
 
         NodeList descendants = itemEl.getElementsByTagName("*");
         for (int i = 0; i < descendants.getLength(); i++) {
@@ -197,7 +201,13 @@ public class CvnXmlParser {
             }
 
             String lowerCode = code.toLowerCase(Locale.ROOT);
-            if (title == null && (lowerCode.endsWith(".010") || (lowerCode.endsWith(".020") && !lowerCode.startsWith("010.")))) {
+            boolean isClassificationTag = "Type".equals(local) || "Subtype".equals(local)
+                    || "Category".equals(local) || "Others".equals(local);
+            if ("Name".equals(local) && !titleFromNameTag && !value.matches("\\d{1,4}")) {
+                title = value;
+                titleFromNameTag = true;
+            } else if (title == null && !isClassificationTag && !value.matches("\\d{1,4}")
+                    && (lowerCode.endsWith(".010") || (lowerCode.endsWith(".020") && !lowerCode.startsWith("010.")))) {
                 title = value;
             }
             if (date == null && (local.contains("Date") || local.contains("Year"))) {
@@ -212,9 +222,9 @@ public class CvnXmlParser {
                 identifiers.putIfAbsent("url", value);
             } else if (lowerCode.endsWith(".090") && sectionCode.startsWith("050.")) {
                 identifiers.putIfAbsent("projectCode", value);
-            } else if (lowerCode.endsWith(".200")) {
+            } else if (isPublicationSection && lowerCode.endsWith(".200") && !value.matches("\\d{3}")) {
                 identifiers.putIfAbsent("isbn", value);
-            } else if (lowerCode.endsWith(".190")) {
+            } else if (isPublicationSection && lowerCode.endsWith(".190") && !value.matches("\\d{3}")) {
                 identifiers.putIfAbsent("issn", value);
             }
             if (organization == null && (lowerCode.endsWith(".040") || lowerCode.endsWith(".050") || lowerCode.endsWith(".100"))) {
@@ -232,7 +242,10 @@ public class CvnXmlParser {
         }
 
         if (title == null) {
-            title = rawFields.values().stream().findFirst().orElse(null);
+            title = rawFields.values().stream()
+                    .filter(v -> !v.matches("\\d{1,4}"))
+                    .findFirst()
+                    .orElse(rawFields.values().stream().findFirst().orElse(null));
         }
         if (title == null && rawFields.isEmpty()) {
             return null;

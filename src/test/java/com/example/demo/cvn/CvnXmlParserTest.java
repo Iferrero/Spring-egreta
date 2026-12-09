@@ -203,4 +203,29 @@ class CvnXmlParserTest {
         assertThat(config.reverseLookup("CVN_PRIZE_A", "010"))
                 .contains("/dk/atira/pure/prize/prizetypes/prize/prize");
     }
+
+    @Test
+    void doesNotExtractIssnIsbnOrNumericTypeCodeAsTitleForEducationItems() {
+        String xml = """
+                <?xml version="1.0" encoding="UTF-8"?>
+                <tns:CVN xmlns:tns="http://cv.normalizado.org/cvn">
+                  <CvnItem>
+                    <CvnItemID><CVNPK><Item>020.010.010.000</Item></CVNPK></CvnItemID>
+                    <Title>
+                      <Type code="020.010.010.010"><Item>160</Item></Type>
+                      <Name code="020.010.010.030"><Item>Sociólogo y Licenciado en Sociología</Item></Name>
+                    </Title>
+                    <Quality>
+                      <Type code="020.010.010.190"><Item>000</Item></Type>
+                      <Others code="020.010.010.200"><Item>Primer ingreso a la carrera por puntaje en la prueba de la selectividad</Item></Others>
+                    </Quality>
+                  </CvnItem>
+                </tns:CVN>
+                """;
+        ParsedCvn parsed = parser.parse(xml);
+        assertThat(parsed.items()).hasSize(1);
+        CvnItem item = parsed.items().get(0);
+        assertThat(item.title()).isEqualTo("Sociólogo y Licenciado en Sociología");
+        assertThat(item.identifiers()).doesNotContainKeys("issn", "isbn");
+    }
 }
