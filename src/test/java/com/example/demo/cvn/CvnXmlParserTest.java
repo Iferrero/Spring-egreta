@@ -184,6 +184,8 @@ class CvnXmlParserTest {
     @Test
     void translatesFecytSectionAndFieldCodesToSpanishLabels() {
         assertThat(com.example.demo.cvn.parser.CvnCodeDictionary.sectionName("060.030.050.000"))
+                .isEqualTo("Premios, menciones y distinciones");
+        assertThat(com.example.demo.cvn.parser.CvnCodeDictionary.sectionName("060.030.010.000"))
                 .isEqualTo("Ayudas y becas obtenidas");
         assertThat(com.example.demo.cvn.parser.CvnCodeDictionary.sectionName("020.010.020.000"))
                 .isEqualTo("Doctorados");
@@ -191,5 +193,14 @@ class CvnXmlParserTest {
                 .isEqualTo("Título");
         assertThat(com.example.demo.cvn.parser.CvnCodeDictionary.fieldLabel("050.020.010.100"))
                 .isEqualTo("Entidad");
+    }
+
+    @Test
+    void loadsOfficialEgretaCvnMappingConfigForReverseLookups() {
+        var config = com.example.demo.cvn.mapper.EgretaCvnConfigLoader.loadDefault();
+        assertThat(config.reverseLookup("CVN_PUBLICATION_A", "020"))
+                .contains("/dk/atira/pure/researchoutput/researchoutputtypes/contributiontojournal/article");
+        assertThat(config.reverseLookup("CVN_PRIZE_A", "010"))
+                .contains("/dk/atira/pure/prize/prizetypes/prize/prize");
     }
 }

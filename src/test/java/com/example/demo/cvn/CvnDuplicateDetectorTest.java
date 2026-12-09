@@ -144,7 +144,7 @@ class CvnDuplicateDetectorTest {
         when(pureApiClient.searchCandidates(any(), any(), any(), any()))
                 .thenThrow(new RuntimeException("Pure timeout"));
 
-        CvnItem item = new CvnItem("4", "060.030.010.000", "Premios", "Premio Extraordinario",
+        CvnItem item = new CvnItem("4", "060.030.050.000", "Premios", "Premio Extraordinario",
                 List.of(), "2026", 2026, Map.of(), null, null, null, null, Map.of());
         CvnProfile profile = new CvnProfile("Ana Martin", "Ana", "Martin", null, null, null, null);
         List<String> warnings = new ArrayList<>();
@@ -172,7 +172,7 @@ class CvnDuplicateDetectorTest {
                 .append("publicationStatuses", List.of(new Document("publicationDate", new Document("year", 2019))));
         stubDocs(researchOutputsCol, List.of(ro));
 
-        CvnItem awardItem = new CvnItem("a1", "060.030.030.000", "Becas", "Beca ANID Doctorado",
+        CvnItem awardItem = new CvnItem("a1", "060.030.010.000", "Becas", "Beca ANID Doctorado",
                 List.of(), "2020", 2020, Map.of(), null, null, null, null, Map.of());
         CvnItem actItem = new CvnItem("a2", "060.010.030.000", "Seminarios", "Seminario de Sociologia",
                 List.of(), "2022", 2022, Map.of(), null, null, null, null, Map.of());
@@ -191,8 +191,8 @@ class CvnDuplicateDetectorTest {
                 .thenThrow(new RuntimeException("Pure down"));
         when(mongoTemplate.getCollection("Prizes")).thenThrow(new RuntimeException("Mongo down"));
 
-        CvnItem p1 = new CvnItem("p1", "060.030.010.000", "Premios", "Premio 1", List.of(), "2025", 2025, Map.of(), null, null, null, null, Map.of());
-        CvnItem p2 = new CvnItem("p2", "060.030.010.000", "Premios", "Premio 2", List.of(), "2025", 2025, Map.of(), null, null, null, null, Map.of());
+        CvnItem p1 = new CvnItem("p1", "060.030.050.000", "Premios", "Premio 1", List.of(), "2025", 2025, Map.of(), null, null, null, null, Map.of());
+        CvnItem p2 = new CvnItem("p2", "060.030.050.000", "Premios", "Premio 2", List.of(), "2025", 2025, Map.of(), null, null, null, null, Map.of());
         List<String> warnings = new ArrayList<>();
 
         List<CvnAnalyzedItem> res = detector.detect(null, List.of(p1, p2), "prod", true, warnings);

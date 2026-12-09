@@ -41,10 +41,24 @@ class CvnPureMapperTest {
 
     @Test
     void mapsPrizesAndGrants() {
-        assertThat(mapper.map(item("060.030.010.000", "Premios y distinciones", "Cum laude")).pureType())
+        assertThat(mapper.map(item("060.030.050.000", "Premios, menciones y distinciones", "Cum laude")).pureType())
                 .isEqualTo(PureEntityType.PRIZE);
-        assertThat(mapper.map(item("060.030.030.000", "Ayudas y becas obtenidas", "Beca ANID")).pureType())
+        assertThat(mapper.map(item("060.030.010.000", "Ayudas y becas obtenidas", "Beca ANID")).pureType())
                 .isEqualTo(PureEntityType.AWARD);
+        assertThat(mapper.map(item("060.030.030.000", "Consejos editoriales", "Revista X")).pureType())
+                .isEqualTo(PureEntityType.ACTIVITY);
+    }
+
+    @Test
+    void mapsPedagogicalDocsTechResultsThesisSupervisionAndCvSummaryPerEgretaConfig() {
+        assertThat(mapper.map(item("030.070.000.000", "Publicaciones docentes", "Manual")).pureType())
+                .isEqualTo(PureEntityType.RESEARCH_OUTPUT);
+        assertThat(mapper.map(item("050.030.020.000", "Resultados tecnológicos", "Patente")).pureType())
+                .isEqualTo(PureEntityType.RESEARCH_OUTPUT);
+        assertThat(mapper.map(item("030.040.000.000", "Dirección de tesis", "Tesis doctoral")).pureType())
+                .isEqualTo(PureEntityType.ACTIVITY);
+        assertThat(mapper.map(item("070.010.000.000", "Resumen libre", "Trayectoria")).pureType())
+                .isEqualTo(PureEntityType.PROFILE_ONLY);
     }
 
     @Test
