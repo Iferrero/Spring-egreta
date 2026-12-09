@@ -156,4 +156,14 @@ class CvnControllerTest {
                 .andExpect(jsonPath("$.sections['060.010.010.000']").exists())
                 .andExpect(jsonPath("$.fields['060.010.010.010']").exists());
     }
+
+    @Test
+    void exportPureJsonReturnsPureImportBundle() throws Exception {
+        mockMvc.perform(post("/api/cvn/export-pure-json").contentType(MediaType.APPLICATION_JSON).content("{\"items\":[]}"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.researchOutputs").isArray())
+                .andExpect(jsonPath("$.activities").isArray())
+                .andExpect(jsonPath("$.prizes").isArray());
+    }
 }

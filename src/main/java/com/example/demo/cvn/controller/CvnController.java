@@ -3,6 +3,7 @@ package com.example.demo.cvn.controller;
 import com.example.demo.cvn.duplicate.CvnDuplicateDetector;
 import com.example.demo.cvn.duplicate.CvnVllmVerifier;
 import com.example.demo.cvn.export.CvnExcelExporter;
+import com.example.demo.cvn.export.CvnPurePayloadExporter;
 import com.example.demo.cvn.extractor.CvnXmlExtractor;
 import com.example.demo.cvn.model.CvnAnalysisResponse;
 import com.example.demo.cvn.model.CvnAnalyzedItem;
@@ -53,6 +54,7 @@ public class CvnController {
     private final CvnDuplicateDetector duplicateDetector;
     private final CvnVllmVerifier vllmVerifier;
     private final CvnExcelExporter excelExporter;
+    private final CvnPurePayloadExporter purePayloadExporter = new CvnPurePayloadExporter();
 
     public CvnController(
             CvnXmlExtractor extractor,
@@ -165,5 +167,15 @@ public class CvnController {
                 .contentType(XLSX_MEDIA_TYPE)
                 .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"cvn-analisis-pure.xlsx\"")
                 .body(xlsx);
+    }
+
+    @PostMapping("/export-pure-json")
+    public ResponseEntity<Map<String, Object>> exportPureJson(@RequestBody(required = false) ExportRequest request) {
+        CvnProfile profile = request != null ? request.profile() : null;
+        List<CvnAnalyzedItem> items = request != null && request.items() != null ? request.items() : List.of();
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_JSON)
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"egreta-import.json\"")
+                .body(purePayloadExporter.buildPureImportBundle(profile, items));
     }
 }

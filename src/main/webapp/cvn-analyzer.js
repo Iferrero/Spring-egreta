@@ -67,6 +67,7 @@
         renderTable();
     });
 
+    document.getElementById("btnExportPureJson").addEventListener("click", exportPureJson);
     document.getElementById("btnExportJson").addEventListener("click", exportJson);
     document.getElementById("btnExportExcel").addEventListener("click", exportExcel);
 
@@ -320,6 +321,25 @@
     function getSelectedItems() {
         if (!currentAnalysis) return [];
         return currentAnalysis.items.filter((e) => selectedIds.has(e.item.itemId));
+    }
+
+    async function exportPureJson() {
+        try {
+            const payload = { profile: currentAnalysis.profile, items: getSelectedItems() };
+            const resp = await fetch("api/cvn/export-pure-json", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
+            if (!resp.ok) {
+                throw new Error(`HTTP ${resp.status}`);
+            }
+            const blob = await resp.blob();
+            triggerDownload(blob, "egreta-import.json");
+        } catch (err) {
+            warningsBanner.innerHTML = `<div><i class="fa-solid fa-triangle-exclamation mr-1"></i>Error generando JSON Pure: ${escapeHtml(err.message)}</div>`;
+            warningsBanner.classList.remove("hidden");
+        }
     }
 
     function exportJson() {
