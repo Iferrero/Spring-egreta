@@ -1,6 +1,7 @@
 
 package com.example.demo.controller;
 
+import com.example.demo.curation.util.CountryCodeResolver;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -176,10 +177,12 @@ public class ExternalOrganizationController {
     @Value("${app.ai.country-suggest.timeout-ms:2000}")
     private int aiCountrySuggestTimeoutMs;  // Reducido de 8000 a 2000ms para fallback rápido
 
-    @Value("${app.websearch.country-suggest.enabled:false}")
+    /** On by default whenever a SearXNG url is configured (app.search.searxng.*); set it to false to turn this path off. */
+    @Value("${app.websearch.country-suggest.enabled:${app.search.searxng.enabled:true}}")
     private boolean websearchCountrySuggestEnabled;
 
-    @Value("${app.websearch.country-suggest.url:}")
+    /** Own url if set; otherwise the shared SearXNG instance (app.search.searxng.url). */
+    @Value("${app.websearch.country-suggest.url:${app.search.searxng.url:}}")
     private String websearchCountrySuggestUrl;
 
     @Value("${app.websearch.country-suggest.timeout-ms:2500}")
@@ -982,7 +985,7 @@ public class ExternalOrganizationController {
         if (raw == null) {
             return null;
         }
-        return new MetadataInferenceResult(raw.country(), onlyCatalogType(raw.type(), typeCatalog), raw.funding());
+        return new MetadataInferenceResult(onlyCatalogCountry(raw.country()), onlyCatalogType(raw.type(), typeCatalog), raw.funding());
     }
 
     private MetadataInferenceResult inferBestMetadataUnchecked(
@@ -1278,6 +1281,7 @@ public class ExternalOrganizationController {
             ? associatedPerson.trim()
             : findAssociatedPersonForOrg(orgUuid, orgName);
 
+        countryResult = onlyCatalogCountry(countryResult);
         String suggestedCountryUri = resolveCountryUriByLabel(countryResult.countryLabel());
 
         Map<String, Object> out = new LinkedHashMap<>();
@@ -3882,6 +3886,14 @@ public class ExternalOrganizationController {
             return current;
         }
 
+        ExternalOrganization.UriTerm fromScheme = schemeCountry(label);
+        if (fromScheme != null) {
+            return fromScheme;
+        }
+        if (!schemeCountries().isEmpty()) {
+            return null; // not a country of the list: never store a name without its code
+        }
+
         Query countryQuery = new Query(new Criteria().orOperator(
             Criteria.where("address.country.term.ca_ES").regex("^" + Pattern.quote(label.trim()) + "$", "i"),
             Criteria.where("address.country.term.es_ES").regex("^" + Pattern.quote(label.trim()) + "$", "i"),
@@ -3895,6 +3907,90 @@ public class ExternalOrganizationController {
         }
 
         return fallbackUriTerm(label, current);
+    }
+
+    private static final String COUNTRY_URI_PREFIX = "/dk/atira/pure/core/countries/";
+    private volatile List<ExternalOrganization.UriTerm> cachedSchemeCountries = List.of();
+    private volatile long schemeCountriesLoadedAt = 0;
+
+    /** Countries of the Pure classification scheme; the last part of each URI is the ISO code. */
+    private List<ExternalOrganization.UriTerm> schemeCountries() {
+        if (!cachedSchemeCountries.isEmpty()
+                && System.currentTimeMillis() - schemeCountriesLoadedAt < REFERENCE_CACHE_TTL_MS) {
+            return cachedSchemeCountries;
+        }
+        List<ExternalOrganization.UriTerm> loaded = new ArrayList<>();
+        try {
+            Query query = new Query(Criteria.where("baseUri").is("/dk/atira/pure/core/countries"));
+            Document scheme = mongoTemplate.findOne(query, Document.class, "Classificationschemes");
+            List<?> contained = scheme == null ? null : (List<?>) scheme.get("containedClassifications");
+            for (Object item : contained == null ? List.of() : contained) {
+                Document c = (Document) item;
+                String uri = Objects.toString(c.getString("uri"), "").trim();
+                Document term = (Document) c.get("term");
+                // "an" (Netherlands Antilles) no longer exists and "unknown" is not a country
+                if (Boolean.TRUE.equals(c.getBoolean("disabled")) || term == null || !uri.startsWith(COUNTRY_URI_PREFIX)
+                        || uri.endsWith("/unknown") || uri.endsWith("/an")) {
+                    continue;
+                }
+                Map<String, String> names = new LinkedHashMap<>();
+                term.forEach((locale, name) -> names.put(locale, Objects.toString(name, "")));
+                ExternalOrganization.UriTerm country = new ExternalOrganization.UriTerm();
+                country.setUri(uri);
+                country.setTerm(names);
+                loaded.add(country);
+            }
+        } catch (Exception e) {
+            log.warn("Country classification scheme unavailable: {}", e.getMessage());
+        }
+        if (!loaded.isEmpty()) {
+            cachedSchemeCountries = loaded;
+            schemeCountriesLoadedAt = System.currentTimeMillis();
+        }
+        return loaded;
+    }
+
+    /** The scheme country for an ISO code, a country name or a known alias, or null. */
+    private ExternalOrganization.UriTerm schemeCountry(String nameOrCode) {
+        String target = normalizeText(nameOrCode);
+        if (target.isBlank()) return null;
+        List<ExternalOrganization.UriTerm> countries = schemeCountries();
+        for (ExternalOrganization.UriTerm c : countries) {
+            if (c.getTerm().values().stream().anyMatch(n -> normalizeText(n).equals(target))) {
+                return cloneUriTerm(c);
+            }
+        }
+        String code = CountryCodeResolver.isoCode(target);
+        if (code.isBlank() && target.length() > 1) {
+            code = COUNTRY_ALIASES.entrySet().stream()
+                .filter(e -> e.getValue().stream().anyMatch(alias -> normalizeText(alias).equals(target)))
+                .map(e -> CountryCodeResolver.isoCode(e.getKey().replace('_', ' ')))
+                .findFirst().orElse("");
+        }
+        if (code.isBlank()) return null;
+        String uri = COUNTRY_URI_PREFIX + code.toLowerCase(Locale.ROOT);
+        return countries.stream().filter(c -> uri.equals(c.getUri())).findFirst().map(this::cloneUriTerm).orElse(null);
+    }
+
+    private String countryTermLabel(ExternalOrganization.UriTerm country) {
+        Map<String, String> names = country.getTerm();
+        for (String locale : List.of("ca_ES", "es_ES", "en_GB")) {
+            String name = names.get(locale);
+            if (name != null && !name.isBlank()) return name;
+        }
+        return "";
+    }
+
+    /** A suggested country is only kept when it is one of the scheme countries, under its catalog name. */
+    private InferenceResult onlyCatalogCountry(InferenceResult r) {
+        if (r == null || r.countryLabel() == null || r.countryLabel().isBlank() || schemeCountries().isEmpty()) {
+            return r;
+        }
+        ExternalOrganization.UriTerm country = schemeCountry(r.countryLabel());
+        if (country == null) {
+            return new InferenceResult("", 0.0, "unknown-country:" + r.countryLabel());
+        }
+        return new InferenceResult(countryTermLabel(country), r.confidence(), r.reason());
     }
 
     private ExternalOrganization.UriTerm fallbackUriTerm(String label, ExternalOrganization.UriTerm current) {
@@ -7173,6 +7269,13 @@ public class ExternalOrganizationController {
         if (safe.endsWith("/sse")) {
             return safe.substring(0, safe.length() - 4) + "/search";
         }
+        // A bare SearXNG base url (http://host:8003) needs its /search endpoint.
+        String noQuery = safe.contains("?") ? safe.substring(0, safe.indexOf('?')) : safe;
+        if (!noQuery.isEmpty() && !noQuery.replaceAll("/+$", "").endsWith("/search")
+                && URI.create(noQuery).getPath() != null
+                && (URI.create(noQuery).getPath().isEmpty() || URI.create(noQuery).getPath().equals("/"))) {
+            return safe.replaceAll("/+$", "") + "/search";
+        }
         return safe;
     }
 
@@ -7287,7 +7390,8 @@ public class ExternalOrganizationController {
      * - Timeout corto (2 segundos, no 8) para fallback rápido a heurística
      * - Caché por prompt para evitar llamadas repetidas
      */
-    private CompletableFuture<String> callLocalAiApiAsync(String systemPrompt, String userPrompt, int maxTokens) {
+    private CompletableFuture<String> callLocalAiApiAsync(String systemPrompt, String userPrompt, int maxTokens,
+                                                          String... keys) {
         if (!aiCountrySuggestEnabled || aiCountrySuggestUrl == null || aiCountrySuggestUrl.isBlank()) {
             return CompletableFuture.completedFuture(null);
         }
@@ -7302,7 +7406,7 @@ public class ExternalOrganizationController {
                 Map.of("role", "system", "content", systemPrompt),
                 Map.of("role", "user",   "content", userPrompt)
             ));
-            payload.put("response_format", Map.of("type", "json_object"));
+            payload.put("response_format", AiSuggestionGuard.jsonSchemaFormat(keys));
             payload.put("max_tokens", 800);
             payload.put("user", "sess-" + java.util.UUID.randomUUID().toString().substring(0, 8));
 
@@ -7342,6 +7446,13 @@ public class ExternalOrganizationController {
         }
     }
 
+    private static final String[] AI_COUNTRY_KEYS = {"suggestedCountry", "confidence", "reason"};
+    private static final String[] AI_TYPE_KEYS = {"suggestedType", "confidence", "reason"};
+    private static final String[] AI_METADATA_KEYS = {
+        "suggestedCountry", "countryConfidence", "countryReason",
+        "suggestedType", "typeConfidence", "typeReason",
+        "suggestedFunding", "fundingConfidence", "fundingReason"};
+
     private InferenceResult inferCountryWithLocalAi(String orgName, List<CountryAggregate> catalog) {
         return inferCountryWithLocalAi(orgName, null, catalog);
     }
@@ -7364,7 +7475,7 @@ public class ExternalOrganizationController {
         + "Given an organization name, infer its country using your training knowledge. "
         + "You may perform web searches or use browser tools ONLY if uncertain, and you MUST limit your search to a maximum of 2 or 3 sources/webpages to keep it fast. "
         + "If you cannot find reliable evidence, return a LOW confidence value (below 0.5) rather than guessing based on the name alone. "
-        + AiSuggestionGuard.ACRONYM_RULE
+        + AiSuggestionGuard.ACRONYM_RULE + AiSuggestionGuard.COUNTRY_RULE
         + "Return strict JSON with exactly these keys: \"suggestedCountry\", \"confidence\", \"reason\". "
         + "confidence must be a number between 0 and 1, and must honestly reflect how much evidence you actually have. "
         + "The \"reason\" field must only describe evidence you actually observed and must be extremely brief (at most 10-15 words). "
@@ -7372,7 +7483,7 @@ public class ExternalOrganizationController {
         + "Your response must start with '{' and end with '}'.\n\n"
         + "Example Output:\n"
         + "{\n"
-        + "  \"suggestedCountry\": \"Spain\",\n"
+        + "  \"suggestedCountry\": \"ES\",\n"
         + "  \"confidence\": 0.95,\n"
         + "  \"reason\": \"Name references Barcelona/UAB.\"\n"
         + "}";
@@ -7384,7 +7495,7 @@ public class ExternalOrganizationController {
 
         String body = null;
         try {
-            body = callLocalAiApiAsync(systemPrompt, userPrompt,100)
+            body = callLocalAiApiAsync(systemPrompt, userPrompt,100, AI_COUNTRY_KEYS)
                     .get(aiWaitMs(), TimeUnit.MILLISECONDS);
         } catch (java.util.concurrent.TimeoutException e) {
             com.example.demo.service.AiRequestGate.markUnavailableOnCurrentThread();
@@ -7437,7 +7548,7 @@ public class ExternalOrganizationController {
         + "\"suggestedFunding\", \"fundingConfidence\", \"fundingReason\". "
         + "Confidence values must be numbers between 0 and 1, and must honestly reflect the evidence you actually have. "
         + "If uncertain or if no evidence was found, return LOW confidence (below 0.5) instead of guessing from the name alone. "
-        + AiSuggestionGuard.TYPE_RULE + AiSuggestionGuard.FUNDING_RULE + AiSuggestionGuard.ACRONYM_RULE
+        + AiSuggestionGuard.TYPE_RULE + AiSuggestionGuard.FUNDING_RULE + AiSuggestionGuard.ACRONYM_RULE + AiSuggestionGuard.COUNTRY_RULE
         + "Reason fields must only describe evidence observed and must be extremely brief (at most 10-15 words). "
         + "No markdown. Start with '{' and end with '}'.";
 
@@ -7448,7 +7559,7 @@ public class ExternalOrganizationController {
 
         // "AI unavailable" failures are left in the future (not turned into null) so that the waiting worker can
         // tell the organization was not really evaluated; any other error still counts as "no suggestion".
-        return callLocalAiApiAsync(systemPrompt, userPrompt,150)
+        return callLocalAiApiAsync(systemPrompt, userPrompt,150, AI_METADATA_KEYS)
                 .orTimeout(aiWaitMs(), TimeUnit.MILLISECONDS)
                 .handle((body, e) -> {
                     if (e != null) {
@@ -7573,7 +7684,7 @@ public class ExternalOrganizationController {
 
         String body = null;
         try {
-            body = callLocalAiApiAsync(systemPrompt, userPrompt,100)
+            body = callLocalAiApiAsync(systemPrompt, userPrompt,100, AI_TYPE_KEYS)
                     .get(aiWaitMs(), TimeUnit.MILLISECONDS);
         } catch (java.util.concurrent.TimeoutException e) {
             com.example.demo.service.AiRequestGate.markUnavailableOnCurrentThread();
@@ -7624,7 +7735,7 @@ public class ExternalOrganizationController {
                 + "\"suggestedType\", \"typeConfidence\", \"typeReason\", "
                 + "\"suggestedFunding\", \"fundingConfidence\", \"fundingReason\". "
                 + "Confidence values must be numbers between 0 and 1. "
-                + AiSuggestionGuard.TYPE_RULE + AiSuggestionGuard.FUNDING_RULE + AiSuggestionGuard.ACRONYM_RULE
+                + AiSuggestionGuard.TYPE_RULE + AiSuggestionGuard.FUNDING_RULE + AiSuggestionGuard.ACRONYM_RULE + AiSuggestionGuard.COUNTRY_RULE
                 + "Reason fields must be extremely brief (at most 10-15 words). "
                 
                 + "CRITICAL: Output ONLY the raw JSON object. Do NOT wrap the response in markdown blocks like ```json ... ```. "
@@ -7637,7 +7748,7 @@ public class ExternalOrganizationController {
 
         String body = null;
         try {
-            body = callLocalAiApiAsync(systemPrompt, userPrompt,150)
+            body = callLocalAiApiAsync(systemPrompt, userPrompt,150, AI_METADATA_KEYS)
                     .get(aiWaitMs(), TimeUnit.MILLISECONDS);
         } catch (java.util.concurrent.TimeoutException e) {
             com.example.demo.service.AiRequestGate.markUnavailableOnCurrentThread();
@@ -7911,7 +8022,7 @@ public class ExternalOrganizationController {
 
         String reason = node.path("reason").asText("").trim();
         if (reason.isBlank()) reason = "model-inference";
-        return new InferenceResult(resolved, confidence, source + ":" + reason);
+        return new InferenceResult(resolved, confidence, source + ":" + AiSuggestionGuard.cleanReason(reason));
     }
 
     private TypeInferenceResult parseLocalAiTypeResponse(String rawBody, List<TypeAggregate> catalog) {
@@ -7943,7 +8054,7 @@ public class ExternalOrganizationController {
 
         String reason = node.path("reason").asText("").trim();
         if (reason.isBlank()) reason = "model-inference";
-        return new TypeInferenceResult(resolved, confidence, source + ":" + reason);
+        return new TypeInferenceResult(resolved, confidence, source + ":" + AiSuggestionGuard.cleanReason(reason));
     }
 
     private MetadataInferenceResult parseLocalAiMetadataResponse(
@@ -7976,7 +8087,7 @@ public class ExternalOrganizationController {
         if (!resolvedCountry.isBlank()) {
             double confidence = firstNumberNode(node, "countryConfidence", "confidence", 0.75);
             String reason = firstTextNode(node, "countryReason", "reason", "model-inference");
-            countryResult = new InferenceResult(resolvedCountry, clamp(confidence), source + ":" + reason);
+            countryResult = new InferenceResult(resolvedCountry, clamp(confidence), source + ":" + AiSuggestionGuard.cleanReason(reason));
         }
 
         TypeInferenceResult typeResult = null;
@@ -7984,7 +8095,7 @@ public class ExternalOrganizationController {
         if (!resolvedType.isBlank()) {
             double confidence = firstNumberNode(node, "typeConfidence", "confidence", 0.75);
             String reason = firstTextNode(node, "typeReason", "reason", "model-inference");
-            typeResult = new TypeInferenceResult(resolvedType, clamp(confidence), source + ":" + reason);
+            typeResult = new TypeInferenceResult(resolvedType, clamp(confidence), source + ":" + AiSuggestionGuard.cleanReason(reason));
         }
 
         FundingInferenceResult fundingResult = null;
@@ -7995,7 +8106,7 @@ public class ExternalOrganizationController {
         if (!resolvedFunding.isBlank()) {
             double confidence = firstNumberNode(node, "fundingConfidence", "confidence", 0.85);
             String reason = firstTextNode(node, "fundingReason", "reason", "model-inference");
-            fundingResult = new FundingInferenceResult(resolvedFunding, clamp(confidence), source + ":" + reason);
+            fundingResult = new FundingInferenceResult(resolvedFunding, clamp(confidence), source + ":" + AiSuggestionGuard.cleanReason(reason));
         }
 
         return (countryResult == null && typeResult == null && fundingResult == null) ? null
@@ -8016,6 +8127,9 @@ public class ExternalOrganizationController {
             .findFirst()
             .orElse("");
         if (!direct.isBlank()) return direct;
+
+        ExternalOrganization.UriTerm byCode = schemeCountry(modelCountry);
+        if (byCode != null) return countryTermLabel(byCode);
 
         for (Map.Entry<String, List<String>> aliasEntry : COUNTRY_ALIASES.entrySet()) {
             boolean aliasMatch = aliasEntry.getValue().stream()

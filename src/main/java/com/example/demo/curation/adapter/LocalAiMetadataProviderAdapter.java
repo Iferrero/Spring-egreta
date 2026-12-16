@@ -56,6 +56,14 @@ public class LocalAiMetadataProviderAdapter implements MetadataProviderPort {
     @Autowired(required = false)
     private com.example.demo.service.AiRequestGate aiRequestGate;
 
+    /** Web search used when the model alone is unsure or fails (disabled unless app.search.searxng.url is set). */
+    @Autowired(required = false)
+    private com.example.demo.service.SearxngSearchService searxng;
+
+    /** Below this confidence (or with no answer at all) the web is searched and the model is asked again. */
+    @Value("${app.search.searxng.fallback-below-confidence:0.6}")
+    private double webFallbackBelowConfidence = 0.6;
+
     /** Set while the last call could not reach the agent (rate limited, timeout): reported as "unavailable". */
     private volatile boolean lastCallUnavailable = false;
 
@@ -90,18 +98,55 @@ public class LocalAiMetadataProviderAdapter implements MetadataProviderPort {
         if (!isEnabled() || organizationName == null || organizationName.isBlank()) {
             return Optional.empty();
         }
+        Optional<MetadataInferenceResult> first = ask(organizationName, context, null);
+        if (searxng == null || !searxng.isEnabled() || lastCallUnavailable) {
+            return first; // no web search configured, or the model itself is down (a second call would fail too)
+        }
+        if (first.isPresent() && bestConfidence(first.get()) >= webFallbackBelowConfidence) {
+            return first;
+        }
+        String query = organizationName.trim();
+        java.util.List<String> evidence = searxng.search(query);
+        if (evidence.isEmpty()) {
+            return first;
+        }
+        Optional<MetadataInferenceResult> second = ask(organizationName, context, evidence);
+        if (second.isEmpty()) {
+            return first;
+        }
+        if (first.isPresent() && bestConfidence(first.get()) > bestConfidence(second.get())) {
+            return first;
+        }
+        return second;
+    }
 
+    private static double bestConfidence(MetadataInferenceResult r) {
+        double best = 0.0;
+        if (r.country() != null) best = Math.max(best, r.country().confidence());
+        if (r.type() != null) best = Math.max(best, r.type().confidence());
+        if (r.funding() != null) best = Math.max(best, r.funding().confidence());
+        return best;
+    }
+
+    /** One model call. With {@code webEvidence} the answer must rest on those search results. */
+    private Optional<MetadataInferenceResult> ask(String organizationName, ProviderQueryContext context,
+                                                  java.util.List<String> webEvidence) {
+        boolean web = webEvidence != null && !webEvidence.isEmpty();
         try {
             String systemPrompt =
                     "You are a data quality assistant for research organization metadata. "
                     + "Infer the organization's country, organization type and funding profile (Publica or Privada). "
-                    + "You may perform web searches ONLY if uncertain, and at most 2 or 3 sources, to keep it fast. "
+                    + (web
+                        ? "Base your answer on the web search results given by the user, together with what you know. "
+                        : "Answer from what you know, without searching. ")
                     + "If uncertain, return a LOW confidence (below 0.5) instead of guessing from the name alone. "
                     + com.example.demo.curation.util.AiSuggestionGuard.TYPE_RULE
                     + com.example.demo.curation.util.AiSuggestionGuard.FUNDING_RULE
                     + com.example.demo.curation.util.AiSuggestionGuard.ACRONYM_RULE
+                    + com.example.demo.curation.util.AiSuggestionGuard.COUNTRY_RULE
                     + "Return ONLY a raw JSON object, no markdown: "
-                    + "{\"country\": \"...\", \"type\": \"...\", \"funding\": \"Publica|Privada\", \"confidence\": 0.0-1.0}";
+                    + "{\"country\": \"...\", \"type\": \"...\", \"funding\": \"Publica|Privada\", \"confidence\": 0.0-1.0, "
+                    + "\"reason\": \"the evidence, at most 12 words\"}";
 
             StringBuilder userPrompt = new StringBuilder("Organization: '").append(organizationName.trim()).append("'");
             if (context != null && context.associatedPerson() != null && !context.associatedPerson().isBlank()) {
@@ -112,6 +157,14 @@ public class LocalAiMetadataProviderAdapter implements MetadataProviderPort {
                         .limit(20).map(TypeAggregate::label).collect(java.util.stream.Collectors.joining(", ")));
             }
 
+            if (web) {
+                userPrompt.append("\n\nWeb search results for the organization name:\n");
+                int i = 1;
+                for (String line : webEvidence) {
+                    userPrompt.append(i++).append(". ").append(line).append('\n');
+                }
+            }
+
             // OpenAI chat-completions protocol: the agent rejects anything without "messages" (HTTP 400).
             Map<String, Object> reqPayload = new java.util.LinkedHashMap<>();
             reqPayload.put("model", (aiCountrySuggestModel != null && !aiCountrySuggestModel.isBlank()) ? aiCountrySuggestModel : "default");
@@ -119,7 +172,8 @@ public class LocalAiMetadataProviderAdapter implements MetadataProviderPort {
             reqPayload.put("messages", java.util.List.of(
                     Map.of("role", "system", "content", systemPrompt),
                     Map.of("role", "user", "content", userPrompt.toString())));
-            reqPayload.put("response_format", Map.of("type", "json_object"));
+            reqPayload.put("response_format", com.example.demo.curation.util.AiSuggestionGuard
+                    .jsonSchemaFormat("country", "type", "funding", "confidence", "reason"));
             reqPayload.put("max_tokens", 800);
             reqPayload.put("stream", false);
 
@@ -159,7 +213,11 @@ public class LocalAiMetadataProviderAdapter implements MetadataProviderPort {
                 String parsedJson = textResponse.substring(startIdx, endIdx + 1);
                 JsonNode parsed = objectMapper.readTree(parsedJson);
 
-                String country = parsed.path("country").asText("");
+                String country = parsed.path("country").asText("").trim();
+                if (country.length() == 2) {
+                    country = com.example.demo.curation.util.CountryCodeResolver.resolve(
+                            country, context != null ? context.countryCatalog() : null);
+                }
                 String type = parsed.path("type").asText("");
                 // Only "Publica"/"Privada" survive ("Priva" is repaired; "Altres", "Unknown"... become no signal)
                 String funding = com.example.demo.curation.util.AiSuggestionGuard.normalizeFunding(parsed.path("funding").asText(""));
@@ -167,9 +225,14 @@ public class LocalAiMetadataProviderAdapter implements MetadataProviderPort {
                 double conf = com.example.demo.curation.util.AiSuggestionGuard.capConfidence(
                         parsed.path("confidence").asDouble(0.75), organizationName.trim(), person);
 
-                InferenceResult cRes = !country.isBlank() ? new InferenceResult(country, conf, "local-ai") : InferenceResult.noSignal();
-                TypeInferenceResult tRes = !type.isBlank() ? new TypeInferenceResult(type, conf, "local-ai") : TypeInferenceResult.noSignal();
-                FundingInferenceResult fRes = !funding.isBlank() ? new FundingInferenceResult(funding, conf, "local-ai") : FundingInferenceResult.noSignal();
+                String why = com.example.demo.curation.util.AiSuggestionGuard.cleanReason(parsed.path("reason").asText(""));
+                // The web evidence is read by the same model, so it stays an AI-only source (it needs the 0.95 bar).
+                String prefix = web ? "local-ai:web" : "local-ai";
+                String reason = why.isBlank() ? prefix : (web ? "local-ai:web, " + why : "local-ai:" + why);
+
+                InferenceResult cRes = !country.isBlank() ? new InferenceResult(country, conf, reason) : InferenceResult.noSignal();
+                TypeInferenceResult tRes = !type.isBlank() ? new TypeInferenceResult(type, conf, reason) : TypeInferenceResult.noSignal();
+                FundingInferenceResult fRes = !funding.isBlank() ? new FundingInferenceResult(funding, conf, reason) : FundingInferenceResult.noSignal();
 
                 return Optional.of(new MetadataInferenceResult(cRes, tRes, fRes));
             }

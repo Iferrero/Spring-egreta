@@ -1,5 +1,9 @@
 package com.example.demo.curation.util;
 
+import java.util.Map;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.LinkedHashMap;
 import java.text.Normalizer;
 import java.util.Locale;
 
@@ -23,6 +27,49 @@ public final class AiSuggestionGuard {
     public static final String TYPE_RULE =
         "The type must be copied exactly, character for character, from the candidate types; never translate, shorten "
         + "or invent a label. If none fits, pick the closest candidate with confidence 0.5 or lower. ";
+
+    /**
+     * "response_format" that forces the model to return every key. With the plain "json_object" mode the model can
+     * answer "{}" or leave the confidences out. Keys ending in "confidence" are numbers between 0 and 1.
+     */
+    public static Map<String, Object> jsonSchemaFormat(String... keys) {
+        Map<String, Object> properties = new LinkedHashMap<>();
+        for (String key : keys) {
+            String lower = key.toLowerCase(Locale.ROOT);
+            if (lower.endsWith("confidence")) {
+                properties.put(key, Map.of("type", "number", "minimum", 0, "maximum", 1));
+            } else if (lower.endsWith("country")) {
+                properties.put(key, Map.of("type", "string", "enum", countryCodes()));
+            } else {
+                properties.put(key, Map.of("type", "string"));
+            }
+        }
+        Map<String, Object> schema = Map.of(
+                "type", "object",
+                "properties", properties,
+                "required", List.of(keys),
+                "additionalProperties", false);
+        return Map.of("type", "json_schema", "json_schema", Map.of("name", "suggestion", "schema", schema));
+    }
+
+    /**
+     * The model's free text, safe to put in a reason. "+" separates the sources of a reason (see AutoApplyPolicy):
+     * left in the sentence, what follows it would count as a second source confirming the suggestion.
+     */
+    public static String cleanReason(String text) {
+        return text == null ? "" : text.replace("+", "&").replaceAll("\\s+", " ").trim();
+    }
+
+    /** The values a country may take in an AI answer: an ISO 3166-1 alpha-2 code, or "" when unknown. */
+    private static List<String> countryCodes() {
+        List<String> codes = new ArrayList<>(List.of(Locale.getISOCountries()));
+        codes.add("");
+        return codes;
+    }
+
+    public static final String COUNTRY_RULE =
+        "The country value must be the ISO 3166-1 alpha-2 code (for example \"ES\" or \"GB\"), never the country "
+        + "name, or \"\" if unknown. ";
 
     public static final String ACRONYM_RULE =
         "If the organization name is only an acronym (for example \"IFAC\") and no researcher or other context is given, "

@@ -33,6 +33,16 @@ public final class CountryCodeResolver {
         return m;
     }
 
+    /** ISO 3166-1 alpha-2 code for a code or a country name (en, es, ca, fr, de), or "" if it is not a country. */
+    public static String isoCode(String nameOrCode) {
+        String norm = CurationTextNormalizer.normalizeText(nameOrCode);
+        if (norm.length() == 2) {
+            String code = norm.toUpperCase(Locale.ROOT);
+            return List.of(Locale.getISOCountries()).contains(code) ? code : "";
+        }
+        return namesToCode().getOrDefault(norm, "");
+    }
+
     /** ISO codes of the countries whose name appears as a whole word in the given text (e.g. "...of Sweden" -> SE). */
     public static java.util.Set<String> countryCodesNamedIn(String text) {
         java.util.Set<String> found = new java.util.HashSet<>();
