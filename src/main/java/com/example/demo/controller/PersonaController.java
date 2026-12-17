@@ -47,6 +47,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -4323,7 +4324,7 @@ public class PersonaController {
 
                         List<String> ipOnlyList = new ArrayList<>();
                         List<String> coipList = new ArrayList<>();
-                        String personRole = "";
+                        Set<String> personRoles = new LinkedHashSet<>();
                         @SuppressWarnings("unchecked")
                         List<Document> holders = (List<Document>) aw.get("awardHolders");
                         if (holders != null) {
@@ -4337,26 +4338,22 @@ public class PersonaController {
                                 String fullName = (ln != null ? ln : "") + (fn != null && !fn.isEmpty() ? ", " + fn : "");
                                 boolean isIp = false;
                                 boolean isPureIp = false;
-                                String roleLocalized = "";
+                                String roleLocalized = resolveLocalizedRole(rd, lang);
                                 if (rd != null) {
                                     Document td = (Document) rd.get("term");
-                                    if (td != null) {
-                                        String roleCa = td.getString("ca_ES") != null ? td.getString("ca_ES") : "";
-                                        isIp = isIpOrCoipRole(rd);
-                                        isPureIp = isIp && !normalize(roleCa).startsWith("co");
-                                        roleLocalized = switch (lang) {
-                                            case "es" -> td.getString("es_ES") != null ? td.getString("es_ES") : roleCa;
-                                            case "en" -> td.getString("en_GB") != null ? td.getString("en_GB") : roleCa;
-                                            default  -> roleCa;
-                                        };
-                                    }
+                                    String roleCa = td != null && td.getString("ca_ES") != null ? td.getString("ca_ES") : "";
+                                    isIp = isIpOrCoipRole(rd);
+                                    isPureIp = isIp && !normalize(roleCa).startsWith("co");
                                 }
                                 if (isIp && !fullName.isBlank()) {
                                     if (isPureIp) ipOnlyList.add(fullName); else coipList.add(fullName);
                                 }
-                                if (personUuid.equals(holderUuid)) personRole = roleLocalized;
+                                if (personUuid.equals(holderUuid) && !roleLocalized.isBlank()) {
+                                    personRoles.add(roleLocalized);
+                                }
                             }
                         }
+                        String personRole = String.join(" / ", personRoles);
                         List<String> ipAllList = new ArrayList<>(ipOnlyList);
                         ipAllList.addAll(coipList);
                         String ip = String.join(" & ", ipAllList);
@@ -4410,11 +4407,12 @@ public class PersonaController {
 
                         addProjectLine(awardPara, awardIdx + ".- " + awTitle, true);
                         if (!ip.isBlank()) addProjectLabelValueLine(awardPara, lbIp, ip);
+                        if (!personRole.isBlank()) addProjectLabelValueLine(awardPara, lbRol, personRole);
                         if (!funderName.isBlank()) addProjectLabelValueLine(awardPara, lbFunder, funderName);
                         if (importTotal > 0) addProjectLabelValueLine(awardPara, lbTotal, formatImport(importTotal));
                         if (importUAB > 0) addProjectLabelValueLine(awardPara, lbUAB, formatImport(importUAB));
                         addProjectLabelValueLine(awardPara, lbDates, awStart + " \u2192 " + awEnd);
-                        if (!codiOficial.isBlank()) addProjectLabelValueLine(awardPara, lbCode, codiOficial);
+                        addProjectLabelValueLine(awardPara, lbCode, codiOficial);
                         addProjectBlankLine(awardPara);
                         awardIdx++;
                     }
@@ -4461,7 +4459,7 @@ public class PersonaController {
 
                     List<String> ipOnlyList = new ArrayList<>();
                     List<String> coipList = new ArrayList<>();
-                    String personRole = "";
+                    Set<String> personRoles = new LinkedHashSet<>();
                     @SuppressWarnings("unchecked")
                     List<Document> holders = (List<Document>) aw.get("awardHolders");
                     if (holders != null) {
@@ -4475,26 +4473,22 @@ public class PersonaController {
                             String fullName = (ln != null ? ln : "") + (fn != null && !fn.isEmpty() ? ", " + fn : "");
                             boolean isIp = false;
                             boolean isPureIp = false;
-                            String roleLocalized = "";
+                            String roleLocalized = resolveLocalizedRole(rd, lang);
                             if (rd != null) {
                                 Document td = (Document) rd.get("term");
-                                if (td != null) {
-                                    String roleCa = td.getString("ca_ES") != null ? td.getString("ca_ES") : "";
-                                    isIp = isIpOrCoipRole(rd);
-                                    isPureIp = isIp && !normalize(roleCa).startsWith("co");
-                                    roleLocalized = switch (lang) {
-                                        case "es" -> td.getString("es_ES") != null ? td.getString("es_ES") : roleCa;
-                                        case "en" -> td.getString("en_GB") != null ? td.getString("en_GB") : roleCa;
-                                        default  -> roleCa;
-                                    };
-                                }
+                                String roleCa = td != null && td.getString("ca_ES") != null ? td.getString("ca_ES") : "";
+                                isIp = isIpOrCoipRole(rd);
+                                isPureIp = isIp && !normalize(roleCa).startsWith("co");
                             }
                             if (isIp && !fullName.isBlank()) {
                                 if (isPureIp) ipOnlyList.add(fullName); else coipList.add(fullName);
                             }
-                            if (personUuid.equals(holderUuid)) personRole = roleLocalized;
+                            if (personUuid.equals(holderUuid) && !roleLocalized.isBlank()) {
+                                personRoles.add(roleLocalized);
+                            }
                         }
                     }
+                    String personRole = String.join(" / ", personRoles);
                     List<String> ipAllList = new ArrayList<>(ipOnlyList);
                     ipAllList.addAll(coipList);
                     String ip = String.join(" & ", ipAllList);
@@ -4557,6 +4551,9 @@ public class PersonaController {
                     if (!ip.isBlank()) {
                         addProjectLabelValueLine(awardPara, lbIp, ip);
                     }
+                    if (!personRole.isBlank()) {
+                        addProjectLabelValueLine(awardPara, lbRol, personRole);
+                    }
                     if (!funderName.isBlank()) {
                         addProjectLabelValueLine(awardPara, lbFunder, funderName);
                     }
@@ -4567,9 +4564,7 @@ public class PersonaController {
                         addProjectLabelValueLine(awardPara, lbUAB, formatImport(importUAB));
                     }
                     addProjectLabelValueLine(awardPara, lbDates, awStart + " \u2192 " + awEnd);
-                    if (!codiOficial.isBlank()) {
-                        addProjectLabelValueLine(awardPara, lbCode, codiOficial);
-                    }
+                    addProjectLabelValueLine(awardPara, lbCode, codiOficial);
                     addProjectBlankLine(awardPara);
                     awardIdx++;
                 }
@@ -4593,6 +4588,29 @@ public class PersonaController {
             response.setHeader("Content-Disposition", "attachment; filename=\"" + filename + "\"");
             doc.write(out);
         }
+    }
+
+    String resolveLocalizedRole(Document roleDoc, String lang) {
+        if (roleDoc == null) {
+            return "";
+        }
+        Document source = roleDoc.get("term") instanceof Document td ? td : roleDoc;
+        String ca = source.getString("ca_ES");
+        String es = source.getString("es_ES");
+        String en = source.getString("en_GB");
+        String fallback = source.getString("value");
+
+        List<String> candidates = switch (lang != null ? lang : "ca") {
+            case "es" -> Arrays.asList(es, ca, en, fallback);
+            case "en" -> Arrays.asList(en, ca, es, fallback);
+            default -> Arrays.asList(ca, es, en, fallback);
+        };
+        for (String candidate : candidates) {
+            if (candidate != null && !candidate.isBlank()) {
+                return candidate.trim();
+            }
+        }
+        return "";
     }
 
     private boolean isPersonIpOrCoipInAward(Document award, String personUuid) {
