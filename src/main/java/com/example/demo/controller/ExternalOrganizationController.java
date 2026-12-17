@@ -266,6 +266,21 @@ public class ExternalOrganizationController {
     @Autowired(required = false)
     private com.example.demo.service.AiRequestGate aiRequestGate;
 
+    /** Shared concurrency, pacing, and 429/Retry-After gate for Pure / Egreta API calls. */
+    @Autowired(required = false)
+    private com.example.demo.service.PureRequestGate pureRequestGate;
+
+    private com.example.demo.service.PureRequestGate pureGate() {
+        if (pureRequestGate == null) {
+            synchronized (this) {
+                if (pureRequestGate == null) {
+                    pureRequestGate = com.example.demo.service.PureRequestGate.createDefault();
+                }
+            }
+        }
+        return pureRequestGate;
+    }
+
     private com.example.demo.service.AiRequestGate aiGate() {
         if (aiRequestGate == null) {
             synchronized (this) {
@@ -537,7 +552,7 @@ public class ExternalOrganizationController {
                         .POST(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(body)));
                 appendEgretaAuth(reqBuilder);
 
-                HttpResponse<String> response = httpClient.send(reqBuilder.build(), HttpResponse.BodyHandlers.ofString());
+                HttpResponse<String> response = pureGate().send(httpClient, reqBuilder.build());
                 if (response.statusCode() < 200 || response.statusCode() >= 300) {
                     return Map.of(
                         "merged", false,
@@ -1789,7 +1804,7 @@ public class ExternalOrganizationController {
                     .GET();
                 appendEgretaAuth(getBuilder);
 
-                HttpResponse<String> getResponse = httpClient.send(getBuilder.build(), HttpResponse.BodyHandlers.ofString());
+                HttpResponse<String> getResponse = pureGate().send(httpClient, getBuilder.build());
                 if (getResponse.statusCode() < 200 || getResponse.statusCode() >= 300) {
                     return Map.of(
                         "updated", false,
@@ -1818,7 +1833,7 @@ public class ExternalOrganizationController {
                 .PUT(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(payloadNode)));
             appendEgretaAuth(putBuilder);
 
-            HttpResponse<String> putResponse = httpClient.send(putBuilder.build(), HttpResponse.BodyHandlers.ofString());
+            HttpResponse<String> putResponse = pureGate().send(httpClient, putBuilder.build());
             if (putResponse.statusCode() < 200 || putResponse.statusCode() >= 300) {
                 return Map.of(
                     "updated", false,
@@ -2089,7 +2104,7 @@ public class ExternalOrganizationController {
                     .GET();
                 appendEgretaAuth(getBuilder);
 
-                HttpResponse<String> getResponse = httpClient.send(getBuilder.build(), HttpResponse.BodyHandlers.ofString());
+                HttpResponse<String> getResponse = pureGate().send(httpClient, getBuilder.build());
                 if (getResponse.statusCode() < 200 || getResponse.statusCode() >= 300) {
                     return Map.of(
                         "updated", false,
@@ -2118,7 +2133,7 @@ public class ExternalOrganizationController {
                 .PUT(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(payloadNode)));
             appendEgretaAuth(putBuilder);
 
-            HttpResponse<String> putResponse = httpClient.send(putBuilder.build(), HttpResponse.BodyHandlers.ofString());
+            HttpResponse<String> putResponse = pureGate().send(httpClient, putBuilder.build());
             if (putResponse.statusCode() < 200 || putResponse.statusCode() >= 300) {
                 return Map.of(
                     "updated", false,
@@ -2326,7 +2341,7 @@ public class ExternalOrganizationController {
                     .GET();
                 appendEgretaAuth(getBuilder);
 
-                HttpResponse<String> getResponse = httpClient.send(getBuilder.build(), HttpResponse.BodyHandlers.ofString());
+                HttpResponse<String> getResponse = pureGate().send(httpClient, getBuilder.build());
                 if (getResponse.statusCode() < 200 || getResponse.statusCode() >= 300) {
                     return Map.of(
                         "updated", false,
@@ -2355,7 +2370,7 @@ public class ExternalOrganizationController {
                 .PUT(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(payloadNode)));
             appendEgretaAuth(putBuilder);
 
-            HttpResponse<String> putResponse = httpClient.send(putBuilder.build(), HttpResponse.BodyHandlers.ofString());
+            HttpResponse<String> putResponse = pureGate().send(httpClient, putBuilder.build());
             if (putResponse.statusCode() < 200 || putResponse.statusCode() >= 300) {
                 return Map.of(
                     "updated", false,
@@ -2456,7 +2471,7 @@ public class ExternalOrganizationController {
                     .GET();
                 appendEgretaAuth(getBuilder);
 
-                HttpResponse<String> getResponse = httpClient.send(getBuilder.build(), HttpResponse.BodyHandlers.ofString());
+                HttpResponse<String> getResponse = pureGate().send(httpClient, getBuilder.build());
                 if (getResponse.statusCode() < 200 || getResponse.statusCode() >= 300) {
                     return Map.of(
                         "updated", false,
@@ -2515,7 +2530,7 @@ public class ExternalOrganizationController {
                 .PUT(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(payloadNode)));
             appendEgretaAuth(putBuilder);
 
-            HttpResponse<String> putResponse = httpClient.send(putBuilder.build(), HttpResponse.BodyHandlers.ofString());
+            HttpResponse<String> putResponse = pureGate().send(httpClient, putBuilder.build());
             if (putResponse.statusCode() < 200 || putResponse.statusCode() >= 300) {
                 return Map.of(
                     "updated", false,
@@ -2986,7 +3001,7 @@ public class ExternalOrganizationController {
                     .GET();
                 appendEgretaAuth(getBuilder);
 
-                HttpResponse<String> getResponse = httpClient.send(getBuilder.build(), HttpResponse.BodyHandlers.ofString());
+                HttpResponse<String> getResponse = pureGate().send(httpClient, getBuilder.build());
                 if (getResponse.statusCode() < 200 || getResponse.statusCode() >= 300) {
                     return Map.of(
                         "updated", false,
@@ -3023,7 +3038,7 @@ public class ExternalOrganizationController {
                 .PUT(HttpRequest.BodyPublishers.ofString(objectMapper.writeValueAsString(payloadNode)));
             appendEgretaAuth(putBuilder);
 
-            HttpResponse<String> putResponse = httpClient.send(putBuilder.build(), HttpResponse.BodyHandlers.ofString());
+            HttpResponse<String> putResponse = pureGate().send(httpClient, putBuilder.build());
             if (putResponse.statusCode() < 200 || putResponse.statusCode() >= 300) {
                 return Map.of(
                     "updated", false,

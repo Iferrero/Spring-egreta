@@ -14,7 +14,7 @@ public class AwardsSyncService extends AbstractBudgetedEgretaSyncService {
 
     @Override
     protected int getPageSize() {
-        return 500;
+        return 200;
     }
 
     @Override

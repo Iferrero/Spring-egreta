@@ -8,7 +8,7 @@ public class DatasetsSyncService extends AbstractEgretaSyncService {
     protected String getEndpoint() { return "data-sets"; }
 
     @Override
-    protected int getPageSize() { return 250; }
+    protected int getPageSize() { return 200; }
 
     @Override
     protected int getMaxBufferSizeMB() { return 20; }

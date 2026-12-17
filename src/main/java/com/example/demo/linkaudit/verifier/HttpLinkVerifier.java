@@ -41,7 +41,7 @@ public class HttpLinkVerifier implements LinkVerifier {
 
     private static final String DEFAULT_USER_AGENT = "Mozilla/5.0 (compatible; UAB-Egreta-LinkAudit/1.0)";
     /** Hosts d'Egreta els enllaços dels quals apunten a documents pujats: sempre correctes. */
-    private static final Set<String> TRUSTED_INTERNAL_HOSTS = Set.of("egreta.uab.cat");
+    private static final Set<String> TRUSTED_INTERNAL_HOSTS = Set.of("egreta.uab.cat", "egretat.uab.cat");
     private static final Set<Integer> REDIRECT_STATUSES = Set.of(301, 302, 303, 307, 308);
     private static final Set<Integer> HEAD_FALLBACK_STATUSES = Set.of(400, 405, 501);
 
@@ -150,6 +150,10 @@ public class HttpLinkVerifier implements LinkVerifier {
                 }
 
                 currentUri = nextValidation.uri();
+                if (isTrustedInternalHost(currentUri)) {
+                    return result(rawUrl, normalizedUrl, currentUri.toString(),
+                            LinkStatus.OK, FailureReason.OK, null, "Enllaç intern d'Egreta (redirecció): no es verifica");
+                }
                 redirects++;
                 continue;
             }

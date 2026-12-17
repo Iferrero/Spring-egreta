@@ -8,7 +8,7 @@ public class PersonsSyncService extends AbstractEgretaSyncService {
     protected String getEndpoint() { return "persons"; }
 
     @Override
-    protected int getPageSize() { return 500; }
+    protected int getPageSize() { return 200; }
 
     @Override
     protected int getMaxBufferSizeMB() {

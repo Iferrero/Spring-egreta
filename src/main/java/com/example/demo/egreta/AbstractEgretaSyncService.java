@@ -1,6 +1,9 @@
 package com.example.demo.egreta;
 
 import com.example.demo.egreta.SyncProgressRegistry;
+import com.example.demo.service.PureRequestGate;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.mongodb.client.model.IndexModel;
 import com.mongodb.client.model.IndexOptions;
 import io.netty.channel.ChannelOption;
@@ -10,43 +13,46 @@ import org.bson.Document;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DataAccessException;
 import org.springframework.data.mongodb.core.BulkOperations;
+import org.springframework.data.mongodb.core.CollectionOptions;
+import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
-import org.springframework.data.mongodb.core.CollectionOptions;
-import org.springframework.dao.DataAccessException;
-import org.springframework.scheduling.annotation.Async;
-import org.springframework.http.ResponseEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.reactive.ReactorClientHttpConnector;
+import org.springframework.scheduling.annotation.Async;
 import org.springframework.web.reactive.function.client.WebClient;
-import org.springframework.web.reactive.function.client.WebClientResponseException;
 import org.springframework.web.util.UriComponentsBuilder;
-import org.springframework.beans.factory.annotation.Value;
 import reactor.netty.http.client.HttpClient;
 import reactor.netty.resources.ConnectionProvider;
 
+import java.net.URI;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.Locale;
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorCompletionService;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
-import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 public abstract class AbstractEgretaSyncService {
 
     private record PageResult(int offset, List<Map<String, Object>> items) {}
+
+    private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
+    private static final TypeReference<Map<String, Object>> MAP_TYPE_REF = new TypeReference<>() {};
 
     // Códigos transitorios (incluye 403 y 52x de Cloudflare, idéntico a egreta_sync_base.py)
     private static final Set<Integer> RETRYABLE_STATUS = Set.of(
@@ -64,11 +70,22 @@ public abstract class AbstractEgretaSyncService {
     @Autowired
     protected SyncProgressRegistry syncProgressRegistry;
 
+    @Autowired(required = false)
+    protected PureRequestGate pureRequestGate;
+
+    private volatile PureRequestGate fallbackPureGate;
+    private volatile WebClient cachedWebClient;
+    private final AtomicBoolean syncRunning = new AtomicBoolean(false);
+    private final ThreadLocal<Boolean> lastFetchWasRateLimited = ThreadLocal.withInitial(() -> Boolean.FALSE);
+
     @Value("${egreta.base.url:https://egreta.uab.cat/ws/api}")
     protected String baseUrl;
 
     @Value("${egreta.api.key:}")
     protected String apiKey;
+
+    @Value("${app.egreta.sync.default-page-size:200}")
+    protected int defaultPageSize = 200;
 
     protected abstract String getEndpoint();
     protected abstract String getCollectionName();
@@ -76,12 +93,29 @@ public abstract class AbstractEgretaSyncService {
     protected String getApiBaseUrl() { return baseUrl; }
     protected String getApiKey() { return apiKey; }
 
+    protected PureRequestGate getPureGate() {
+        PureRequestGate gate = pureRequestGate;
+        if (gate == null) {
+            synchronized (this) {
+                if (fallbackPureGate == null) {
+                    fallbackPureGate = PureRequestGate.createDefault();
+                }
+                gate = fallbackPureGate;
+            }
+        }
+        return gate;
+    }
+
+    public boolean isSyncInProgress() {
+        return syncRunning.get();
+    }
+
     public String collectionName() {
         return getCollectionName();
     }
 
-    // Configurables por subclase
-    protected int getPageSize() { return 1000; }
+    // Configurables por subclase (Pure recomienda 100-200 por página)
+    protected int getPageSize() { return defaultPageSize > 0 ? defaultPageSize : 200; }
     protected int getMaxBufferSizeMB() { return 50; }
     protected int getMaxWorkers() { return 4; }
     protected int getMaxTailPages() { return 20; }
@@ -112,27 +146,37 @@ public abstract class AbstractEgretaSyncService {
     }
 
     protected WebClient buildClient() {
-        ConnectionProvider provider = ConnectionProvider.builder("egreta-sync-" + getCollectionName().toLowerCase())
-                .maxConnections(Math.max(20, getMaxWorkers() * 4))
-                .maxIdleTime(Duration.ofSeconds(30))
-                .evictInBackground(Duration.ofSeconds(60))
-                .build();
+        WebClient client = cachedWebClient;
+        if (client != null) {
+            return client;
+        }
+        synchronized (this) {
+            if (cachedWebClient == null) {
+                ConnectionProvider provider = ConnectionProvider.builder("egreta-sync-" + getCollectionName().toLowerCase())
+                        .maxConnections(Math.max(8, getMaxWorkers() * 2))
+                        .maxIdleTime(Duration.ofSeconds(30))
+                        .evictInBackground(Duration.ofSeconds(60))
+                        .build();
 
-        HttpClient httpClient = HttpClient.create(provider)
-                .option(ChannelOption.CONNECT_TIMEOUT_MILLIS, getConnectTimeoutSeconds() * 1000)
-                .responseTimeout(Duration.ofSeconds(getResponseTimeoutSeconds()))
-                .doOnConnected(conn -> conn
-                        .addHandlerLast(new ReadTimeoutHandler(getReadTimeoutSeconds(), TimeUnit.SECONDS))
-                        .addHandlerLast(new WriteTimeoutHandler(60, TimeUnit.SECONDS))
-                );
+                HttpClient httpClient = HttpClient.create(provider)
+                        .option(ChannelOption.CONNECT_TIMEOUT_MILLIS, getConnectTimeoutSeconds() * 1000)
+                        .responseTimeout(Duration.ofSeconds(getResponseTimeoutSeconds()))
+                        .doOnConnected(conn -> conn
+                                .addHandlerLast(new ReadTimeoutHandler(getReadTimeoutSeconds(), TimeUnit.SECONDS))
+                                .addHandlerLast(new WriteTimeoutHandler(60, TimeUnit.SECONDS))
+                        );
 
-        return WebClient.builder()
-                .clientConnector(new ReactorClientHttpConnector(httpClient))
-                .defaultHeader(HttpHeaders.ACCEPT, MediaType.APPLICATION_JSON_VALUE)
-                .codecs(configurer -> configurer
-                        .defaultCodecs()
-                        .maxInMemorySize(getMaxBufferSizeMB() * 1024 * 1024))
-                .build();
+                WebClient.Builder builder = webClientBuilder != null ? webClientBuilder.clone() : WebClient.builder();
+                cachedWebClient = builder
+                        .clientConnector(new ReactorClientHttpConnector(httpClient))
+                        .defaultHeader(HttpHeaders.ACCEPT, MediaType.APPLICATION_JSON_VALUE)
+                        .codecs(configurer -> configurer
+                                .defaultCodecs()
+                                .maxInMemorySize(getMaxBufferSizeMB() * 1024 * 1024))
+                        .build();
+            }
+            return cachedWebClient;
+        }
     }
 
     // Nombre de la colección temporal
@@ -234,7 +278,19 @@ public abstract class AbstractEgretaSyncService {
             logger.error("egreta.api.key not set in properties");
             return;
         }
+        if (!syncRunning.compareAndSet(false, true)) {
+            logger.warn("[{}] Sync ya en curso; se ignora la petición duplicada", getCollectionName());
+            return;
+        }
 
+        try {
+            syncInternal();
+        } finally {
+            syncRunning.set(false);
+        }
+    }
+
+    private void syncInternal() {
         WebClient client = buildClient();
 
         // 1. Obtener total de registros y capturar índices existentes de la colección original
@@ -519,6 +575,14 @@ public abstract class AbstractEgretaSyncService {
             return items.size();
         }
 
+        // Si el fallo fue un HTTP 429 tras agotar los reintentos, NO subdividir (multiplicaría peticiones)
+        if (Boolean.TRUE.equals(lastFetchWasRateLimited.get())) {
+            logger.error("[{}] [RATE LIMITED] Offset {} (size={}) falló por HTTP 429; no se subdivide para no saturar Pure",
+                    getCollectionName(), offset, size);
+            unrecoverableOffsets.add(offset);
+            return 0;
+        }
+
         // 2. Si ha fallado y ya estamos en el tamaño mínimo indivisible
         if (size <= minSize) {
             logger.error("[{}] [UNRECOVERABLE] No s'ha pogut recuperar el rang offset {} (size={})",
@@ -549,132 +613,95 @@ public abstract class AbstractEgretaSyncService {
         return rec1 + rec2;
     }
 
-    // Obtiene el total de registros del endpoint
+    // Obtiene el total de registros del endpoint (a través de PureRequestGate)
     protected int fetchTotalCount(WebClient client) {
         String url = UriComponentsBuilder.fromUriString(getApiBaseUrl() + "/" + getEndpoint())
                 .queryParam("size", 1)
                 .toUriString();
-        for (int attempt = 0; attempt < 3; attempt++) {
-            try {
-                ResponseEntity<Map> response = client.get()
-                        .uri(url)
-                        .header("api-key", getApiKey())
-                        .accept(MediaType.APPLICATION_JSON)
-                        .retrieve()
-                        .toEntity(Map.class)
-                        .block();
-                if (response == null || !response.getStatusCode().is2xxSuccessful()) {
-                    if (attempt < 2) {
-                        Thread.sleep(1000);
-                        continue;
-                    }
-                    return 0;
-                }
-                Map body = response.getBody();
-                if (body == null) return 0;
-                Object count = body.get(getCountField());
-                if (count instanceof Number) return ((Number) count).intValue();
-                if (count instanceof String) return Integer.parseInt((String) count);
-                for (String alt : new String[]{"count", "total", "totalItems", "totalResults"}) {
-                    if (body.containsKey(alt)) {
-                        Object v = body.get(alt);
-                        if (v instanceof Number) return ((Number) v).intValue();
-                        if (v instanceof String) return Integer.parseInt((String) v);
-                    }
-                }
+        try {
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(url))
+                    .timeout(Duration.ofSeconds(getResponseTimeoutSeconds()))
+                    .header("api-key", getApiKey())
+                    .header("Accept", MediaType.APPLICATION_JSON_VALUE)
+                    .GET()
+                    .build();
+
+            HttpResponse<String> response = getPureGate().send(request);
+            int status = response.statusCode();
+            if (status < 200 || status >= 300 || response.body() == null || response.body().isBlank()) {
+                logger.warn("[{}] fetchTotalCount devolvió HTTP {}", getCollectionName(), status);
                 return 0;
-            } catch (Exception e) {
-                logger.warn("[{}] Intent {}/3 per obtenir total count ha fallat: {}", getCollectionName(), attempt + 1, e.getMessage());
-                if (attempt < 2) {
-                    try { Thread.sleep(1500); } catch (InterruptedException ignored) {}
+            }
+            Map<String, Object> body = OBJECT_MAPPER.readValue(response.body(), MAP_TYPE_REF);
+            if (body == null) return 0;
+            Object count = body.get(getCountField());
+            if (count instanceof Number) return ((Number) count).intValue();
+            if (count instanceof String) return Integer.parseInt((String) count);
+            for (String alt : new String[]{"count", "total", "totalItems", "totalResults"}) {
+                if (body.containsKey(alt)) {
+                    Object v = body.get(alt);
+                    if (v instanceof Number) return ((Number) v).intValue();
+                    if (v instanceof String) return Integer.parseInt((String) v);
                 }
             }
+            return 0;
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            logger.warn("[{}] fetchTotalCount interrumpido", getCollectionName());
+            return 0;
+        } catch (Exception e) {
+            logger.warn("[{}] Error obteniendo total count: {}", getCollectionName(), e.getMessage());
+            return 0;
         }
-        return 0;
     }
 
-    // Descarga una página con reintentos (idéntico a Python egreta_sync_base.py)
+    // Descarga una página a través de PureRequestGate (concurrencia acotada, pacing y 429/Retry-After)
     protected List<Map<String, Object>> fetchPage(WebClient client, int offset, int pageSize) {
-        int maxAttempts = 8;
-        String lastError = "Agotados todos los reintentos";
+        lastFetchWasRateLimited.set(Boolean.FALSE);
+        String url = UriComponentsBuilder.fromUriString(getApiBaseUrl() + "/" + getEndpoint())
+                .queryParam("size", pageSize)
+                .queryParam("offset", offset)
+                .toUriString();
 
-        for (int attempt = 0; attempt < maxAttempts; attempt++) {
-            double retryAfter = 0.0;
-            try {
-                String url = UriComponentsBuilder.fromUriString(getApiBaseUrl() + "/" + getEndpoint())
-                        .queryParam("size", pageSize)
-                        .queryParam("offset", offset)
-                        .toUriString();
+        try {
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(url))
+                    .timeout(Duration.ofSeconds(getResponseTimeoutSeconds()))
+                    .header("api-key", getApiKey())
+                    .header("Accept", MediaType.APPLICATION_JSON_VALUE)
+                    .GET()
+                    .build();
 
-                ResponseEntity<Map> response = client.get()
-                        .uri(url)
-                        .header("api-key", getApiKey())
-                        .accept(MediaType.APPLICATION_JSON)
-                        .retrieve()
-                        .toEntity(Map.class)
-                        .block();
-
-                if (response != null && response.getStatusCode().is2xxSuccessful()) {
-                    Map body = response.getBody();
+            HttpResponse<String> response = getPureGate().send(request);
+            int statusCode = response.statusCode();
+            if (statusCode >= 200 && statusCode < 300) {
+                String rawBody = response.body();
+                if (rawBody != null && !rawBody.isBlank()) {
+                    Map<String, Object> body = OBJECT_MAPPER.readValue(rawBody, MAP_TYPE_REF);
                     if (body != null && body.containsKey(getItemsField())) {
                         @SuppressWarnings("unchecked")
                         List<Map<String, Object>> items = (List<Map<String, Object>>) body.get(getItemsField());
                         return items != null ? items : Collections.emptyList();
                     }
-                    lastError = "JSON inválido o respuesta vacía";
-                } else {
-                    int statusCode = response != null ? response.getStatusCode().value() : 0;
-                    if (RETRYABLE_STATUS.contains(statusCode)) {
-                        lastError = "HTTP " + statusCode;
-                    } else {
-                        // Error no transitorio (400, 401, 404...): no tiene sentido reintentar
-                        logger.error("[{}] Error no transitorio a offset {}: HTTP {}", getCollectionName(), offset, statusCode);
-                        return null;
-                    }
                 }
-            } catch (WebClientResponseException e) {
-                int statusCode = e.getStatusCode().value();
-                if (RETRYABLE_STATUS.contains(statusCode)) {
-                    String bodySnippet = e.getResponseBodyAsString();
-                    if (bodySnippet != null && bodySnippet.length() > 200) {
-                        bodySnippet = bodySnippet.substring(0, 200);
-                    }
-                    lastError = "HTTP " + statusCode + ": " + bodySnippet;
-                    String retryAfterHeader = e.getHeaders().getFirst("Retry-After");
-                    if (retryAfterHeader != null) {
-                        try {
-                            retryAfter = Double.parseDouble(retryAfterHeader);
-                        } catch (NumberFormatException ignored) {}
-                    }
-                } else {
-                    // Error no transitorio (400, 401, 404...): no tiene sentido reintentar
-                    logger.error("[{}] Error no transitorio a offset {}: HTTP {}: {}",
-                            getCollectionName(), offset, statusCode, e.getMessage());
-                    return null;
-                }
-            } catch (Exception e) {
-                lastError = e.getClass().getSimpleName() + ": " + e.getMessage();
+                logger.error("[{}] JSON inválido o sin campo '{}' en offset {}", getCollectionName(), getItemsField(), offset);
+                return null;
             }
 
-            if (attempt < maxAttempts - 1) {
-                // Backoff exponencial (tope 60s) + jitter para desincronizar workers
-                double backoff = Math.min(Math.pow(2, attempt), 60.0);
-                double wait = Math.max(retryAfter, backoff) + ThreadLocalRandom.current().nextDouble(0.5, 2.0);
-                logger.warn("[{}] [RETRY] Offset {}, intento {}/{} ({}), esperando {}s",
-                        getCollectionName(), offset, attempt + 1, maxAttempts, lastError,
-                        String.format(Locale.ROOT, "%.1f", wait));
-                try {
-                    Thread.sleep((long) (wait * 1000));
-                } catch (InterruptedException ie) {
-                    Thread.currentThread().interrupt();
-                    logger.error("[{}] Reintento interrumpido para offset {}", getCollectionName(), offset);
-                    return null;
-                }
+            if (statusCode == 429) {
+                lastFetchWasRateLimited.set(Boolean.TRUE);
             }
+            logger.error("[{}] Error HTTP {} en offset {} (size={})", getCollectionName(), statusCode, offset, pageSize);
+            return null;
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            logger.error("[{}] Descarga interrumpida para offset {}", getCollectionName(), offset);
+            return null;
+        } catch (Exception e) {
+            logger.error("[{}] Error descargando offset {} (size={}): {}", getCollectionName(), offset, pageSize, e.getMessage());
+            return null;
         }
-
-        logger.error("[{}] Todos los intentos fallaron para offset {}: {}", getCollectionName(), offset, lastError);
-        return null;
     }
 
     // Inserta en bulk en la colección indicada
@@ -729,31 +756,37 @@ public abstract class AbstractEgretaSyncService {
             throw new IllegalArgumentException("UUID cannot be null or empty");
         }
 
-        WebClient client = buildClient();
         String url = UriComponentsBuilder.fromUriString(getApiBaseUrl() + "/" + getEndpoint() + "/" + uuid.trim())
                 .toUriString();
 
-        ResponseEntity<Map> response;
+        Map<String, Object> rawItem;
         try {
-            response = client.get()
-                    .uri(url)
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(url))
+                    .timeout(Duration.ofSeconds(getResponseTimeoutSeconds()))
                     .header("api-key", getApiKey())
-                    .accept(MediaType.APPLICATION_JSON)
-                    .retrieve()
-                    .toEntity(Map.class)
-                    .block();
-        } catch (org.springframework.web.reactive.function.client.WebClientResponseException.NotFound e) {
-            throw new RuntimeException("Document with UUID '" + uuid + "' not found in Egreta (" + getEndpoint() + ")", e);
+                    .header("Accept", MediaType.APPLICATION_JSON_VALUE)
+                    .GET()
+                    .build();
+
+            HttpResponse<String> response = getPureGate().send(request);
+            int status = response.statusCode();
+            if (status == 404) {
+                throw new RuntimeException("Document with UUID '" + uuid + "' not found in Egreta (" + getEndpoint() + ")");
+            }
+            if (status < 200 || status >= 300 || response.body() == null || response.body().isBlank()) {
+                throw new RuntimeException("Error fetching document from Egreta API for UUID '" + uuid + "': Status " + status);
+            }
+            rawItem = OBJECT_MAPPER.readValue(response.body(), MAP_TYPE_REF);
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            throw new RuntimeException("Interrupted fetching document from Egreta API for UUID '" + uuid + "'", ie);
+        } catch (RuntimeException e) {
+            throw e;
         } catch (Exception e) {
             throw new RuntimeException("Error fetching document from Egreta API for UUID '" + uuid + "': " + e.getMessage(), e);
         }
 
-        if (response == null || !response.getStatusCode().is2xxSuccessful() || response.getBody() == null) {
-            throw new RuntimeException("Error fetching document from Egreta API for UUID '" + uuid + "': Status " + (response != null ? response.getStatusCode() : "null response"));
-        }
-
-        @SuppressWarnings("unchecked")
-        Map<String, Object> rawItem = (Map<String, Object>) response.getBody();
         Map<String, Object> normalized = normalize(rawItem);
 
         org.bson.Document bsonDoc = new org.bson.Document(normalized);

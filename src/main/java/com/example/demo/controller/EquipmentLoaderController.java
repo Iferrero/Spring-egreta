@@ -1,5 +1,6 @@
 package com.example.demo.controller;
 
+import com.example.demo.service.PureRequestGate;
 import org.apache.poi.ss.usermodel.*;
 import org.bson.Document;
 import org.slf4j.Logger;
@@ -39,7 +40,22 @@ public class EquipmentLoaderController {
     private static final String URL_TEST = "https://egretat.uab.cat/ws/api/";
     private static final String URL_PROD = "https://egreta.uab.cat/ws/api/";
 
-    private final RestTemplate restTemplate = new RestTemplate();
+    @Autowired(required = false)
+    private PureRequestGate pureRequestGate;
+    private volatile PureRequestGate fallbackPureGate;
+
+    private RestTemplate pureRestTemplate() {
+        PureRequestGate gate = pureRequestGate;
+        if (gate == null) {
+            synchronized (this) {
+                if (fallbackPureGate == null) {
+                    fallbackPureGate = PureRequestGate.createDefault();
+                }
+                gate = fallbackPureGate;
+            }
+        }
+        return gate.restTemplate();
+    }
 
     // Mapeig conegut de Serveis Cientificotècnics (SCT) de la UAB cap a UUIDs d'Egreta
     private static final Map<String, ServiceOrgMapping> SERVICE_MAPPINGS = new LinkedHashMap<>();
@@ -1115,7 +1131,7 @@ public class EquipmentLoaderController {
             String uuid = (String) payload.get("uuid");
             String url = (uuid != null && !uuid.isBlank()) ? (baseUrl(entorn) + "equipment/" + uuid) : (baseUrl(entorn) + "equipment");
             HttpEntity<Map<String, Object>> entity = new HttpEntity<>(payload, buildHeaders());
-            ResponseEntity<Map> resp = restTemplate.exchange(url, HttpMethod.PUT, entity, Map.class);
+            ResponseEntity<Map> resp = pureRestTemplate().exchange(url, HttpMethod.PUT, entity, Map.class);
 
             if (resp.getStatusCode().is2xxSuccessful() && resp.getBody() != null) {
                 Map<String, Object> body = resp.getBody();
@@ -1212,7 +1228,7 @@ public class EquipmentLoaderController {
                 }
                 String url = (existingUuid != null && !existingUuid.isBlank()) ? (baseUrl(entorn) + "equipment/" + existingUuid) : (baseUrl(entorn) + "equipment");
                 HttpEntity<Map<String, Object>> entity = new HttpEntity<>(payload, buildHeaders());
-                ResponseEntity<Map> resp = restTemplate.exchange(url, HttpMethod.PUT, entity, Map.class);
+                ResponseEntity<Map> resp = pureRestTemplate().exchange(url, HttpMethod.PUT, entity, Map.class);
 
                 if (resp.getStatusCode().is2xxSuccessful() && resp.getBody() != null) {
                     Map<String, Object> body = resp.getBody();
@@ -1269,7 +1285,7 @@ public class EquipmentLoaderController {
             headers.setContentType(MediaType.parseMediaType(file.getContentType() != null ? file.getContentType() : "image/png"));
 
             HttpEntity<byte[]> entity = new HttpEntity<>(file.getBytes(), headers);
-            ResponseEntity<Map> resp = restTemplate.exchange(url, HttpMethod.PUT, entity, Map.class);
+            ResponseEntity<Map> resp = pureRestTemplate().exchange(url, HttpMethod.PUT, entity, Map.class);
             return ResponseEntity.status(resp.getStatusCode()).body(resp.getBody());
         } catch (HttpClientErrorException e) {
             logger.error("Error pujant foto a Egreta: {} - {}", e.getStatusCode(), e.getResponseBodyAsString());
@@ -1300,7 +1316,7 @@ public class EquipmentLoaderController {
             // 1. Obtenir l'equipament existent
             String getUrl = baseUrl(entorn) + "equipment/" + uuid;
             HttpEntity<Void> getEntity = new HttpEntity<>(buildHeaders());
-            ResponseEntity<Map> getResp = restTemplate.exchange(getUrl, HttpMethod.GET, getEntity, Map.class);
+            ResponseEntity<Map> getResp = pureRestTemplate().exchange(getUrl, HttpMethod.GET, getEntity, Map.class);
 
             if (!getResp.getStatusCode().is2xxSuccessful() || getResp.getBody() == null) {
                 return ResponseEntity.status(getResp.getStatusCode()).body(Map.of("error", "No s'ha trobat l'equipament a Egreta."));
@@ -1328,7 +1344,7 @@ public class EquipmentLoaderController {
 
             // 3. Desar canvis a Egreta (PUT /equipment/{uuid})
             HttpEntity<Map<String, Object>> putEntity = new HttpEntity<>(equipment, buildHeaders());
-            ResponseEntity<Map> putResp = restTemplate.exchange(getUrl, HttpMethod.PUT, putEntity, Map.class);
+            ResponseEntity<Map> putResp = pureRestTemplate().exchange(getUrl, HttpMethod.PUT, putEntity, Map.class);
 
             return ResponseEntity.ok(Map.of(
                 "status", "UPDATED",

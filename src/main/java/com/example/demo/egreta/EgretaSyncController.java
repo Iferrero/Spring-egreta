@@ -1,23 +1,30 @@
-
 package com.example.demo.egreta;
 
 import io.swagger.v3.oas.annotations.Hidden;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 @RestController
 @RequestMapping("/egreta")
 @Hidden
 public class EgretaSyncController {
+
+    private static final long STATS_CACHE_TTL_MS = 5 * 60 * 1000L;
+
+    private final Map<String, Long> cachedPureCounts = new ConcurrentHashMap<>();
+    private volatile long statsLastRefreshedAt = 0L;
 
     @Autowired
     private List<AbstractEgretaSyncService> syncServices;
@@ -25,61 +32,19 @@ public class EgretaSyncController {
     @Autowired
     private ActivitiesSyncService activitiesSyncService;
 
-    @PostMapping("/sync/activities")
-    public ResponseEntity<String> syncActivities() {
-        activitiesSyncService.sync();
-        return ResponseEntity.ok("Sincronització de 'activities' iniciada.");
-    }
-
     @Autowired
     private AwardsSyncService awardsSyncService;
-
-    @PostMapping("/sync/awards")
-    public ResponseEntity<String> syncAwards() {
-        awardsSyncService.sync();
-        return ResponseEntity.ok("Sincronització de 'awards' iniciada.");
-    }
 
     @Autowired
     private OrganizationsSyncService organizationsSyncService;
 
-    @PostMapping("/sync/organizations")
-    public ResponseEntity<String> syncOrganizations() {
-        organizationsSyncService.sync();
-        return ResponseEntity.ok("Sincronització de 'organizations' iniciada.");
-    }
-
     @Autowired
     private ApplicationsSyncService applicationsSyncService;
 
-    @PostMapping("/sync/applications")
-    public ResponseEntity<String> syncApplications() {
-        applicationsSyncService.sync();
-        return ResponseEntity.ok("Sincronització de 'applications' iniciada.");
-    }
-
     @Autowired
     private SyncProgressRegistry syncProgressRegistry;
-    @GetMapping("/sync/progress/{collection}")
-    public ResponseEntity<SyncProgressRegistry.SyncProgress> getProgress(@PathVariable String collection) {
-        return ResponseEntity.ok(syncProgressRegistry.getProgress(collection));
-    }
 
-    @GetMapping("/sync/stats")
-    public ResponseEntity<Map<String, Map<String, Long>>> getSyncStats() {
-        Map<String, Map<String, Long>> stats = new LinkedHashMap<>();
-
-        for (AbstractEgretaSyncService service : syncServices) {
-            Map<String, Long> counts = new LinkedHashMap<>();
-            counts.put("mongo", service.getMongoCount());
-            counts.put("collection", service.getSourceCollectionCount());
-            stats.put(service.collectionName(), counts);
-        }
-
-        return ResponseEntity.ok(stats);
-    }
-
-        @Autowired private AuthorcollaborationsSyncService authorcollaborationsSyncService;
+    @Autowired private AuthorcollaborationsSyncService authorcollaborationsSyncService;
     @Autowired private ClassificationschemesSyncService classificationschemesSyncService;
     @Autowired private ConceptsSyncService conceptsSyncService;
     @Autowired private CoursesSyncService coursesSyncService;
@@ -104,112 +69,158 @@ public class EgretaSyncController {
     @Autowired private MilestonesSyncService milestonesSyncService;
     @Autowired private PersonExpertisesSyncService personExpertisesSyncService;
     @Autowired private ThesauriSyncService thesauriSyncService;
+
+    private ResponseEntity<String> triggerSync(AbstractEgretaSyncService service, String label) {
+        if (service.isSyncInProgress()) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body("La sincronització de '" + label + "' ja està en curs.");
+        }
+        service.sync();
+        return ResponseEntity.ok("Sincronització de '" + label + "' iniciada.");
+    }
+
+    @PostMapping("/sync/activities")
+    public ResponseEntity<String> syncActivities() {
+        return triggerSync(activitiesSyncService, "activities");
+    }
+
+    @PostMapping("/sync/awards")
+    public ResponseEntity<String> syncAwards() {
+        return triggerSync(awardsSyncService, "awards");
+    }
+
+    @PostMapping("/sync/organizations")
+    public ResponseEntity<String> syncOrganizations() {
+        return triggerSync(organizationsSyncService, "organizations");
+    }
+
+    @PostMapping("/sync/applications")
+    public ResponseEntity<String> syncApplications() {
+        return triggerSync(applicationsSyncService, "applications");
+    }
+
+    @GetMapping("/sync/progress/{collection}")
+    public ResponseEntity<SyncProgressRegistry.SyncProgress> getProgress(@PathVariable String collection) {
+        return ResponseEntity.ok(syncProgressRegistry.getProgress(collection));
+    }
+
+    @GetMapping("/sync/stats")
+    public ResponseEntity<Map<String, Map<String, Long>>> getSyncStats(
+            @RequestParam(defaultValue = "false") boolean refresh) {
+        long now = System.currentTimeMillis();
+        boolean cacheStale = refresh || cachedPureCounts.isEmpty() || (now - statsLastRefreshedAt) >= STATS_CACHE_TTL_MS;
+
+        if (cacheStale) {
+            synchronized (cachedPureCounts) {
+                long innerNow = System.currentTimeMillis();
+                if (refresh || cachedPureCounts.isEmpty() || (innerNow - statsLastRefreshedAt) >= STATS_CACHE_TTL_MS) {
+                    for (AbstractEgretaSyncService service : syncServices) {
+                        cachedPureCounts.put(service.collectionName(), service.getSourceCollectionCount());
+                    }
+                    statsLastRefreshedAt = System.currentTimeMillis();
+                }
+            }
+        }
+
+        Map<String, Map<String, Long>> stats = new LinkedHashMap<>();
+        for (AbstractEgretaSyncService service : syncServices) {
+            Map<String, Long> counts = new LinkedHashMap<>();
+            counts.put("mongo", service.getMongoCount());
+            counts.put("collection", cachedPureCounts.getOrDefault(service.collectionName(), 0L));
+            stats.put(service.collectionName(), counts);
+        }
+
+        return ResponseEntity.ok(stats);
+    }
+
     @PostMapping("/sync/authorcollaborations")
     public ResponseEntity<String> syncAuthorcollaborations() {
-        authorcollaborationsSyncService.sync();
-        return ResponseEntity.ok("Sincronització de 'authorcollaborations' iniciada.");
+        return triggerSync(authorcollaborationsSyncService, "authorcollaborations");
     }
 
     @PostMapping({"/sync/classificationschemes", "/sync/classification-schemes"})
     public ResponseEntity<String> syncClassificationschemes() {
-        classificationschemesSyncService.sync();
-        return ResponseEntity.ok("Sincronització de 'classificationschemes' iniciada.");
+        return triggerSync(classificationschemesSyncService, "classificationschemes");
     }
 
     @PostMapping("/sync/concepts")
     public ResponseEntity<String> syncConcepts() {
-        conceptsSyncService.sync();
-        return ResponseEntity.ok("Sincronització de 'concepts' iniciada.");
+        return triggerSync(conceptsSyncService, "concepts");
     }
 
     @PostMapping("/sync/courses")
     public ResponseEntity<String> syncCourses() {
-        coursesSyncService.sync();
-        return ResponseEntity.ok("Sincronització de 'courses' iniciada.");
+        return triggerSync(coursesSyncService, "courses");
     }
 
     @PostMapping("/sync/datasets")
     public ResponseEntity<String> syncDatasets() {
-        datasetsSyncService.sync();
-        return ResponseEntity.ok("Sincronització de 'datasets' iniciada.");
+        return triggerSync(datasetsSyncService, "datasets");
     }
 
     @PostMapping("/sync/equipments")
     public ResponseEntity<String> syncEquipments() {
-        equipmentsSyncService.sync();
-        return ResponseEntity.ok("Sincronització de 'equipments' iniciada.");
+        return triggerSync(equipmentsSyncService, "equipments");
     }
 
     @PostMapping("/sync/events")
     public ResponseEntity<String> syncEvents() {
-        eventsSyncService.sync();
-        return ResponseEntity.ok("Sincronització de 'events' iniciada.");
+        return triggerSync(eventsSyncService, "events");
     }
 
     @PostMapping("/sync/externalorganizations")
     public ResponseEntity<String> syncExternalorganizations() {
-        externalorganizationsSyncService.sync();
-        return ResponseEntity.ok("Sincronització de 'externalorganizations' iniciada.");
+        return triggerSync(externalorganizationsSyncService, "externalorganizations");
     }
 
     @PostMapping("/sync/externalpersons")
     public ResponseEntity<String> syncExternalpersons() {
-        externalpersonsSyncService.sync();
-        return ResponseEntity.ok("Sincronització de 'externalpersons' iniciada.");
+        return triggerSync(externalpersonsSyncService, "externalpersons");
     }
 
     @PostMapping("/sync/fingerprints")
     public ResponseEntity<String> syncFingerprints() {
-        fingerprintsSyncService.sync();
-        return ResponseEntity.ok("Sincronització de 'fingerprints' iniciada.");
+        return triggerSync(fingerprintsSyncService, "fingerprints");
     }
 
     @PostMapping("/sync/fundingoppportunities")
     public ResponseEntity<String> syncFundingoppportunities() {
-        fundingoppportunitiesSyncService.sync();
-        return ResponseEntity.ok("Sincronització de 'fundingoppportunities' iniciada.");
+        return triggerSync(fundingoppportunitiesSyncService, "fundingoppportunities");
     }
 
     @PostMapping("/sync/journals")
     public ResponseEntity<String> syncJournals() {
-        journalsSyncService.sync();
-        return ResponseEntity.ok("Sincronització de 'journals' iniciada.");
+        return triggerSync(journalsSyncService, "journals");
     }
 
     @PostMapping("/sync/persons")
     public ResponseEntity<String> syncPersons() {
-        personsSyncService.sync();
-        return ResponseEntity.ok("Sincronització de 'persons' iniciada.");
+        return triggerSync(personsSyncService, "persons");
     }
 
     @PostMapping("/sync/pressmedia")
     public ResponseEntity<String> syncPressmedia() {
-        pressmediaSyncService.sync();
-        return ResponseEntity.ok("Sincronització de 'pressmedia' iniciada.");
+        return triggerSync(pressmediaSyncService, "pressmedia");
     }
 
     @PostMapping("/sync/prizes")
     public ResponseEntity<String> syncPrizes() {
-        prizesSyncService.sync();
-        return ResponseEntity.ok("Sincronització de 'prizes' iniciada.");
+        return triggerSync(prizesSyncService, "prizes");
     }
 
     @PostMapping("/sync/projects")
     public ResponseEntity<String> syncProjects() {
-        projectsSyncService.sync();
-        return ResponseEntity.ok("Sincronització de 'projects' iniciada.");
+        return triggerSync(projectsSyncService, "projects");
     }
 
     @PostMapping("/sync/publishers")
     public ResponseEntity<String> syncPublishers() {
-        publishersSyncService.sync();
-        return ResponseEntity.ok("Sincronització de 'publishers' iniciada.");
+        return triggerSync(publishersSyncService, "publishers");
     }
 
     @PostMapping("/sync/researchoutputs")
     public ResponseEntity<String> syncResearchoutputs() {
-        researchoutputsSyncService.sync();
-        return ResponseEntity.ok("Sincronització de 'researchoutputs' iniciada.");
+        return triggerSync(researchoutputsSyncService, "researchoutputs");
     }
 
     @PostMapping("/sync/researchoutputs/{uuid}")
@@ -233,44 +244,37 @@ public class EgretaSyncController {
 
     @PostMapping("/sync/studenttheses")
     public ResponseEntity<String> syncStudenttheses() {
-        studentthesesSyncService.sync();
-        return ResponseEntity.ok("Sincronització de 'studenttheses' iniciada.");
+        return triggerSync(studentthesesSyncService, "studenttheses");
     }
 
     @PostMapping("/sync/users")
     public ResponseEntity<String> syncUsers() {
-        usersSyncService.sync();
-        return ResponseEntity.ok("Sincronització de 'users' iniciada.");
+        return triggerSync(usersSyncService, "users");
     }
 
     @PostMapping({"/sync/ethicalreviews", "/sync/ethical-reviews"})
     public ResponseEntity<String> syncEthicalReviews() {
-        ethicalReviewsSyncService.sync();
-        return ResponseEntity.ok("Sincronització de 'ethical-reviews' iniciada.");
+        return triggerSync(ethicalReviewsSyncService, "ethical-reviews");
     }
 
     @PostMapping("/sync/impacts")
     public ResponseEntity<String> syncImpacts() {
-        impactsSyncService.sync();
-        return ResponseEntity.ok("Sincronització de 'impacts' iniciada.");
+        return triggerSync(impactsSyncService, "impacts");
     }
 
     @PostMapping("/sync/milestones")
     public ResponseEntity<String> syncMilestones() {
-        milestonesSyncService.sync();
-        return ResponseEntity.ok("Sincronització de 'milestones' iniciada.");
+        return triggerSync(milestonesSyncService, "milestones");
     }
 
     @PostMapping({"/sync/personexpertises", "/sync/person-expertises"})
     public ResponseEntity<String> syncPersonExpertises() {
-        personExpertisesSyncService.sync();
-        return ResponseEntity.ok("Sincronització de 'person-expertises' iniciada.");
+        return triggerSync(personExpertisesSyncService, "person-expertises");
     }
 
     @PostMapping("/sync/thesauri")
     public ResponseEntity<String> syncThesauri() {
-        thesauriSyncService.sync();
-        return ResponseEntity.ok("Sincronització de 'thesauri' iniciada.");
+        return triggerSync(thesauriSyncService, "thesauri");
     }
 
     @PostMapping("/sync/{collection}")
@@ -280,11 +284,9 @@ public class EgretaSyncController {
             String colClean = service.collectionName().replace("-", "").toLowerCase();
             String epClean = service.getEndpoint().replace("-", "").toLowerCase();
             if (colClean.equals(cleanParam) || epClean.equals(cleanParam)) {
-                service.sync();
-                return ResponseEntity.ok("Sincronització de '" + service.collectionName() + "' iniciada.");
+                return triggerSync(service, service.collectionName());
             }
         }
         return ResponseEntity.notFound().build();
     }
 }
-

@@ -2,6 +2,7 @@ package com.example.demo.controller;
 
 import com.example.demo.model.StudentThesis;
 import com.example.demo.repository.StudentThesisRepository;
+import com.example.demo.service.PureRequestGate;
 import org.bson.Document;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -49,8 +50,24 @@ public class StudentThesisController {
 
     private final StudentThesisRepository repository;
     private final MongoTemplate mongoTemplate;
+    @Autowired(required = false)
+    private PureRequestGate pureRequestGate;
+    private volatile PureRequestGate fallbackPureGate;
     private com.optimaize.langdetect.LanguageDetector languageDetector;
     private com.optimaize.langdetect.text.TextObjectFactory textObjectFactory;
+
+    private RestTemplate pureRestTemplate() {
+        PureRequestGate gate = pureRequestGate;
+        if (gate == null) {
+            synchronized (this) {
+                if (fallbackPureGate == null) {
+                    fallbackPureGate = PureRequestGate.createDefault();
+                }
+                gate = fallbackPureGate;
+            }
+        }
+        return gate.restTemplate();
+    }
 
     @Autowired
     public StudentThesisController(StudentThesisRepository repository, MongoTemplate mongoTemplate) {
@@ -1307,7 +1324,7 @@ public class StudentThesisController {
 
     private boolean syncStudentThesisLanguageToEgreta(String uuid, StudentThesis.UriTerm language, String targetEnv) {
         try {
-            RestTemplate restTemplate = new RestTemplate();
+            RestTemplate restTemplate = pureRestTemplate();
             HttpHeaders headers = new HttpHeaders();
             headers.set("Content-Type", "application/json;charset=utf-8");
             headers.set("api-key", egretaApiKey);
@@ -1389,7 +1406,7 @@ public class StudentThesisController {
 
     private boolean syncStudentThesisAbstractToEgreta(String uuid, Map<String, String> abstracts, String targetEnv) {
         try {
-            RestTemplate restTemplate = new RestTemplate();
+            RestTemplate restTemplate = pureRestTemplate();
             HttpHeaders headers = new HttpHeaders();
             headers.set("Content-Type", "application/json;charset=utf-8");
             headers.set("api-key", egretaApiKey);
@@ -1508,7 +1525,7 @@ public class StudentThesisController {
         
         // Retrieve updated data from Egreta/Pure API to sync generated pureId correctly
         try {
-            RestTemplate restTemplate = new RestTemplate();
+            RestTemplate restTemplate = pureRestTemplate();
             HttpHeaders headers = new HttpHeaders();
             headers.set("api-key", egretaApiKey);
             headers.set("Accept", "application/json");
@@ -1630,7 +1647,7 @@ public class StudentThesisController {
         
         // Retrieve updated data from Egreta/Pure API to sync generated pureId correctly
         try {
-            RestTemplate restTemplate = new RestTemplate();
+            RestTemplate restTemplate = pureRestTemplate();
             HttpHeaders headers = new HttpHeaders();
             headers.set("api-key", egretaApiKey);
             headers.set("Accept", "application/json");
@@ -1676,7 +1693,7 @@ public class StudentThesisController {
 
     private boolean syncStudentThesisTitleToEgreta(String uuid, String newTitle, String targetEnv) {
         try {
-            RestTemplate restTemplate = new RestTemplate();
+            RestTemplate restTemplate = pureRestTemplate();
             HttpHeaders headers = new HttpHeaders();
             headers.set("Content-Type", "application/json;charset=utf-8");
             headers.set("api-key", egretaApiKey);
@@ -1716,7 +1733,7 @@ public class StudentThesisController {
 
     private boolean syncStudentThesisLinkToEgreta(String uuid, String linkUrl, String targetEnv) {
         try {
-            RestTemplate restTemplate = new RestTemplate();
+            RestTemplate restTemplate = pureRestTemplate();
             HttpHeaders headers = new HttpHeaders();
             headers.set("Content-Type", "application/json;charset=utf-8");
             headers.set("api-key", egretaApiKey);
@@ -1788,7 +1805,7 @@ public class StudentThesisController {
 
     private boolean syncStudentThesisDeleteLinkToEgreta(String uuid, String linkUrl, String targetEnv) {
         try {
-            RestTemplate restTemplate = new RestTemplate();
+            RestTemplate restTemplate = pureRestTemplate();
             HttpHeaders headers = new HttpHeaders();
             headers.set("Content-Type", "application/json;charset=utf-8");
             headers.set("api-key", egretaApiKey);

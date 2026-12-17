@@ -3,39 +3,75 @@ package com.example.demo.cvn.duplicate;
 import com.example.demo.cvn.model.CvnItem;
 import com.example.demo.cvn.model.DuplicateCandidate;
 import com.example.demo.cvn.model.PureEntityType;
+import com.example.demo.service.PureRequestGate;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.core.ParameterizedTypeReference;
-import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.function.client.WebClient;
 
+import java.io.IOException;
+import java.net.URI;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Lightweight Pure REST API client for live duplicate checks inside the UAB network.
+ * Routed through {@link PureRequestGate} with a short-TTL in-memory cache to avoid burst traffic.
  */
 @Component
 public class PureApiClient {
 
     private static final String PROD_BASE = "https://egreta.uab.cat/ws/api/";
     private static final String TEST_BASE = "https://egretat.uab.cat/ws/api/";
+    private static final long CACHE_TTL_MS = 5 * 60 * 1000L;
+    private static final int CACHE_MAX_ENTRIES = 500;
 
-    private final WebClient webClient;
+    private record CachedSearch(Map<String, Object> response, long expiresAtMillis) {}
+
+    private final ObjectMapper objectMapper = new ObjectMapper();
     private final String prodApiKey;
     private final String testApiKey;
+    private final ConcurrentHashMap<String, CachedSearch> searchCache = new ConcurrentHashMap<>();
 
+    @Autowired(required = false)
+    private PureRequestGate pureRequestGate;
+    private volatile PureRequestGate fallbackGate;
+
+    @Autowired
     public PureApiClient(
             WebClient.Builder webClientBuilder,
             @Value("${app.egreta.external-org.api-key:${app.api.key:}}") String prodApiKey,
             @Value("${egreta54.api.key:${app.egreta.external-org.api-key:}}") String testApiKey
     ) {
-        this.webClient = webClientBuilder.build();
         this.prodApiKey = prodApiKey == null ? "" : prodApiKey;
         this.testApiKey = testApiKey == null ? "" : testApiKey;
+    }
+
+    public PureApiClient(PureRequestGate gate, String prodApiKey, String testApiKey) {
+        this.pureRequestGate = gate;
+        this.prodApiKey = prodApiKey == null ? "" : prodApiKey;
+        this.testApiKey = testApiKey == null ? "" : testApiKey;
+    }
+
+    private PureRequestGate pureGate() {
+        PureRequestGate gate = pureRequestGate;
+        if (gate == null) {
+            synchronized (this) {
+                if (fallbackGate == null) {
+                    fallbackGate = PureRequestGate.createDefault();
+                }
+                gate = fallbackGate;
+            }
+        }
+        return gate;
     }
 
     public List<DuplicateCandidate> searchCandidates(PureEntityType type, CvnItem item, String personUuid, String env) {
@@ -50,17 +86,44 @@ public class PureApiClient {
                 ? item.identifiers().get("doi")
                 : item.title();
 
-        Map<String, Object> response = webClient.post()
-                .uri(baseUrl + endpoint + "/search")
-                .header("api-key", apiKey)
-                .contentType(MediaType.APPLICATION_JSON)
-                .accept(MediaType.APPLICATION_JSON)
-                .bodyValue(Map.of("searchString", query, "size", 5))
-                .retrieve()
-                .bodyToMono(new ParameterizedTypeReference<Map<String, Object>>() {})
-                .timeout(Duration.ofSeconds(5))
-                .block();
+        String cacheKey = (isTest ? "test" : "prod") + "|" + endpoint + "|" + query.trim().toLowerCase(Locale.ROOT);
+        long now = System.currentTimeMillis();
+        CachedSearch cached = searchCache.get(cacheKey);
+        if (cached != null && cached.expiresAtMillis() > now) {
+            return parsePureResponse(cached.response(), type, item);
+        }
 
+        Map<String, Object> response;
+        try {
+            String jsonBody = objectMapper.writeValueAsString(Map.of("searchString", query, "size", 5));
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(baseUrl + endpoint + "/search"))
+                    .timeout(Duration.ofSeconds(10))
+                    .header("api-key", apiKey)
+                    .header("Content-Type", "application/json")
+                    .header("Accept", "application/json")
+                    .POST(HttpRequest.BodyPublishers.ofString(jsonBody))
+                    .build();
+
+            HttpResponse<String> httpResp = pureGate().send(request);
+            if (httpResp.statusCode() < 200 || httpResp.statusCode() >= 300 || httpResp.body() == null || httpResp.body().isBlank()) {
+                throw new IllegalStateException("Pure API search returned HTTP " + httpResp.statusCode());
+            }
+            response = objectMapper.readValue(httpResp.body(), new TypeReference<Map<String, Object>>() {});
+        } catch (InterruptedException ie) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Interrupted while searching Pure API", ie);
+        } catch (IOException e) {
+            throw new IllegalStateException("Error querying Pure API search: " + e.getMessage(), e);
+        }
+
+        if (searchCache.size() >= CACHE_MAX_ENTRIES) {
+            searchCache.entrySet().removeIf(e -> e.getValue().expiresAtMillis() <= now);
+            if (searchCache.size() >= CACHE_MAX_ENTRIES) {
+                searchCache.clear();
+            }
+        }
+        searchCache.put(cacheKey, new CachedSearch(response, now + CACHE_TTL_MS));
         return parsePureResponse(response, type, item);
     }
 

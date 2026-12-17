@@ -1,5 +1,7 @@
 package com.example.demo.controller;
 
+import com.example.demo.service.PureRequestGate;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.*;
 import org.springframework.web.bind.annotation.*;
@@ -29,7 +31,22 @@ public class EgretaEditorController {
     private static final String URL_TEST = "https://egretat.uab.cat/ws/api/";
     private static final String URL_PROD = "https://egreta.uab.cat/ws/api/";
 
-    private final RestTemplate restTemplate = new RestTemplate();
+    @Autowired(required = false)
+    private PureRequestGate pureRequestGate;
+    private volatile PureRequestGate fallbackPureGate;
+
+    private RestTemplate pureRestTemplate() {
+        PureRequestGate gate = pureRequestGate;
+        if (gate == null) {
+            synchronized (this) {
+                if (fallbackPureGate == null) {
+                    fallbackPureGate = PureRequestGate.createDefault();
+                }
+                gate = fallbackPureGate;
+            }
+        }
+        return gate.restTemplate();
+    }
 
     // Cache to hold Pure's openapi.json in memory (TTL: 1 hour)
     private Map<String, Object> cachedOpenApiTest = null;
@@ -69,7 +86,7 @@ public class EgretaEditorController {
             @RequestParam String uuid) {
         try {
             String url = baseUrl(entorn) + coleccio + "/" + uuid.trim().toLowerCase();
-            ResponseEntity<Map> resp = restTemplate.exchange(
+            ResponseEntity<Map> resp = pureRestTemplate().exchange(
                     url, HttpMethod.GET, new HttpEntity<>(buildHeaders()), Map.class);
             return ResponseEntity.ok(resp.getBody());
         } catch (HttpClientErrorException e) {
@@ -144,7 +161,7 @@ public class EgretaEditorController {
         }
 
         String url = baseUrl(entorn) + "openapi.json";
-        ResponseEntity<Map> resp = restTemplate.exchange(
+        ResponseEntity<Map> resp = pureRestTemplate().exchange(
                 url, HttpMethod.GET, new HttpEntity<>(buildHeaders()), Map.class);
 
         if (!resp.getStatusCode().is2xxSuccessful() || resp.getBody() == null) {
@@ -265,7 +282,7 @@ public class EgretaEditorController {
             try {
                 // ── 1. GET ──────────────────────────────────────────────────
                 String getUrl = baseUrl(entorn) + coleccio + "/" + uuid;
-                ResponseEntity<Map> getResp = restTemplate.exchange(
+                ResponseEntity<Map> getResp = pureRestTemplate().exchange(
                         getUrl, HttpMethod.GET, new HttpEntity<>(buildHeaders()), Map.class);
 
                 if (!getResp.getStatusCode().is2xxSuccessful() || getResp.getBody() == null) {
@@ -317,7 +334,7 @@ public class EgretaEditorController {
                 // ── 4. PUT ───────────────────────────────────────────────────
                 String putUrl = baseUrl(entorn) + coleccio + "/" + uuid;
                 HttpEntity<Map<String, Object>> putEntity = new HttpEntity<>(data, buildHeaders());
-                ResponseEntity<Map> putResp = restTemplate.exchange(
+                ResponseEntity<Map> putResp = pureRestTemplate().exchange(
                         putUrl, HttpMethod.PUT, putEntity, Map.class);
 
                 if (putResp.getStatusCode().is2xxSuccessful()) {

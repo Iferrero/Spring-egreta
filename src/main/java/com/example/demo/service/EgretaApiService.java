@@ -2,6 +2,7 @@ package com.example.demo.service;
 
 import com.example.demo.util.PublicacionDocumentUtils;
 import org.bson.Document;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.*;
 import org.springframework.stereotype.Service;
@@ -20,6 +21,24 @@ public class EgretaApiService {
     @Value("${app.api.key}")
     private String apiKey;
 
+    @Autowired(required = false)
+    private PureRequestGate pureRequestGate;
+
+    private volatile PureRequestGate fallbackGate;
+
+    private RestTemplate pureRestTemplate() {
+        PureRequestGate gate = pureRequestGate;
+        if (gate == null) {
+            synchronized (this) {
+                if (fallbackGate == null) {
+                    fallbackGate = PureRequestGate.createDefault();
+                }
+                gate = fallbackGate;
+            }
+        }
+        return gate.restTemplate();
+    }
+
     private static final String URL_PROD = "https://egreta.uab.cat/ws/api/";
     private static final String URL_TEST = "https://egretat.uab.cat/ws/api/";
 
@@ -37,7 +56,7 @@ public class EgretaApiService {
 
     public boolean syncResearchOutputLanguageToEgreta(String uuid, Document language, String targetEnv) {
         try {
-            RestTemplate restTemplate = new RestTemplate();
+            RestTemplate restTemplate = pureRestTemplate();
             HttpHeaders headers = buildHeaders();
             String url = baseUrl(targetEnv) + "research-outputs/" + uuid;
 
@@ -66,7 +85,7 @@ public class EgretaApiService {
     @SuppressWarnings("unchecked")
     public String syncResearchOutputToEgreta(String uuid, Document pub, String targetEnv) {
         try {
-            RestTemplate restTemplate = new RestTemplate();
+            RestTemplate restTemplate = pureRestTemplate();
             HttpHeaders headers = buildHeaders();
             String url = baseUrl(targetEnv) + "research-outputs/" + uuid;
 
@@ -153,7 +172,7 @@ public class EgretaApiService {
     @SuppressWarnings("unchecked")
     public String syncScopusIdToEgreta(String uuid, String scopusId, String targetEnv) {
         try {
-            RestTemplate restTemplate = new RestTemplate();
+            RestTemplate restTemplate = pureRestTemplate();
             HttpHeaders headers = buildHeaders();
             String url = baseUrl(targetEnv) + "research-outputs/" + uuid;
 
@@ -219,7 +238,7 @@ public class EgretaApiService {
 
     @SuppressWarnings("unchecked")
     public Integer syncJournalIssnToEgreta(String journalUuid, String newIssn, String targetEnv) throws Exception {
-        RestTemplate restTemplate = new RestTemplate();
+        RestTemplate restTemplate = pureRestTemplate();
         HttpHeaders headers = buildHeaders();
         String url = baseUrl(targetEnv) + "journals/" + journalUuid;
 
@@ -287,7 +306,7 @@ public class EgretaApiService {
             return "UUID buit per eliminar a Egreta.";
         }
         try {
-            RestTemplate restTemplate = new RestTemplate();
+            RestTemplate restTemplate = pureRestTemplate();
             HttpHeaders headers = buildHeaders();
             String url = baseUrl(targetEnv) + "research-outputs/" + uuid.trim();
             ResponseEntity<String> resp = restTemplate.exchange(url, HttpMethod.DELETE, new HttpEntity<>(headers), String.class);
